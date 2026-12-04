@@ -11,7 +11,7 @@
 
 ## Design
 
-Charcoal/near-black backgrounds, white text, Inter + Barlow Condensed. Electric lime `#C6FF00` (light mode `#B6F500`, with dark olive `#3F6B00` for text) marks highlights and completed states. Hot orange `#FF5A1F` → red `#FF3B30` is used for progress bars, primary buttons and partial days, and gray for rest days. All colors are CSS variables in `src/app/globals.css`.
+Charcoal/near-black backgrounds, white text, Inter + Barlow Condensed. Vivid cyan `#00E5FF` (light mode `#00A8C0`, with darker `#006B7A` for text) marks highlights and completed states. Hot orange `#FF5A1F` → red `#FF3B30` is used for progress bars, primary buttons and partial days, and gray for rest days. All colors are CSS variables in `src/app/globals.css`.
 
 ## Features
 

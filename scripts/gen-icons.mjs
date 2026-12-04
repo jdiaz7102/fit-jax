@@ -7,6 +7,7 @@ import { readFileSync, mkdirSync, copyFileSync } from "node:fs";
 
 const any = readFileSync("brand/fitjax-icon.svg");
 const maskable = readFileSync("brand/fitjax-icon-maskable.svg");
+const fav = readFileSync("brand/fitjax-favicon.svg"); // tighter crop + heavier strokes for 32px
 mkdirSync("public/icons", { recursive: true });
 const out = [
   ["public/icons/icon-192.png", 192, any],
@@ -15,7 +16,7 @@ const out = [
   ["public/apple-touch-icon.png", 180, any],
   ["public/icons/maskable-192.png", 192, maskable],
   ["public/icons/maskable-512.png", 512, maskable],
-  ["public/favicon-32.png", 32, any],
+  ["public/favicon-32.png", 32, fav],
 ];
 for (const [file, size, svg] of out) {
   await sharp(svg, { density: 300 }).resize(size, size).flatten({ background: "#0A0B0C" }).png().toFile(file);

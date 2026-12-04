@@ -11,11 +11,11 @@
   --fg: #ffffff;
   --muted: #9aa3a9;
   /* Energetic athletic palette */
-  --accent: #c6ff00; /* electric lime: highlights + completed states */
-  --accent-deep: #9ad000;
-  --accent-ink: #c6ff00; /* lime text/links on dark */
-  --accent-strong: #c6ff00; /* lime strokes (rings, charts) */
-  --on-accent: #0b1000; /* dark text on lime */
+  --accent: #00e5ff; /* vivid cyan: highlights + completed states */
+  --accent-deep: #00b8cc;
+  --accent-ink: #00e5ff; /* cyan text/links on dark */
+  --accent-strong: #00e5ff; /* cyan strokes (rings, charts) */
+  --on-accent: #002028; /* dark text on cyan */
   --hot: #ff5a1f; /* hot orange: progress bars, primary buttons, partial days */
   --hot-deep: #ff3b30;
   --rest: #5b6369;
@@ -29,11 +29,11 @@
   --line: #d9dfe0;
   --fg: #0c0f10;
   --muted: #5d676c;
-  --accent: #b6f500;
-  --accent-deep: #8ccc00;
-  --accent-ink: #3f6b00; /* dark olive: readable lime-family text on light */
-  --accent-strong: #5f9e00;
-  --on-accent: #0b1000;
+  --accent: #00a8c0;
+  --accent-deep: #008a9a;
+  --accent-ink: #006b7a; /* darker cyan: readable cyan-family text on light */
+  --accent-strong: #008c9c;
+  --on-accent: #002028;
   --hot: #f2541b;
   --hot-deep: #e5352b;
   --rest: #8a9399;

@@ -5,6 +5,6 @@
     <path d="M250 285 H430"/>
     <path d="M700 205 V355 Q700 440 625 440 Q560 440 545 385"/>
   </g>
-  <polygon points="700,30 800,150 600,150" fill="#C6FF00"/>
-  <rect x="667" y="140" width="66" height="80" fill="#C6FF00"/>
+  <polygon points="700,30 800,150 600,150" fill="#00E5FF"/>
+  <rect x="667" y="140" width="66" height="80" fill="#00E5FF"/>
 </svg>
