@@ -16,7 +16,7 @@ const NAV = [
   { href: "/workouts/", label: "Workouts", Icon: DumbbellIcon },
   { href: "/more/", label: "More", Icon: MenuIcon },
 ];
-const MORE_PATHS = ["/more", "/day", "/progress", "/settings"];
+const MORE_PATHS = ["/more", "/day", "/progress", "/settings", "/schedule"];
 
 async function notify(title: string, body: string, tag: string, url = asset("/day/")): Promise<boolean> {
   try {

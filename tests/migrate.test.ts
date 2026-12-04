@@ -71,10 +71,16 @@ import { LIFE_ITEMS } from "@/lib/defaults";
 
 describe("Daily Life", () => {
   const data = createDefaultData();
-  it("has the agreed order, Pray first", () => {
-    expect(data.lifeItems.map((i) => i.label)).toEqual([
+  it("has the agreed order, Pray first (original 10 unchanged; 90 Day Reset items after)", () => {
+    expect(data.lifeItems.slice(0, 10).map((i) => i.label)).toEqual([
       "Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck hump",
       "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge",
+    ]);
+    expect(data.lifeItems.slice(10).map((i) => i.label)).toEqual([
+      "Pray for others", "Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook",
+      "Read 1 chapter of a physical book", "Complete the Money Workbook", "20 minutes of quiet time", "Cook or meal prep",
+      "Work towards your wealth & success", "Learn 1 new dictionary word", "Trading profits payday",
+      "Grounding outdoors: nature", "Church", "Weekly reflection (journal entry)",
     ]);
   });
   it("old data gets the Daily Life list; old days count as unchecked", () => {

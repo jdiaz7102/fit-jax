@@ -49,6 +49,8 @@ export interface Settings {
   weightGoalLowLb: number;
   weightGoalHighLb: number;
   weekStartsOn: 0 | 1;
+  /** 90 Day Reset: Day 1 (YYYY-MM-DD). Editable in Settings. */
+  resetStart: string;
 }
 
 export interface Habit {
@@ -283,4 +285,8 @@ export interface LifeItem {
   active: boolean;
   /** When true, label/note and per-day checks are left out of exports unless she opts in. */
   private?: boolean;
+  /** Weekdays this item applies to (0 = Sun … 6 = Sat). Missing = every day. */
+  days?: number[];
+  /** Part of the 90 Day Reset section; applies from the reset start date on. */
+  reset?: boolean;
 }

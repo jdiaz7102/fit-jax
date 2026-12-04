@@ -7,6 +7,8 @@ import { isRunDay, laserDate, laserDoneOn, lifeSummary } from "@/lib/life";
 import { ChevronLeft, ChevronRight } from "@/components/Icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import DailyLife from "@/components/DailyLife";
+import ResetCard from "@/components/ResetCard";
+import { resetMilestone } from "@/lib/reset";
 import DailyGoals from "@/components/DailyGoals";
 import MeasuresCard from "@/components/MeasuresCard";
 import { anyPeptideLogged } from "@/lib/peptides";
@@ -81,6 +83,7 @@ export default function HomePage() {
             const pep = anyPeptideLogged(data, data.days[k], k);
             const supp = anySupplementTaken(data, data.days[k]);
             const laserDone = laserDoneOn(data, k) === k;
+            const ms = resetMilestone(data, k);
             return (
               <button
                 key={k}
@@ -88,7 +91,7 @@ export default function HomePage() {
                 data-testid={isToday ? "day-today" : `day-${k}`}
                 data-status={s.status}
                 aria-pressed={isSel}
-                aria-label={`${fromKey(k).toDateString()}, ${s.done} of ${s.total} done${isToday ? ", today" : ""}${runSched ? ", run day" : ""}${laser ? ", laser facial" : ""}${pep ? ", Peptides logged" : ""}${supp ? ", Supplements taken" : ""}`}
+                aria-label={`${fromKey(k).toDateString()}, ${s.done} of ${s.total} done${isToday ? ", today" : ""}${runSched ? ", run day" : ""}${laser ? ", laser facial" : ""}${ms ? `, Day ${ms} check-in` : ""}${pep ? ", Peptides logged" : ""}${supp ? ", Supplements taken" : ""}`}
                 aria-current={isToday ? "date" : undefined}
                 className={`relative flex min-h-12 flex-col items-center justify-center rounded-xl border text-sm font-bold transition-transform active:scale-95 ${STATUS_CLASS[s.status]} ${
                   future && s.status === "empty" ? "opacity-60" : ""
@@ -103,6 +106,11 @@ export default function HomePage() {
                     {supp && <span data-testid={`supp-mark-${k}`} className={`h-1.5 w-1.5 ${s.status === "complete" ? "bg-on-accent" : "bg-accent"}`} />}
                   </span>
                 )}
+                {ms && (
+                  <span data-testid={`reset-mark-${k}`} className="absolute right-0.5 top-0.5 text-[9px] font-extrabold leading-none text-accent-ink" aria-hidden>
+                    D{ms}
+                  </span>
+                )}
                 {isToday && <span className="absolute -top-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none text-on-accent">Today</span>}
               </button>
             );
@@ -115,6 +123,10 @@ export default function HomePage() {
           <Legend className="rotate-45 border border-muted" label="Laser facial" />
           <Legend className="rounded-full bg-accent" label="Peptides logged" />
           <Legend className="bg-accent" label="Supplements" />
+          <span className="flex items-center gap-1.5">
+            <span className="text-[9px] font-extrabold leading-none text-accent-ink">D30</span>
+            90 Day check-in
+          </span>
         </div>
       </section>
 
@@ -125,6 +137,9 @@ export default function HomePage() {
           </button>
         )}
         <DailyLife date={selected} />
+        <div className="mt-4">
+          <ResetCard date={selected} />
+        </div>
         <div className="mt-4 space-y-4">
           <MeasuresCard date={selected} />
           <DailyGoals date={selected} />

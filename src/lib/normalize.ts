@@ -1,5 +1,6 @@
 import { createDefaultData, DATA_REV, DEFAULT_SUPPLEMENTS, LIFE_ITEMS, MORNING_HABITS, RETIRED_MORNING_IDS } from "./defaults";
 import { emptyDay } from "./completion";
+import { isDateKey } from "./dates";
 import type { AppData, CustomMeasureDef, DayLog, Habit, LifeItem, MeasureEntry, PeptideGroup, Reminder, Supplement, TrackerDef, Workout } from "./types";
 
 function isObj(x: unknown): x is Record<string, unknown> {
@@ -54,6 +55,7 @@ export function normalizeData(input: unknown): AppData {
         st.weightGoalHighLb = a;
       }
       if (st.servingOz === 8) st.servingOz = 10;
+      if (typeof st.resetStart !== "string" || !isDateKey(st.resetStart)) st.resetStart = def.settings.resetStart;
       st.customMeasurements = Array.isArray(st.customMeasurements) ? st.customMeasurements.filter((x): x is string => typeof x === "string").slice(0, 10) : [];
       return st;
     })(),
@@ -149,12 +151,22 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
   const out: LifeItem[] = LIFE_ITEMS.map((def) => {
     const existing = byId.get(def.id);
     const merged: LifeItem = { ...def, ...(existing ?? {}) };
+    // Rev 6: weekday applicability + 90 Day Reset flag come from the default unless the stored item has a valid one.
+    if (def.days) merged.days = validDays(existing?.days) ?? [...def.days];
+    else if (existing && !validDays(existing.days)) delete merged.days;
+    if (def.reset) merged.reset = true;
     if (def.id === "l-neck" && existing?.note === OLD_NECK_NOTE) merged.note = def.note;
     // Self image is always private, even if an older store record omitted the flag.
     if (def.id === "l-selfimage") merged.private = true;
     return merged;
   });
   return [...out, ...stored.filter((i) => !LIFE_ITEMS.some((x) => x.id === i.id))];
+}
+
+function validDays(x: unknown): number[] | undefined {
+  if (!Array.isArray(x)) return undefined;
+  const days = [...new Set(x.filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= 6))].sort();
+  return days.length ? days : undefined;
 }
 
 function migrateSupplements(d: Partial<AppData>): Supplement[] {

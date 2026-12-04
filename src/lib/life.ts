@@ -1,5 +1,5 @@
 import { addDays, fromKey, toKey } from "./dates";
-import type { AppData, DayLog } from "./types";
+import type { AppData, DayLog, LifeItem } from "./types";
 import type { DayStatus } from "./completion";
 
 /** Start (YYYY-MM-DD) of the calendar week containing `date`, matching the calendar's week start. */
@@ -10,8 +10,19 @@ export function calendarWeekStart(date: string, weekStartsOn: 0 | 1): string {
   return toKey(d);
 }
 
-export function activeLifeItems(data: AppData) {
-  return data.lifeItems.filter((i) => i.active);
+export function activeLifeItems(data: AppData, date?: string) {
+  return data.lifeItems.filter((i) => i.active && (date === undefined || lifeItemApplies(data, i, date)));
+}
+
+/**
+ * Does a checklist item apply on `date`? Weekday-limited items (days) only count on those weekdays;
+ * 90 Day Reset items start on the reset start date. Past check-offs are never removed, they just
+ * stop being displayed/counted on days the item doesn't apply.
+ */
+export function lifeItemApplies(data: AppData, item: LifeItem, date: string): boolean {
+  if (item.days && item.days.length && !item.days.includes(fromKey(date).getDay())) return false;
+  if (item.reset && date < data.settings.resetStart) return false;
+  return true;
 }
 
 export function isRunDay(data: AppData, date: string): boolean {
@@ -62,7 +73,7 @@ export interface LifeSummary {
  * Laser facial (monthly) never counts.
  */
 export function lifeSummary(data: AppData, day: DayLog | undefined, date: string): LifeSummary {
-  const items = activeLifeItems(data);
+  const items = activeLifeItems(data, date);
   const runCounts = isRunDay(data, date);
   const total = items.length + (runCounts ? 1 : 0);
   const done = items.filter((i) => day?.life?.[i.id]).length + (runCounts && day?.run ? 1 : 0);

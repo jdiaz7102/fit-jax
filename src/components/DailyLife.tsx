@@ -11,6 +11,8 @@ import WorkoutNotes from "./WorkoutNotes";
 import Link from "next/link";
 import { peptideDaySummary } from "@/lib/peptides";
 import { supplementDaySummary } from "@/lib/supplements";
+import { resetStatus } from "@/lib/reset";
+import { REFLECTION_PROMPTS } from "@/lib/defaults";
 
 function Row({
   checked,
@@ -83,13 +85,19 @@ export default function DailyLife({ date }: { date: string }) {
   const runDay = isRunDay(data, date);
   const runs = runsThisWeek(data, date);
   const showLaser = laserVisible(data, date);
+  const rs = resetStatus(data, date);
   const note = day?.workoutNote;
 
   return (
     <section className="rounded-3xl border border-line bg-card p-4" data-testid="daily-life" aria-labelledby="dl-title">
       <div className="mb-3 flex items-end justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-widest text-accent-ink">{isToday ? "Today" : "Daily Life"}</p>
+          <p className="flex flex-wrap items-center gap-x-2 text-xs font-bold uppercase tracking-widest text-accent-ink">
+            <span>{isToday ? "Today" : "Daily Life"}</span>
+            <Link href="/schedule/" data-testid="reset-day" className="rounded-full border border-accent/50 px-2 py-0.5 text-[11px] normal-case tracking-normal">
+              {rs.state === "active" ? `Day ${rs.day} of ${rs.total}` : rs.state === "before" ? `90 Day Reset starts in ${rs.daysUntil} ${rs.daysUntil === 1 ? "day" : "days"}` : "90 Day Reset complete"}
+            </Link>
+          </p>
           <h2 id="dl-title" className="truncate font-display text-2xl font-extrabold" data-testid="dl-date">
             {prettyDate(date)}
           </h2>
@@ -108,9 +116,31 @@ export default function DailyLife({ date }: { date: string }) {
       )}
 
       <div className="space-y-2" data-testid="dl-list">
-        {activeLifeItems(data).map((item) => (
+        {activeLifeItems(data, date).map((item, idx, list) => (
           <div key={item.id} className="space-y-2">
+            {item.reset && !list[idx - 1]?.reset && (
+              <h3 className="px-1 pt-2 text-xs font-bold uppercase tracking-widest text-muted" data-testid="reset-section">
+                90 Day Reset
+              </h3>
+            )}
             <Row testId={`life-${item.id}`} label={item.label} sub={item.note} checked={!!day?.life?.[item.id]} onChange={(v) => setLife(item.id, v)} privateItem={item.private} />
+            {item.id === "l-reflect" && (
+              <div className="rounded-2xl border border-line bg-card-2 p-3" data-testid="reflection">
+                <ul className="mb-2 list-disc space-y-0.5 pl-5 text-sm">
+                  {REFLECTION_PROMPTS.map((q) => (
+                    <li key={q}>{q}</li>
+                  ))}
+                </ul>
+                <textarea
+                  data-testid="reflection-text"
+                  aria-label="Weekly reflection (journal entry)"
+                  className="field min-h-32 leading-relaxed"
+                  placeholder="Write your reflection. Saved in this day's notes."
+                  value={day?.notes ?? ""}
+                  onChange={(e) => updateDay(date, (d) => void (d.notes = e.target.value))}
+                />
+              </div>
+            )}
             {item.id === "l-gym" && (
               <>
                 <button

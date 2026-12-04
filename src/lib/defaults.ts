@@ -1,4 +1,4 @@
-import type { AppData, Exercise, ExerciseSection, Supplement, Workout } from "./types";
+import type { AppData, Exercise, ExerciseSection, LifeItem, Supplement, Workout } from "./types";
 import { VERIFIED_VIDEOS } from "./videos";
 
 // Stable ids keep history linked to exercises even if names are edited later.
@@ -156,20 +156,49 @@ export const HYDRATION_TIMES = ["07:30", "09:00", "10:30", "12:00", "13:30", "15
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
  *  5 = Breakfast rename, Self image + privacy, Weights, home Daily Goals, supplement stack, peptide/supplement calendar marks, monthly+weekly Measurements. */
-export const DATA_REV = 5;
+export const DATA_REV = 6;
+/** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. */
 
 /** Daily Life checklist, in Jax's order. Running (weekly goal) shows after Gym; Laser facial (monthly) at the end. */
-export const LIFE_ITEMS = [
+export const WEEKDAYS_MON_FRI = [1, 2, 3, 4, 5];
+/** Default 90 Day Reset Day 1. */
+export const RESET_START_DEFAULT = "2026-12-07";
+export const RESET_LENGTH = 90;
+/** The five Sunday reflection prompts shown under "Weekly reflection". */
+export const REFLECTION_PROMPTS = [
+  "What am I grateful for this week?",
+  "What did I do well?",
+  "What did I miss?",
+  "What needs improvement next week?",
+  "What actions will I take to show up better next week?",
+];
+
+export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-pray", label: "Pray", active: true },
-  { id: "l-trading", label: "Day trading", active: true },
+  { id: "l-trading", label: "Day trading", active: true, days: WEEKDAYS_MON_FRI },
   { id: "l-gym", label: "Gym", active: true },
-  { id: "l-bul", label: "Breakup Lounge work", active: true },
+  { id: "l-bul", label: "Breakup Lounge work", active: true, days: WEEKDAYS_MON_FRI },
   { id: "l-stretch", label: "Stretching (30 minutes minimum)", active: true },
   { id: "l-neck", label: "Neck hump", note: "Neck correction", active: true },
   { id: "l-foot", label: "Foot scrub", active: true },
   { id: "l-redlight", label: "Red light therapy mask", note: "Anytime, day or night.", active: true },
   { id: "l-selfimage", label: "Self image", note: "Take a moment to check in with how you see yourself today.", active: true, private: true },
   { id: "l-cold", label: "Cold plunge", active: true },
+  // 90 Day Reset section (applies from the reset start date)
+  { id: "l-pray-others", label: "Pray for others", active: true, reset: true },
+  { id: "l-pray-meal", label: "Pray before I eat", active: true, reset: true },
+  { id: "l-bible", label: "Read 1 page of the Bible", active: true, reset: true },
+  { id: "l-audiobook", label: "Listen to 1 chapter of an audiobook", active: true, reset: true },
+  { id: "l-book", label: "Read 1 chapter of a physical book", active: true, reset: true },
+  { id: "l-money", label: "Complete the Money Workbook", active: true, reset: true },
+  { id: "l-quiet", label: "20 minutes of quiet time", active: true, reset: true },
+  { id: "l-cook", label: "Cook or meal prep", active: true, reset: true },
+  { id: "l-wealth", label: "Work towards your wealth & success", active: true, reset: true },
+  { id: "l-dict", label: "Learn 1 new dictionary word", note: "4 new words a week (Mon–Thu).", active: true, reset: true, days: [1, 2, 3, 4] },
+  { id: "l-payday", label: "Trading profits payday", active: true, reset: true, days: [5] },
+  { id: "l-grounding", label: "Grounding outdoors: nature", active: true, reset: true, days: [6] },
+  { id: "l-church", label: "Church", active: true, reset: true, days: [0] },
+  { id: "l-reflect", label: "Weekly reflection (journal entry)", active: true, reset: true, days: [0] },
 ];
 export const MORNING_HABITS = [
   { id: "m-selfimage", label: "Self-image", active: true },
@@ -229,6 +258,7 @@ export function createDefaultData(): AppData {
       weightGoalLowLb: 125,
       weightGoalHighLb: 130,
       weekStartsOn: 0,
+      resetStart: RESET_START_DEFAULT,
     },
     morningHabits: [...MORNING_HABITS.map((h) => ({ ...h }))],
     goalDefs: [
@@ -258,7 +288,7 @@ export function createDefaultData(): AppData {
     peptideReminderCompounds: [],
     peptideGroups: Object.fromEntries(DEFAULT_PEPTIDES.map((p) => [p, "morning" as const])),
     bodyFat: {},
-    lifeItems: LIFE_ITEMS.map((i) => ({ ...i })),
+    lifeItems: LIFE_ITEMS.map((i) => ({ ...i, ...(i.days ? { days: [...i.days] } : {}) })),
     laserDone: {},
     rev: DATA_REV,
     scheduleRefs: [],

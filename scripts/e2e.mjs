@@ -54,8 +54,15 @@ const raw = await page.evaluate(() => ({
 ok("nav is Home / Workouts / More with base-path links", JSON.stringify(raw.nav.map((n) => n[0])) === JSON.stringify(["Home", "Workouts", "More"]) && raw.nav.every((n) => n[1].startsWith(PREFIX + "/")) && raw.logo === PREFIX + "/icons/logo.svg", JSON.stringify(raw));
 ok("today is highlighted and selected", (await page.getByTestId("day-today").getAttribute("aria-current")) === "date" && (await page.getByTestId("day-today").getAttribute("aria-pressed")) === "true");
 const labels = (await page.locator('[data-testid^="life-l-"] span.font-semibold').allInnerTexts()).map((t) => t.trim());
-const EXPECT = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck hump", "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge"];
-ok("Daily Life checklist in order, Pray first (exactly 'Pray')", JSON.stringify(labels) === JSON.stringify(EXPECT), labels.join(" | "));
+// Weekday-aware: Day trading + Breakup Lounge work are Mon-Fri only; 90 Day Reset items start 2026-12-07.
+const wd = now.getDay();
+const RESET_START = "2026-12-07";
+const orig10 = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck hump", "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge"];
+const resetDaily = ["Pray for others", "Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook", "Read 1 chapter of a physical book", "Complete the Money Workbook", "20 minutes of quiet time", "Cook or meal prep", "Work towards your wealth & success"];
+const resetWeekday = (w) => ({ 1: ["Learn 1 new dictionary word"], 2: ["Learn 1 new dictionary word"], 3: ["Learn 1 new dictionary word"], 4: ["Learn 1 new dictionary word", ], 5: ["Trading profits payday"], 6: ["Grounding outdoors: nature"], 0: ["Church", "Weekly reflection (journal entry)"] })[w];
+const expectedFor = (w, date) => [...orig10.filter((l) => !(w === 0 || w === 6) || !["Day trading", "Breakup Lounge work"].includes(l)), ...(date >= RESET_START ? [...resetDaily, ...resetWeekday(w)] : [])];
+const EXPECT = expectedFor(wd, today);
+ok("Daily Life checklist in order, Pray first (exactly 'Pray'), weekday-aware", JSON.stringify(labels) === JSON.stringify(EXPECT), labels.join(" | "));
 const homeText = await page.getByTestId("daily-life").innerText();
 ok("Neck hump note is 'Neck correction' (no basketball / Posture cue)", homeText.includes("Neck correction") && !/basketball/i.test(homeText) && !homeText.includes("Posture cue"), homeText.replace(/\s+/g, " ").slice(0, 240));
 ok("Self image is on the checklist with a private lock", labels.includes("Self image") && (await page.getByTestId("private-lock").count()) >= 1);
@@ -71,7 +78,7 @@ await shot("01-home");
 
 // 2. One tap checks items right on home; persists; calendar colour updates
 const before = await page.getByTestId("dl-count").innerText();
-for (const id of ["l-pray", "l-trading", "l-gym", "l-stretch"]) await page.getByTestId(`life-${id}`).click();
+for (const id of ["l-pray", "l-gym", "l-stretch", "l-neck"]) await page.getByTestId(`life-${id}`).click();
 await page.waitForTimeout(300);
 const after = await page.getByTestId("dl-count").innerText();
 ok("one tap checks an item on the home screen", after.startsWith("4 of") && before.startsWith("0 of"), `${before} → ${after}`);
@@ -179,7 +186,7 @@ ok("settings: run days default Mon/Wed/Fri, laser day 1", (await page.getByTestI
 const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-json").click()]);
 const backup = JSON.parse(await (await import("node:fs/promises")).readFile(await dl.path(), "utf8"));
 const bd = backup.data.days[today] || {};
-ok("JSON export includes Daily Life, run, workout note, Day 6", bd.life?.["l-pray"] === true && bd.run === true && bd.workoutNote?.includes("PR") && backup.data.workouts.some((w) => w.id === "w6") && backup.data.lifeItems.length === 9 && !backup.data.lifeItems.some((i) => i.id === "l-selfimage"), JSON.stringify({ life: bd.life, run: bd.run }));
+ok("JSON export includes Daily Life, run, workout note, Day 6", bd.life?.["l-pray"] === true && bd.run === true && bd.workoutNote?.includes("PR") && backup.data.workouts.some((w) => w.id === "w6") && backup.data.lifeItems.length === 23 && !backup.data.lifeItems.some((i) => i.id === "l-selfimage"), JSON.stringify({ life: bd.life, run: bd.run }));
 
 // Daily Goals: empty → add Water (target 8 prefilled) → count up; other day starts at 0
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
@@ -322,7 +329,7 @@ await ctx.setOffline(true);
 await page.goto(BASE + "/").catch(() => {});
 await page.getByTestId("daily-life").waitFor({ timeout: 8000 }).catch(() => {});
 const offCount = await page.getByTestId("dl-count").innerText().catch(() => "");
-ok("works offline (service worker, data intact)", offCount.startsWith("4 of"), offCount);
+ok("works offline (service worker, data intact)", offCount.startsWith(`${4 + ([1, 3, 5].includes(wd) ? 1 : 0)} of`), offCount);
 await ctx.setOffline(false);
 
 // 8b. Denied notification permission is handled clearly
@@ -340,6 +347,82 @@ const deniedMsg = await dn.getByTestId("pep-reminder-msg").innerText().catch(() 
 const deniedOn = await dn.getByTestId("pep-reminder-GHK-Cu").locator("input").isChecked();
 ok("denied permission shows a clear message and keeps the toggle off", /blocked/i.test(deniedMsg) && !deniedOn, deniedMsg.slice(0, 80));
 await denied.close();
+
+
+// 9. 90 Day Reset: Day X of 90, reset items, weekday items, weekly schedule, check-in markers, laser
+await page.goto(BASE + "/", { waitUntil: "networkidle" });
+await page.getByTestId("reset-card").waitFor();
+const pre = today < RESET_START;
+if (pre) {
+  ok("before Day 1 the pill and card say when it starts and no reset items show", /starts in/i.test(await page.getByTestId("reset-day").innerText()) && (await page.getByTestId("reset-section").count()) === 0 && (await page.getByTestId("reset-start-today").isVisible()));
+  await page.getByTestId("reset-start-today").click();
+  await page.waitForTimeout(300);
+}
+ok("Day 1 of 90 shows on today's checklist after starting", /Day 1 of 90/.test(await page.getByTestId("reset-day").innerText()) && /Day 1 of 90/.test(await page.getByTestId("reset-title").innerText()), await page.getByTestId("reset-day").innerText());
+ok("90 Day Reset section lists the new items in order", (await page.getByTestId("reset-section").count()) === 1);
+const labels2 = (await page.locator('[data-testid^="life-l-"] span.font-semibold').allInnerTexts()).map((t) => t.trim());
+ok("checklist now has the reset items for today's weekday, originals untouched", JSON.stringify(labels2) === JSON.stringify(expectedFor(wd, "9999-12-31")), labels2.join(" | "));
+ok("calendar marks Day 1 with a D1 marker", (await page.getByTestId(`reset-mark-${today}`).innerText()) === "D1");
+await page.getByTestId("life-l-pray-others").click();
+await page.waitForTimeout(250);
+ok("a new reset item checks with one tap and persists", (await page.getByTestId("life-l-pray-others").getAttribute("data-checked")) === "true");
+// weekday-only behaviour via the calendar: pick a Saturday and a Sunday in the current month
+const dayCells = await page.locator('[data-testid^="day-20"], [data-testid="day-today"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+const dateOf = (id) => (id === "day-today" ? today : id.slice(4));
+const wdOf = (k) => new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)).getDay();
+const futureOnly = (w) => dayCells.map(dateOf).find((k) => wdOf(k) === w && k >= today);
+const sat = futureOnly(6), sun = futureOnly(0);
+if (sat) {
+  await page.getByTestId(sat === today ? "day-today" : `day-${sat}`).click();
+  const t = await page.getByTestId("daily-life").innerText();
+  ok("Saturday: grounding shows, trading/Breakup Lounge/church do not", t.includes("Grounding outdoors: nature") && !t.includes("Day trading") && !t.includes("Breakup Lounge work") && !t.includes("Church") && !t.includes("dictionary"));
+}
+if (sun) {
+  await page.getByTestId(sun === today ? "day-today" : `day-${sun}`).click();
+  await page.getByTestId("reflection").waitFor();
+  const t = await page.getByTestId("daily-life").innerText();
+  ok("Sunday: church + weekly reflection with the 5 prompts", t.includes("Church") && ["What am I grateful for this week?", "What did I do well?", "What did I miss?", "What needs improvement next week?", "What actions will I take to show up better next week?"].every((q) => t.includes(q)));
+  await page.getByTestId("reflection-text").fill("Grateful for Robert and the app.");
+  await page.waitForTimeout(300);
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByTestId(sun === today ? "day-today" : `day-${sun}`).click();
+  ok("reflection text is saved in that day's notes", (await page.getByTestId("reflection-text").inputValue()) === "Grateful for Robert and the app.");
+  const notesPage = await ctx.newPage();
+  await notesPage.goto(BASE + `/day/?d=${sun}&tab=notes`, { waitUntil: "networkidle" });
+  ok("the same text shows in Personal notes", (await notesPage.getByTestId("notes").inputValue()) === "Grateful for Robert and the app.");
+  await notesPage.close();
+}
+// Day 30 check-in marker + links
+await page.goto(BASE + "/", { waitUntil: "networkidle" });
+const d30 = await page.evaluate((t) => { const d = new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10) + 29); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }, today);
+if (d30.slice(0, 7) !== today.slice(0, 7)) await page.getByTestId("next-month").click();
+await page.getByTestId(`day-${d30}`).click();
+ok("Day 30 is marked D30 on the calendar and shows the check-in card", (await page.getByTestId(`reset-mark-${d30}`).innerText()) === "D30" && /Day 30 check-in/.test(await page.getByTestId("reset-checkin").innerText()));
+ok("check-in links go to Body progress, Measurements and Photos", (await page.getByTestId("checkin-body").getAttribute("href")).includes("tab=body") && (await page.getByTestId("checkin-measures").getAttribute("href")).includes("/measures/") && (await page.getByTestId("checkin-photos").getAttribute("href")).includes("/progress/"));
+await shot("15-home-reset");
+// Weekly schedule page
+await page.getByTestId("open-schedule").click();
+await page.getByTestId("week-schedule").waitFor();
+const days7 = await page.locator('[data-testid^="sched-"][aria-label]').count();
+const monAfternoon = await page.getByTestId("sched-1-afternoon").innerText();
+const satAfternoon = await page.getByTestId("sched-6-afternoon").innerText();
+ok("Weekly schedule shows Sunday to Saturday with 'Next workout in rotation'", days7 === 7 && /Next workout in rotation/.test(monAfternoon) && /Breakup Lounge work/.test(monAfternoon) && /Run/.test(monAfternoon) && /Optional: Day 6/.test(satAfternoon) && /Rest day/.test(await page.getByTestId("sched-0-afternoon").innerText()), monAfternoon);
+ok("schedule morning: trading weekdays, grounding Sat, church Sun", /Day trading/.test(await page.getByTestId("sched-2-morning").innerText()) && /Grounding/.test(await page.getByTestId("sched-6-morning").innerText()) && /Church/.test(await page.getByTestId("sched-0-morning").innerText()));
+await shot("16-schedule", true);
+await page.goto(BASE + "/more/", { waitUntil: "networkidle" });
+ok("More links to the Weekly schedule", (await page.getByTestId("more-schedule").getAttribute("href")).endsWith("/schedule/"));
+// Settings: editable start date
+await page.goto(BASE + "/settings/", { waitUntil: "networkidle" });
+await page.getByTestId("reset-start").fill("2026-12-07");
+await page.waitForTimeout(300);
+await page.goto(BASE + "/", { waitUntil: "networkidle" });
+ok("editing the start date in Settings drives Day X of 90", (today < RESET_START ? /starts in/i : /Day \d+ of 90/).test(await page.getByTestId("reset-day").innerText()), await page.getByTestId("reset-day").innerText());
+ok("laser marker is on the 1st each month and checkable that day", await (async () => {
+  const first = today.slice(0, 7) + "-01";
+  if ((await page.getByTestId(`laser-mark-${first}`).count()) !== 1) return false;
+  await page.getByTestId(first === today ? "day-today" : `day-${first}`).click();
+  return (await page.getByTestId("life-laser").count()) === 1;
+})());
 
 const realErrors = errors.filter((e) => !/youtube|ERR_INTERNET_DISCONNECTED|Failed to load resource/i.test(e));
 ok("no page/console errors", realErrors.length === 0, realErrors.slice(0, 3).join(" | "));
