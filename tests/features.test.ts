@@ -6,6 +6,7 @@ import { buildBackup, parseBackup } from "@/lib/backup";
 import { emptyDay } from "@/lib/completion";
 import { applySuppGroupLog, groupSuppProgress } from "@/lib/supplements";
 import { reminderNotifyText, WATER_BREAK_LABEL, WATER_BREAK_TEXT } from "@/lib/reminders";
+import { isPhotoFile, PHOTO_ACCEPT } from "@/lib/photos";
 import { HYDRATION_TIMES } from "@/lib/defaults";
 import { servingCount, waterOz } from "@/lib/completion";
 import { HYDRATION_TRACKER_ID, isHydrationTracker, trackerDone, trackerTarget, trackerValue, trackersProgress } from "@/lib/trackers";
@@ -268,5 +269,17 @@ describe("peptide night reminder last-fired is kept on normalize", () => {
     (d as { peptideReminderLastFiredNight?: string }).peptideReminderLastFiredNight = "not-a-date";
     const n = normalizeData(d);
     expect(n.peptideReminderLastFiredNight).toBeUndefined();
+  });
+});
+
+
+describe("goal photo picker accepts PNG (including iPhone IMG_1919.PNG)", () => {
+  it("lists png in the accept attribute and recognizes .PNG even without a MIME type", () => {
+    expect(PHOTO_ACCEPT).toMatch(/image\/png/);
+    expect(PHOTO_ACCEPT).toMatch(/\.png/);
+    expect(PHOTO_ACCEPT).toMatch(/image\/heic/);
+    expect(isPhotoFile({ name: "IMG_1919.PNG", type: "" })).toBe(true);
+    expect(isPhotoFile({ name: "goal.jpg", type: "image/jpeg" })).toBe(true);
+    expect(isPhotoFile({ name: "notes.txt", type: "text/plain" })).toBe(false);
   });
 });

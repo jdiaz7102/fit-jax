@@ -7,6 +7,7 @@ import { formatTime } from "@/lib/reminders";
 import { uid } from "@/lib/dates";
 import { DropIcon, TrashIcon, BellIcon } from "../Icons";
 import { Card, NumberField, Pill, ProgressBar } from "../ui";
+import { useToast } from "../Toast";
 
 export default function HydrationTab({ date }: { date: string }) {
   const data = useAppData()!;
@@ -17,11 +18,43 @@ export default function HydrationTab({ date }: { date: string }) {
   const count = servingCount(goal, s.servingOz);
   const met = hydrationGoalMet(data, day);
   const [custom, setCustom] = useState<number | null>(null);
+  const { showToast } = useToast();
   const reminders = data.reminders.filter((r) => r.kind === "hydration").sort((a, b) => a.time.localeCompare(b.time));
 
   const addOz = (oz: number) => {
     if (!Number.isFinite(oz) || oz <= 0 || oz > 200) return;
-    updateDay(date, (d) => d.waterExtras.push({ id: uid(), oz, at: new Date().toISOString() }));
+    const id = uid();
+    updateDay(date, (d) => d.waterExtras.push({ id, oz, at: new Date().toISOString() }));
+    showToast(`Added ${oz} oz`, () => updateDay(date, (d) => void (d.waterExtras = d.waterExtras.filter((x) => x.id !== id))));
+  };
+
+  const toggleServing = (i: number) => {
+    const turningOn = !day?.servings[i];
+    updateDay(date, (d) => {
+      const arr = [...d.servings];
+      while (arr.length < count) arr.push(false);
+      arr[i] = !arr[i];
+      d.servings = arr;
+    });
+    const oz = s.servingOz;
+    if (turningOn) {
+      showToast(`Added ${oz} oz`, () =>
+        updateDay(date, (d) => {
+          const arr = [...d.servings];
+          arr[i] = false;
+          d.servings = arr;
+        }),
+      );
+    } else {
+      showToast(`Removed ${oz} oz`, () =>
+        updateDay(date, (d) => {
+          const arr = [...d.servings];
+          while (arr.length < count) arr.push(false);
+          arr[i] = true;
+          d.servings = arr;
+        }),
+      );
+    }
   };
 
   return (
@@ -52,14 +85,7 @@ export default function HydrationTab({ date }: { date: string }) {
                 data-testid={`serving-${i + 1}`}
                 aria-pressed={on}
                 aria-label={`Serving ${i + 1}, ${s.servingOz} ounces${on ? ", done" : ""}`}
-                onClick={() =>
-                  updateDay(date, (d) => {
-                    const arr = [...d.servings];
-                    while (arr.length < count) arr.push(false);
-                    arr[i] = !arr[i];
-                    d.servings = arr;
-                  })
-                }
+                onClick={() => toggleServing(i)}
                 className={`flex min-h-12 min-w-12 aspect-square flex-col items-center justify-center rounded-2xl border text-sm font-bold transition-all active:scale-95 ${
                   on ? "border-accent bg-gradient-to-b from-accent to-accent-deep text-on-accent shadow-lg shadow-accent/20" : "border-line bg-card-2 text-muted"
                 }`}
@@ -104,7 +130,11 @@ export default function HydrationTab({ date }: { date: string }) {
                 <span>
                   +{e.oz} oz <span className="text-muted">{new Date(e.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
                 </span>
-                <button aria-label="Remove" className="text-muted" onClick={() => updateDay(date, (d) => void (d.waterExtras = d.waterExtras.filter((x) => x.id !== e.id)))}>
+                <button aria-label="Remove" className="text-muted min-h-12 min-w-12" onClick={() => {
+                  const removed = e;
+                  updateDay(date, (d) => void (d.waterExtras = d.waterExtras.filter((x) => x.id !== e.id)));
+                  showToast(`Removed ${removed.oz} oz`, () => updateDay(date, (d) => d.waterExtras.push(removed)));
+                }}>
                   <TrashIcon size={18} />
                 </button>
               </li>

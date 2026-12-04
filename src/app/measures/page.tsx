@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { todayKey, uid } from "@/lib/dates";
-import { compressImage, usePhotoUrl } from "@/lib/photos";
+import { compressImage, isPhotoFile, PHOTO_ACCEPT, usePhotoUrl } from "@/lib/photos";
 import { getAdapter } from "@/lib/storage";
 import { update, useAppData } from "@/lib/store";
 import {
@@ -73,6 +73,7 @@ export default function MeasuresPage() {
   const [customName, setCustomName] = useState("");
   const [customUnit, setCustomUnit] = useState("in");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [photoError, setPhotoError] = useState("");
   const photo = usePhotoUrl(data.goalPhotoId);
   const nudge = needsMonthlyNudge(data.measureEntries, today);
   const latestW = latestPoint(data.measureEntries, "weightLb");
@@ -174,9 +175,18 @@ export default function MeasuresPage() {
 
   const onPhoto = async (file: File | undefined) => {
     if (!file) return;
-    const blob = await compressImage(file, 1200);
-    await getAdapter().putPhoto(GOAL_PHOTO_ID, blob);
-    update((d) => void (d.goalPhotoId = GOAL_PHOTO_ID));
+    setPhotoError("");
+    if (!isPhotoFile(file)) {
+      setPhotoError("Choose a photo (PNG, JPEG, or HEIC if your phone can open it).");
+      return;
+    }
+    try {
+      const blob = await compressImage(file, 1200);
+      await getAdapter().putPhoto(GOAL_PHOTO_ID, blob);
+      update((d) => void (d.goalPhotoId = GOAL_PHOTO_ID));
+    } catch {
+      setPhotoError("This photo couldn't be read on this device. Try a PNG or JPEG.");
+    }
   };
 
   const removePhoto = async () => {
@@ -226,7 +236,21 @@ export default function MeasuresPage() {
                 Remove
               </button>
             )}
-            <input ref={fileRef} type="file" accept="image/*" className="sr-only" data-testid="goal-photo-input" onChange={(e) => void onPhoto(e.target.files?.[0])} />
+            <input
+              ref={fileRef}
+              type="file"
+              accept={PHOTO_ACCEPT}
+              className="sr-only"
+              data-testid="goal-photo-input"
+              onChange={(e) => {
+                const input = e.currentTarget;
+                const f = input.files?.[0];
+                void onPhoto(f).finally(() => {
+                  input.value = "";
+                });
+              }}
+            />
+            {photoError && <p className="text-xs text-hot" data-testid="goal-photo-error">{photoError}</p>}
           </div>
         </div>
       </section>

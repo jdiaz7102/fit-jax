@@ -6,6 +6,7 @@ import { servingCount, waterGoal } from "@/lib/completion";
 import { activeTrackers, HYDRATION_TRACKER_ID, isHydrationTracker, trackerDone, trackerPct, trackerTarget, trackerValue, trackersProgress } from "@/lib/trackers";
 import type { TrackerDef, TrackerKind } from "@/lib/types";
 import { CheckBox, ProgressBar } from "./ui";
+import { useToast } from "./Toast";
 
 export default function DailyGoals({ date }: { date: string }) {
   const data = useAppData()!;
@@ -87,6 +88,7 @@ function EmptyAdd({ custom, setCustom, add, addWater }: { custom: string; setCus
 
 function GoalRow({ def, date }: { def: TrackerDef; date: string }) {
   const data = useAppData()!;
+  const { showToast } = useToast();
   const day = data.days[date];
   const hydro = isHydrationTracker(def);
   const done = trackerDone(def, day, data);
@@ -99,22 +101,57 @@ function GoalRow({ def, date }: { def: TrackerDef; date: string }) {
       const goalCount = servingCount(waterGoal(data, day), oz);
       const cur = typeof raw === "number" ? raw : 0;
       if (n > cur) {
+        let extraId: string | null = null;
+        let servingIndex = -1;
         updateDay(date, (d) => {
           const arr = [...d.servings];
           while (arr.length < goalCount) arr.push(false);
           const i = arr.findIndex((x) => !x);
-          if (i >= 0) arr[i] = true;
-          else d.waterExtras.push({ id: uid(), oz, at: new Date().toISOString() });
+          if (i >= 0) {
+            arr[i] = true;
+            servingIndex = i;
+          } else {
+            extraId = uid();
+            d.waterExtras.push({ id: extraId, oz, at: new Date().toISOString() });
+          }
           d.servings = arr;
         });
+        showToast(`Added ${oz} oz`, () =>
+          updateDay(date, (d) => {
+            if (extraId) d.waterExtras = d.waterExtras.filter((x) => x.id !== extraId);
+            else if (servingIndex >= 0) {
+              const arr = [...d.servings];
+              arr[servingIndex] = false;
+              d.servings = arr;
+            }
+          }),
+        );
       } else if (n < cur) {
+        let extra: { id: string; oz: number; at: string } | null = null;
+        let servingIndex = -1;
         updateDay(date, (d) => {
           const arr = [...d.servings];
           const i = arr.lastIndexOf(true);
-          if (i >= 0) arr[i] = false;
-          else if (d.waterExtras.length) d.waterExtras = d.waterExtras.slice(0, -1);
+          if (i >= 0) {
+            arr[i] = false;
+            servingIndex = i;
+          } else if (d.waterExtras.length) {
+            extra = d.waterExtras[d.waterExtras.length - 1] ?? null;
+            d.waterExtras = d.waterExtras.slice(0, -1);
+          }
           d.servings = arr;
         });
+        showToast(`Removed ${oz} oz`, () =>
+          updateDay(date, (d) => {
+            if (extra) d.waterExtras.push(extra);
+            else if (servingIndex >= 0) {
+              const arr = [...d.servings];
+              while (arr.length <= servingIndex) arr.push(false);
+              arr[servingIndex] = true;
+              d.servings = arr;
+            }
+          }),
+        );
       }
       return;
     }

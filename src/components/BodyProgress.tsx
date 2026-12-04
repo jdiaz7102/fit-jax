@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { update, updateDay, useAppData } from "@/lib/store";
 import { goalProgress, latestWeight, monthlySummaries, weeklySummaries, weightSeries } from "@/lib/body";
 import { shortDate, todayKey, uid, weekStart } from "@/lib/dates";
-import { compressImage, usePhotoUrl } from "@/lib/photos";
+import { compressImage, PHOTO_ACCEPT, usePhotoUrl } from "@/lib/photos";
 import { getAdapter } from "@/lib/storage";
 import type { AppData, Measurements, PhotoAngle, PhotoMeta } from "@/lib/types";
 import { bodyFatDone, isWeighInDay, measurementsEditable, weighInDayName, weightDone, WEEKDAYS } from "@/lib/weighin";
@@ -386,7 +386,7 @@ export function ProgressPhotos({ date }: { date: string }) {
                 <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold uppercase text-white">{ang}</span>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={PHOTO_ACCEPT}
                   className="sr-only"
                   disabled={busy}
                   onChange={(e) => {

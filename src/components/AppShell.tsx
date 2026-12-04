@@ -5,6 +5,7 @@ import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { useAppData, getState, update } from "@/lib/store";
 import { todayKey } from "@/lib/dates";
 import { dueReminders, laserReminderDue, PEPTIDE_REMINDER_TEXT, peptideReminderDue, peptideReminderOn, reminderNotifyText } from "@/lib/reminders";
+import { ToastHost } from "./Toast";
 import { DumbbellIcon, HomeIcon, MenuIcon } from "./Icons";
 import { LogoMark } from "./Logo";
 import { asset } from "@/lib/paths";
@@ -81,6 +82,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   useReminderLoop(!!data && (data.settings.notificationsEnabled || peptideReminderOn(data) || data.settings.laserReminderEnabled));
 
   return (
+    <ToastHost>
     <div className="mx-auto min-h-dvh w-full max-w-xl">
       <main className="pb-nav px-4">
         {data ? (
@@ -98,6 +100,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <NavWithTab path={path} />
       </Suspense>
     </div>
+    </ToastHost>
   );
 }
 
