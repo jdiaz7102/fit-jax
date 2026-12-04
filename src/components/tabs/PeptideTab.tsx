@@ -4,7 +4,8 @@ import { update, useAppData } from "@/lib/store";
 import { shortDate, uid } from "@/lib/dates";
 import { parseTable } from "@/lib/csv";
 import type { PeptideEntry } from "@/lib/types";
-import { Card } from "../ui";
+import { Card, Toggle } from "../ui";
+import { formatTime, PEPTIDE_REMINDER_TEXT } from "@/lib/reminders";
 import { LockIcon, TrashIcon } from "../Icons";
 
 const UNITS = ["mg", "mcg", "IU", "mL", "units", "other"];
@@ -35,7 +36,7 @@ export default function PeptideTab({ date }: { date: string }) {
     <div className="space-y-4">
       <div className="flex items-start gap-2 rounded-2xl border border-line bg-card-2 p-3 text-xs text-muted" data-testid="peptide-disclaimer">
         <LockIcon size={16} className="mt-0.5 shrink-0" />
-        <p>Private personal log stored only on this device. It records what you enter; it is not medical advice and does not calculate, recommend or remind doses.</p>
+        <p>Private personal log stored only on this device. It records what you enter; it is not medical advice and does not calculate or recommend doses.</p>
       </div>
 
       <Card title="New entry">
@@ -126,6 +127,8 @@ export default function PeptideTab({ date }: { date: string }) {
           <p className="text-sm text-muted">No entries {showAll ? "yet" : "for this day"}.</p>
         )}
       </Card>
+
+      <PeptideReminderCard />
 
       <Card title="Compounds">
         <ul className="flex flex-wrap gap-2">
@@ -224,5 +227,62 @@ export default function PeptideTab({ date }: { date: string }) {
         ))}
       </Card>
     </div>
+  );
+}
+
+function PeptideReminderCard() {
+  const data = useAppData()!;
+  const supported = typeof window !== "undefined" && "Notification" in window;
+  const [perm, setPerm] = useState<string>(supported ? Notification.permission : "unsupported");
+  const [msg, setMsg] = useState("");
+  const on = data.peptideReminderCompounds;
+
+  const toggle = async (compound: string, v: boolean) => {
+    setMsg("");
+    if (v) {
+      if (!supported) {
+        setMsg("This browser can't show notifications. On iPhone, add FIT JAX to your Home Screen first (iOS 16.4+).");
+        return;
+      }
+      let p = Notification.permission;
+      if (p === "default") p = await Notification.requestPermission();
+      setPerm(p);
+      if (p !== "granted") {
+        setMsg("Notifications are blocked for FIT JAX. Turn them on in iPhone Settings → Notifications → FIT JAX (or your browser's site settings), then try again.");
+        return;
+      }
+    }
+    update((d) => {
+      d.peptideReminderCompounds = v ? [...new Set([...d.peptideReminderCompounds, compound])] : d.peptideReminderCompounds.filter((c) => c !== compound);
+    });
+  };
+
+  return (
+    <Card title="Log reminder" action={<span className="text-xs text-muted">{on.length ? `On · ${formatTime(data.settings.peptideReminderTime)}` : "Off"}</span>}>
+      <p className="mb-2 text-xs text-muted">
+        Optional daily nudge to log. The notification only says &ldquo;{PEPTIDE_REMINDER_TEXT}&rdquo;, with no names or amounts. It fires once a day while FIT JAX is open.
+      </p>
+      <label className="flex items-center justify-between gap-3 py-2 text-sm">
+        Reminder time
+        <input
+          type="time"
+          className="field !w-36 !py-1.5"
+          data-testid="pep-reminder-time"
+          value={data.settings.peptideReminderTime}
+          onChange={(e) => e.target.value && update((d) => void (d.settings.peptideReminderTime = e.target.value))}
+        />
+      </label>
+      <div className="divide-y divide-line">
+        {data.peptideCompounds.map((c) => (
+          <Toggle key={c} label={c} checked={on.includes(c)} onChange={(v) => void toggle(c, v)} testId={`pep-reminder-${c}`} />
+        ))}
+      </div>
+      {perm === "denied" && !msg && <p className="mt-2 text-xs text-amber">Notifications are blocked for FIT JAX in your device settings, so reminders can&apos;t show.</p>}
+      {msg && (
+        <p className="mt-2 text-xs text-amber" data-testid="pep-reminder-msg">
+          {msg}
+        </p>
+      )}
+    </Card>
   );
 }

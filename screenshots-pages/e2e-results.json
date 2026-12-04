@@ -1,6 +1,6 @@
 {
  "base": "http://127.0.0.1:3102/fit-jax",
- "ranAt": "Thu Dec 03 2026 19:32:44 GMT-0500 (Eastern Standard Time)",
+ "ranAt": "Thu Dec 03 2026 19:45:20 GMT-0500 (Eastern Standard Time)",
  "results": [
   {
    "name": "calendar renders",
@@ -83,6 +83,16 @@
    "extra": ""
   },
   {
+   "name": "peptide reminder toggle fires a neutral notification",
+   "pass": true,
+   "extra": "[{\"title\":\"FIT JAX\",\"body\":\"Time to log your peptide entry\",\"icon\":\"/fit-jax/icons/icon-192.png\",\"url\":\"/fit-jax/day/?d=2026-12-03&tab=peptides\"}]"
+  },
+  {
+   "name": "peptide reminder settings persist and fire once per day",
+   "pass": true,
+   "extra": "notes=1 on=true time=00:00"
+  },
+  {
    "name": "schedule imported as reference",
    "pass": true,
    "extra": ""
@@ -141,6 +151,11 @@
    "name": "works offline (served by service worker, data intact: 10×8 + 12 oz)",
    "pass": true,
    "extra": "92 / 80 oz"
+  },
+  {
+   "name": "denied permission shows a clear message and keeps the toggle off",
+   "pass": true,
+   "extra": "Notifications are blocked for FIT JAX. Turn them on in iPhone Settings → Notific"
   },
   {
    "name": "calendar shows teal/amber/gray states (demo data)",

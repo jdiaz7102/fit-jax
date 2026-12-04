@@ -23,6 +23,8 @@ export interface Settings {
   hydrationRemindersEnabled: boolean;
   mealRemindersEnabled: boolean;
   supplementRemindersEnabled: boolean;
+  /** "HH:MM" local time for the optional peptide log reminder */
+  peptideReminderTime: string;
   weekStartsOn: 0 | 1;
 }
 
@@ -160,6 +162,10 @@ export interface AppData {
   reminders: Reminder[];
   peptideCompounds: string[];
   peptideEntries: PeptideEntry[];
+  /** Compounds with the optional "time to log" reminder switched on */
+  peptideReminderCompounds: string[];
+  /** Local date (YYYY-MM-DD) the peptide log reminder last fired; once-per-day dedupe */
+  peptideReminderLastFired?: string;
   scheduleRefs: ScheduleRef[];
   days: Record<string, DayLog>;
   weights: Record<string, number>;

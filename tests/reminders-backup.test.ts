@@ -73,3 +73,55 @@ describe("video links", () => {
     expect(toEmbedUrl("javascript:alert(1)")).toBeNull();
   });
 });
+
+import { PEPTIDE_REMINDER_TEXT, peptideReminderDue, peptideReminderOn } from "@/lib/reminders";
+import { normalizeData } from "@/lib/normalize";
+describe("peptide log reminder", () => {
+  it("defaults to off with an 8:00 AM time", () => {
+    const d = createDefaultData();
+    expect(d.settings.peptideReminderTime).toBe("08:00");
+    expect(peptideReminderOn(d)).toBe(false);
+    expect(peptideReminderDue(d, "2026-12-03", minutesOf("09:00"))).toBe(false);
+  });
+  it("is due at/after the chosen time, once per day", () => {
+    const d = createDefaultData();
+    d.peptideReminderCompounds = ["BPC-157"];
+    d.settings.peptideReminderTime = "08:30";
+    expect(peptideReminderDue(d, "2026-12-03", minutesOf("08:29"))).toBe(false);
+    expect(peptideReminderDue(d, "2026-12-03", minutesOf("08:30"))).toBe(true);
+    expect(peptideReminderDue(d, "2026-12-03", minutesOf("21:00"))).toBe(true);
+    d.peptideReminderLastFired = "2026-12-03";
+    expect(peptideReminderDue(d, "2026-12-03", minutesOf("21:00"))).toBe(false);
+    expect(peptideReminderDue(d, "2026-12-04", minutesOf("08:30"))).toBe(true);
+  });
+  it("ignores toggles for compounds no longer in the list", () => {
+    const d = createDefaultData();
+    d.peptideReminderCompounds = ["Removed"];
+    expect(peptideReminderOn(d)).toBe(false);
+  });
+  it("is independent of the general reminders switch", () => {
+    const d = createDefaultData();
+    d.settings.notificationsEnabled = false;
+    d.peptideReminderCompounds = ["GHK-Cu"];
+    expect(peptideReminderDue(d, "2026-12-03", minutesOf("08:00"))).toBe(true);
+  });
+  it("uses neutral text with no compound names or amounts", () => {
+    const d = createDefaultData();
+    for (const c of d.peptideCompounds) expect(PEPTIDE_REMINDER_TEXT.toLowerCase()).not.toContain(c.toLowerCase());
+    expect(PEPTIDE_REMINDER_TEXT).not.toMatch(/\d|mg|mcg|iu|dose/i);
+  });
+  it("is included in JSON export/import and normalised", () => {
+    const d = createDefaultData();
+    d.peptideReminderCompounds = ["BPC-157", "TB-500"];
+    d.settings.peptideReminderTime = "21:15";
+    d.peptideReminderLastFired = "2026-12-02";
+    const back = parseBackup(JSON.stringify(buildBackup(d))).data;
+    expect(back.peptideReminderCompounds).toEqual(["BPC-157", "TB-500"]);
+    expect(back.settings.peptideReminderTime).toBe("21:15");
+    expect(back.peptideReminderLastFired).toBe("2026-12-02");
+    const bad = normalizeData({ settings: { peptideReminderTime: "soon" }, peptideReminderCompounds: [1, "X"], peptideReminderLastFired: "nope" });
+    expect(bad.settings.peptideReminderTime).toBe("08:00");
+    expect(bad.peptideReminderCompounds).toEqual(["X"]);
+    expect(bad.peptideReminderLastFired).toBeUndefined();
+  });
+});

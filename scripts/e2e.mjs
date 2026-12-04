@@ -21,6 +21,17 @@ const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await ctx.grantPermissions(["notifications"], { origin: ORIGIN });
+// Record notifications shown via the service worker (headless Chrome has no visible notifications).
+await ctx.addInitScript(() => {
+  const orig = ServiceWorkerRegistration.prototype.showNotification;
+  ServiceWorkerRegistration.prototype.showNotification = function (title, opts) {
+    const log = JSON.parse(localStorage.getItem("__e2e_notes") || "[]");
+    log.push({ title, body: opts && opts.body, icon: opts && opts.icon, url: opts && opts.data && opts.data.url });
+    localStorage.setItem("__e2e_notes", JSON.stringify(log));
+    return orig.call(this, title, opts);
+  };
+});
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
@@ -127,6 +138,20 @@ await page.getByTestId("pep-compound").selectOption("BPC-157");
 await page.getByTestId("pep-amount").fill("250");
 await page.getByTestId("pep-save").click();
 ok("peptide entry saved", (await page.getByTestId("pep-entry").count()) === 1);
+// Peptide log reminder: toggle on, time already passed → fires once with neutral text
+await page.getByTestId("pep-reminder-time").fill("00:00");
+await page.getByTestId("pep-reminder-BPC-157").click();
+const notes = async () => JSON.parse((await page.evaluate(() => localStorage.getItem("__e2e_notes"))) || "[]").filter((n) => n.body === "Time to log your peptide entry");
+await page.waitForFunction(() => (localStorage.getItem("__e2e_notes") || "").includes("Time to log your peptide entry"), null, { timeout: 8000 }).catch(() => {});
+const n1 = await notes();
+ok("peptide reminder toggle fires a neutral notification", n1.length === 1 && n1[0].icon === PREFIX + "/icons/icon-192.png" && n1[0].url.startsWith(PREFIX + "/day/") && !/BPC|GHK|TB-|MOTS|Ipam|CJC|Reta|\d+\s?(mg|mcg)/i.test(JSON.stringify(n1)), JSON.stringify(n1));
+await page.reload({ waitUntil: "networkidle" });
+await page.getByTestId("panel-peptides").waitFor();
+await page.waitForTimeout(2500);
+const n2 = await notes();
+const stillOn = await page.getByTestId("pep-reminder-BPC-157").locator("input").isChecked();
+const timeKept = await page.getByTestId("pep-reminder-time").inputValue();
+ok("peptide reminder settings persist and fire once per day", n2.length === 1 && stillOn && timeKept === "00:00", `notes=${n2.length} on=${stillOn} time=${timeKept}`);
 await page.getByTestId("schedule-paste").fill("Date,Compound,Note\n2026-12-01,BPC-157,from provider\n2026-12-02,GHK-Cu,from provider");
 await page.getByTestId("schedule-import").click();
 ok("schedule imported as reference", await page.getByText("Imported schedule").isVisible());
@@ -223,6 +248,22 @@ await page.getByTestId("panel-hydration").waitFor({ timeout: 8000 }).catch(() =>
 const offlineTotal = await page.getByTestId("water-total").innerText().catch(() => "");
 ok("works offline (served by service worker, data intact: 10×8 + 12 oz)", offlineTotal.startsWith("92"), offlineTotal.replace(/\s+/g, " "));
 await ctx.setOffline(false);
+
+// 8b. Denied notification permission is handled clearly
+const denied = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+await denied.addInitScript(() => {
+  Object.defineProperty(Notification, "permission", { get: () => "default" });
+  Notification.requestPermission = async () => "denied";
+});
+const dn = await denied.newPage();
+await dn.goto(BASE + `/day/?d=${today}&tab=peptides`, { waitUntil: "networkidle" });
+await dn.getByTestId("pep-reminder-GHK-Cu").waitFor();
+await dn.getByTestId("pep-reminder-GHK-Cu").click();
+await dn.getByTestId("pep-reminder-msg").waitFor({ timeout: 5000 }).catch(() => {});
+const deniedMsg = await dn.getByTestId("pep-reminder-msg").innerText().catch(() => "");
+const deniedOn = await dn.getByTestId("pep-reminder-GHK-Cu").locator("input").isChecked();
+ok("denied permission shows a clear message and keeps the toggle off", /blocked/i.test(deniedMsg) && !deniedOn, deniedMsg.slice(0, 80));
+await denied.close();
 
 // 9. Demo month for a calendar screenshot with all colours (clearly demo data, separate context)
 const demo = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

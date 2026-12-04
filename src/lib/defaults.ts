@@ -154,6 +154,7 @@ export function createDefaultData(): AppData {
       hydrationRemindersEnabled: true,
       mealRemindersEnabled: true,
       supplementRemindersEnabled: true,
+      peptideReminderTime: "08:00",
       weekStartsOn: 0,
     },
     morningHabits: [
@@ -188,6 +189,7 @@ export function createDefaultData(): AppData {
     ],
     peptideCompounds: [...DEFAULT_PEPTIDES],
     peptideEntries: [],
+    peptideReminderCompounds: [],
     scheduleRefs: [],
     days: {},
     weights: {},

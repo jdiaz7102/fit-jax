@@ -33,7 +33,11 @@ export function normalizeData(input: unknown): AppData {
   const arr = <T,>(x: unknown, fb: T[]): T[] => (Array.isArray(x) ? (x as T[]) : fb);
   return {
     version: 1,
-    settings: { ...def.settings, ...(isObj(d.settings) ? d.settings : {}) },
+    settings: (() => {
+      const st = { ...def.settings, ...(isObj(d.settings) ? d.settings : {}) };
+      if (typeof st.peptideReminderTime !== "string" || !/^\d{2}:\d{2}$/.test(st.peptideReminderTime)) st.peptideReminderTime = def.settings.peptideReminderTime;
+      return st;
+    })(),
     morningHabits: arr(d.morningHabits, def.morningHabits),
     goalDefs: arr(d.goalDefs, def.goalDefs),
     supplements: arr(d.supplements, def.supplements),
@@ -41,6 +45,10 @@ export function normalizeData(input: unknown): AppData {
     reminders: arr(d.reminders, def.reminders),
     peptideCompounds: arr(d.peptideCompounds, def.peptideCompounds),
     peptideEntries: arr(d.peptideEntries, []),
+    peptideReminderCompounds: arr<unknown>(d.peptideReminderCompounds, []).filter((x): x is string => typeof x === "string"),
+    ...(typeof d.peptideReminderLastFired === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.peptideReminderLastFired)
+      ? { peptideReminderLastFired: d.peptideReminderLastFired }
+      : {}),
     scheduleRefs: arr(d.scheduleRefs, []),
     days,
     weights: isObj(d.weights) ? (d.weights as Record<string, number>) : {},

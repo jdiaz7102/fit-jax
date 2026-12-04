@@ -119,7 +119,7 @@ function Notifications() {
         {!standalone && " · On iPhone, add FIT JAX to your Home Screen first (iOS 16.4+), then turn reminders on from the installed app."}
       </p>
       <p className="mt-1 text-xs text-muted">
-        Because FIT JAX keeps everything on your phone (no server), reminders fire while the app is open or recently in the background. iOS can&apos;t wake a closed web app on a timer without a push server. Water reminders stop automatically once you hit your goal. No reminders are ever set for the peptide log.
+        Because FIT JAX keeps everything on your phone (no server), reminders fire while the app is open or recently in the background. iOS can&apos;t wake a closed web app on a timer without a push server. Water reminders stop automatically once you hit your goal. The optional peptide log reminder (set in the Peptide Log tab) only says “Time to log your peptide entry.”
       </p>
       {perm === "granted" && (
         <button className="btn btn-ghost mt-2 w-full text-sm" onClick={test}>

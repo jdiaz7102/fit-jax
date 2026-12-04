@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
-import { useAppData, getState } from "@/lib/store";
+import { useAppData, getState, update } from "@/lib/store";
 import { todayKey } from "@/lib/dates";
-import { dueReminders } from "@/lib/reminders";
+import { dueReminders, PEPTIDE_REMINDER_TEXT, peptideReminderDue, peptideReminderOn } from "@/lib/reminders";
 import { CalendarIcon, ChartIcon, DumbbellIcon, GearIcon, TodayIcon } from "./Icons";
 import { LogoMark } from "./Logo";
 import { asset } from "@/lib/paths";
@@ -17,14 +17,16 @@ const NAV = [
   { href: "/settings/", label: "Settings", Icon: GearIcon },
 ];
 
-async function notify(title: string, body: string, tag: string) {
+async function notify(title: string, body: string, tag: string, url = asset("/day/")): Promise<boolean> {
   try {
-    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return false;
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) await reg.showNotification(title, { body, tag, icon: asset("/icons/icon-192.png"), badge: asset("/icons/icon-192.png"), data: { url: asset("/day/") } });
+    if (reg) await reg.showNotification(title, { body, tag, icon: asset("/icons/icon-192.png"), badge: asset("/icons/icon-192.png"), data: { url } });
     else new Notification(title, { body, tag, icon: asset("/icons/icon-192.png") });
+    return true;
   } catch {
     /* notifications are best-effort */
+    return false;
   }
 }
 
@@ -41,6 +43,13 @@ function useReminderLoop(enabled: boolean) {
       const min = now.getHours() * 60 + now.getMinutes();
       const prev = last.current && last.current.date === date ? last.current.min : min; // no backlog storm on open
       for (const r of dueReminders(data, date, prev, min)) void notify("FIT JAX", r.label, r.id + date);
+      if (peptideReminderDue(data, date, min)) {
+        // Mark first so a slow notification can't double-fire; once per day.
+        update((d) => void (d.peptideReminderLastFired = date));
+        void notify("FIT JAX", PEPTIDE_REMINDER_TEXT, `peptide-log-${date}`, asset(`/day/?d=${date}&tab=peptides`)).then((shown) => {
+          if (!shown) update((d) => void (d.peptideReminderLastFired === date && delete d.peptideReminderLastFired));
+        });
+      }
       last.current = { date, min };
     };
     tick();
@@ -63,7 +72,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useReminderLoop(!!data?.settings.notificationsEnabled);
+  useReminderLoop(!!data && (data.settings.notificationsEnabled || peptideReminderOn(data)));
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-xl">

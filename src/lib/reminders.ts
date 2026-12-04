@@ -46,3 +46,21 @@ export function nextReminder(data: AppData, date: string, nowMin: number): Remin
       .sort((a, b) => minutesOf(a.time) - minutesOf(b.time))[0] ?? null
   );
 }
+
+/** Neutral text: no compound names, amounts or schedules. */
+export const PEPTIDE_REMINDER_TEXT = "Time to log your peptide entry";
+
+export function peptideReminderOn(data: AppData): boolean {
+  return data.peptideReminderCompounds.some((c) => data.peptideCompounds.includes(c));
+}
+
+/**
+ * The optional peptide log reminder is due once per day: at or after the chosen time,
+ * if at least one compound has it switched on and it hasn't fired yet today.
+ * It's a nudge to log, never a dosing schedule.
+ */
+export function peptideReminderDue(data: AppData, date: string, nowMin: number): boolean {
+  if (!peptideReminderOn(data)) return false;
+  if (data.peptideReminderLastFired === date) return false;
+  return nowMin >= minutesOf(data.settings.peptideReminderTime);
+}
