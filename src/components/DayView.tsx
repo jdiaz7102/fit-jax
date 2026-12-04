@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { useAppData } from "@/lib/store";
 import { addDays, isDateKey, prettyDate, todayKey } from "@/lib/dates";
 import { summarizeDay } from "@/lib/completion";
+import { lifeSummary } from "@/lib/life";
 import { ChevronLeft, ChevronRight } from "./Icons";
 import { Ring } from "./ui";
 import MorningTab from "./tabs/MorningTab";
@@ -38,6 +39,7 @@ export default function DayView() {
   const tabId = params.get("tab") ?? "morning";
   const tab = TABS.find((t) => t.id === tabId) ?? TABS[0];
   const summary = summarizeDay(data, data.days[date], date);
+  const life = lifeSummary(data, data.days[date], date);
   const stripRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -64,9 +66,9 @@ export default function DayView() {
           <button className="btn btn-ghost h-9 w-9 !p-0" onClick={() => go(addDays(date, 1))} aria-label="Next day">
             <ChevronRight size={18} />
           </button>
-          <Ring pct={summary.pct} size={44} stroke={5}>
-            <span className="text-[10px]" data-testid="day-pct">
-              {summary.pct}%
+          <Ring pct={life.pct} size={44} stroke={5}>
+            <span className="text-[10px]" data-testid="day-pct" title="Daily Life checklist">
+              {life.pct}%
             </span>
           </Ring>
         </div>
@@ -94,12 +96,18 @@ export default function DayView() {
           })}
         </div>
       </header>
+      {data.days[date]?.workoutNote && tab.id !== "workouts" && (
+        <button onClick={() => go(date, "workouts")} className="mb-3 block w-full truncate rounded-2xl border border-line bg-card px-3 py-2 text-left text-sm" data-testid="day-workout-note">
+          <span className="font-semibold text-accent-ink">Workout note: </span>
+          <span className="text-muted">{data.days[date]!.workoutNote}</span>
+        </button>
+      )}
       <div role="tabpanel" data-testid={`panel-${tab.id}`}>
         <Comp date={date} />
       </div>
       <p className="mt-6 text-center text-xs text-muted">
         <Link href="/" className="text-accent-ink">
-          ← Back to calendar
+          ← Back to home
         </Link>
       </p>
     </div>

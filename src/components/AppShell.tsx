@@ -1,21 +1,21 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { useAppData, getState, update } from "@/lib/store";
 import { todayKey } from "@/lib/dates";
-import { dueReminders, PEPTIDE_REMINDER_TEXT, peptideReminderDue, peptideReminderOn } from "@/lib/reminders";
-import { CalendarIcon, ChartIcon, DumbbellIcon, GearIcon, TodayIcon } from "./Icons";
+import { dueReminders, laserReminderDue, PEPTIDE_REMINDER_TEXT, peptideReminderDue, peptideReminderOn } from "@/lib/reminders";
+import { DumbbellIcon, HomeIcon, MenuIcon } from "./Icons";
 import { LogoMark } from "./Logo";
 import { asset } from "@/lib/paths";
 
+/** Minimal nav: Home (calendar + today's checklist), Workouts, More (everything else). */
 const NAV = [
-  { href: "/", label: "Calendar", Icon: CalendarIcon },
-  { href: "/day/", label: "Today", Icon: TodayIcon },
+  { href: "/", label: "Home", Icon: HomeIcon },
   { href: "/workouts/", label: "Workouts", Icon: DumbbellIcon },
-  { href: "/progress/", label: "Progress", Icon: ChartIcon },
-  { href: "/settings/", label: "Settings", Icon: GearIcon },
+  { href: "/more/", label: "More", Icon: MenuIcon },
 ];
+const MORE_PATHS = ["/more", "/day", "/progress", "/settings"];
 
 async function notify(title: string, body: string, tag: string, url = asset("/day/")): Promise<boolean> {
   try {
@@ -52,6 +52,10 @@ function useReminderLoop(enabled: boolean) {
           if (!shown) update((d) => void (d[key] === date && delete d[key]));
         });
       }
+      if (laserReminderDue(data, date, min)) {
+        update((d) => void (d.laserReminderLastFired = date));
+        void notify("FIT JAX", "Laser facial is due this month", `laser-${date}`, asset("/"));
+      }
       last.current = { date, min };
     };
     tick();
@@ -74,7 +78,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useReminderLoop(!!data && (data.settings.notificationsEnabled || peptideReminderOn(data)));
+  useReminderLoop(!!data && (data.settings.notificationsEnabled || peptideReminderOn(data) || data.settings.laserReminderEnabled));
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-xl">
@@ -90,29 +94,42 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
       </main>
-      <nav
-        aria-label="Main"
-        className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/85 backdrop-blur-xl"
-      >
-        <ul className="mx-auto grid max-w-xl grid-cols-5 px-2 pt-1.5">
-          {NAV.map(({ href, label, Icon }) => {
-            const active = href === "/" ? path === "/" : path.startsWith(href);
-            const to = href === "/day/" ? `/day/?d=${todayKey()}` : href;
-            return (
-              <li key={href}>
-                <Link
-                  href={to}
-                  className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold ${active ? "text-accent-ink" : "text-muted"}`}
-                  aria-current={active ? "page" : undefined}
-                >
-                  <Icon size={22} />
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <Suspense fallback={<NavBar path={path} tab={null} />}>
+        <NavWithTab path={path} />
+      </Suspense>
     </div>
+  );
+}
+
+function NavWithTab({ path }: { path: string }) {
+  const tab = useSearchParams().get("tab");
+  return <NavBar path={path} tab={tab} />;
+}
+
+function NavBar({ path, tab }: { path: string; tab: string | null }) {
+  const p = path.replace(/^\/fit-jax/, "") || "/";
+  const inWorkout = p.startsWith("/day") && tab === "workouts";
+  return (
+    <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/85 backdrop-blur-xl">
+      <ul className="mx-auto grid max-w-xl grid-cols-3 px-2 pt-1">
+        {NAV.map(({ href, label, Icon }) => {
+          const active =
+            href === "/" ? p === "/" : href === "/workouts/" ? p.startsWith("/workouts") || inWorkout : !inWorkout && MORE_PATHS.some((m) => p.startsWith(m));
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                data-testid={`nav-${label.toLowerCase()}`}
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold ${active ? "text-accent-ink" : "text-muted"}`}
+                aria-current={active ? "page" : undefined}
+              >
+                <Icon size={22} />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }

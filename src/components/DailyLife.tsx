@@ -1,0 +1,166 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { updateDay, update, useAppData } from "@/lib/store";
+import { prettyDate, todayKey } from "@/lib/dates";
+import { activeLifeItems, isRunDay, laserDoneOn, laserVisible, lifeStreak, lifeSummary, monthKey, runsThisWeek } from "@/lib/life";
+import { suggestWorkout } from "@/lib/rotation";
+import { CheckBox } from "./ui";
+import { ChevronRight, DumbbellIcon } from "./Icons";
+import WorkoutNotes from "./WorkoutNotes";
+
+function Row({
+  checked,
+  onChange,
+  label,
+  sub,
+  testId,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  sub?: string;
+  testId: string;
+}) {
+  return (
+    <label
+      data-testid={testId}
+      data-checked={checked}
+      className={`flex min-h-14 cursor-pointer select-none items-center gap-3 rounded-2xl border px-3 py-2.5 transition-colors active:scale-[0.99] ${
+        checked ? "border-accent/60 bg-accent/10" : "border-line bg-card-2"
+      }`}
+    >
+      <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <CheckBox checked={checked} />
+      <span className="min-w-0 flex-1">
+        <span className={`block text-[17px] font-semibold leading-tight ${checked ? "text-fg/80" : ""}`}>{label}</span>
+        {sub && <span className="mt-0.5 block text-xs text-muted">{sub}</span>}
+      </span>
+    </label>
+  );
+}
+
+/** The Daily Life checklist for one date: one tap per item, right on the home screen. */
+export default function DailyLife({ date }: { date: string }) {
+  const data = useAppData()!;
+  const router = useRouter();
+  const today = todayKey();
+  const isToday = date === today;
+  const day = data.days[date];
+  const sum = lifeSummary(data, day, date);
+  const streak = lifeStreak(data, today);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const setLife = (id: string, v: boolean) => updateDay(date, (d) => void (d.life = { ...(d.life ?? {}), [id]: v }));
+
+  const session = day?.workout;
+  const sessionWorkout = session?.kind === "workout" ? data.workouts.find((w) => w.id === session.workoutId) : undefined;
+  const next = sessionWorkout ?? suggestWorkout(data.workouts, data.days, date);
+  const openWorkout = () => {
+    if (!session && next) {
+      updateDay(date, (d) => void (d.workout = { kind: "workout", workoutId: next.id, status: "in_progress", sets: d.workout?.sets ?? {} }));
+    }
+    router.push(`/day/?d=${date}&tab=workouts`);
+  };
+  const [workoutTitle, workoutSub] =
+    session?.kind === "rest"
+      ? ["Rest day", "Open workout"]
+      : session?.status === "completed" && sessionWorkout
+        ? ["Workout done ✓", `${sessionWorkout.name} · ${sessionWorkout.focus}`]
+        : session && sessionWorkout
+          ? ["Continue workout", `${sessionWorkout.name} · ${sessionWorkout.focus}`]
+          : next
+            ? [`Start ${isToday ? "today's " : ""}workout`, `${next.name} · ${next.focus}`]
+            : ["Open workouts", ""];
+
+  const runDay = isRunDay(data, date);
+  const runs = runsThisWeek(data, date);
+  const showLaser = laserVisible(data, date);
+  const note = day?.workoutNote;
+
+  return (
+    <section className="rounded-3xl border border-line bg-card p-4" data-testid="daily-life" aria-labelledby="dl-title">
+      <div className="mb-3 flex items-end justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-widest text-accent-ink">{isToday ? "Today" : "Daily Life"}</p>
+          <h2 id="dl-title" className="truncate font-display text-2xl font-extrabold" data-testid="dl-date">
+            {prettyDate(date)}
+          </h2>
+        </div>
+        <p className="shrink-0 text-right text-sm font-semibold" data-testid="dl-count">
+          {sum.done} of {sum.total} done
+        </p>
+      </div>
+      <div className="mb-3 h-2 overflow-hidden rounded-full bg-card-2" role="progressbar" aria-valuenow={sum.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Daily Life progress">
+        <div className="h-full rounded-full bg-gradient-to-r from-hot to-hot-deep transition-all" style={{ width: `${sum.pct}%` }} />
+      </div>
+      {streak > 0 && (
+        <p className="-mt-1 mb-3 text-xs text-muted" data-testid="dl-streak">
+          🔥 {streak}-day streak
+        </p>
+      )}
+
+      <div className="space-y-2" data-testid="dl-list">
+        {activeLifeItems(data).map((item) => (
+          <div key={item.id} className="space-y-2">
+            <Row testId={`life-${item.id}`} label={item.label} sub={item.note} checked={!!day?.life?.[item.id]} onChange={(v) => setLife(item.id, v)} />
+            {item.id === "l-gym" && (
+              <>
+                <button
+                  onClick={openWorkout}
+                  data-testid="start-today-workout"
+                  className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-hot to-hot-deep px-4 py-2.5 text-left font-semibold text-white shadow-lg shadow-hot/20 active:scale-[0.99]"
+                >
+                  <DumbbellIcon size={20} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block leading-tight">{workoutTitle}</span>
+                    {workoutSub && <span className="block truncate text-sm font-medium text-white/85">{workoutSub}</span>}
+                  </span>
+                  <ChevronRight size={18} />
+                </button>
+                <Row
+                  testId="life-run"
+                  label="Running"
+                  sub={`${runs} of ${data.settings.runWeeklyMin} runs this week${runDay ? " · run day" : ""}`}
+                  checked={!!day?.run}
+                  onChange={(v) => updateDay(date, (d) => void (v ? (d.run = true) : delete d.run))}
+                />
+              </>
+            )}
+          </div>
+        ))}
+        {showLaser && (
+          <Row
+            testId="life-laser"
+            label="Laser facial"
+            sub="Monthly"
+            checked={laserDoneOn(data, date) === date}
+            onChange={(v) =>
+              update((d) => {
+                if (v) d.laserDone[monthKey(date)] = date;
+                else delete d.laserDone[monthKey(date)];
+              })
+            }
+          />
+        )}
+      </div>
+
+      <div className="mt-3">
+        {notesOpen ? (
+          <WorkoutNotes date={date} autoFocus id="home-workout-notes" />
+        ) : (
+          <button onClick={() => setNotesOpen(true)} data-testid="open-notes" className="flex min-h-12 w-full items-center gap-2 rounded-2xl border border-line px-4 py-2.5 text-left text-sm">
+            <span className="font-semibold text-accent-ink">Notes</span>
+            <span className="min-w-0 flex-1 truncate text-muted" data-testid="home-workout-note">
+              {note ? `Workout note: ${note}` : "Add a workout note"}
+            </span>
+          </button>
+        )}
+        {notesOpen && (
+          <button className="mt-2 w-full py-2 text-sm text-muted" onClick={() => setNotesOpen(false)}>
+            Done
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

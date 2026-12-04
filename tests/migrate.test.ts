@@ -65,3 +65,56 @@ describe("migrations", () => {
     expect(measurementsEditable(n, "2026-12-01")).toBe(true);
   });
 });
+
+import { laserVisible, lifeSummary, lifeStreak, runsThisWeek, calendarWeekStart } from "@/lib/life";
+import { LIFE_ITEMS } from "@/lib/defaults";
+
+describe("Daily Life", () => {
+  const data = createDefaultData();
+  it("has the agreed order, Pray first", () => {
+    expect(data.lifeItems.map((i) => i.label)).toEqual([
+      "Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck hump",
+      "Foot scrub", "Red light therapy mask", "Posture cue", "Cold plunge",
+    ]);
+  });
+  it("old data gets the Daily Life list; old days count as unchecked", () => {
+    const n = normalizeData(oldRev1());
+    expect(n.lifeItems.length).toBe(LIFE_ITEMS.length);
+    expect(lifeSummary(n, n.days["2026-11-02"], "2026-11-02")).toMatchObject({ done: 0, status: "empty" });
+  });
+  it("running counts only on scheduled run days (Mon/Wed/Fri)", () => {
+    const thu = "2026-12-03", fri = "2026-12-04";
+    expect(lifeSummary(data, undefined, thu).total).toBe(10);
+    expect(lifeSummary(data, undefined, fri).total).toBe(11);
+    const all = { ...emptyDay(), life: Object.fromEntries(LIFE_ITEMS.map((i) => [i.id, true])) };
+    expect(lifeSummary(data, all, thu).status).toBe("complete");
+    expect(lifeSummary(data, all, fri).status).toBe("partial");
+    expect(lifeSummary(data, { ...all, run: true }, fri).status).toBe("complete");
+  });
+  it("weekly run counter follows the calendar week start", () => {
+    const d = createDefaultData();
+    d.days = { "2026-11-29": { ...emptyDay(), run: true }, "2026-12-01": { ...emptyDay(), run: true }, "2026-12-06": { ...emptyDay(), run: true } };
+    expect(calendarWeekStart("2026-12-03", 0)).toBe("2026-11-29");
+    expect(runsThisWeek(d, "2026-12-03")).toBe(2);
+    d.settings.weekStartsOn = 1;
+    expect(runsThisWeek(d, "2026-12-03")).toBe(2); // Mon Nov 30 – Sun Dec 6
+  });
+  it("laser facial shows from its day until checked that month, never counts", () => {
+    const d = createDefaultData();
+    d.settings.laserDay = 3;
+    expect(laserVisible(d, "2026-12-02")).toBe(false);
+    expect(laserVisible(d, "2026-12-03")).toBe(true);
+    expect(laserVisible(d, "2026-12-10")).toBe(true);
+    d.laserDone["2026-12"] = "2026-12-05";
+    expect(laserVisible(d, "2026-12-05")).toBe(true);
+    expect(laserVisible(d, "2026-12-10")).toBe(false);
+    expect(laserVisible(d, "2027-01-03")).toBe(true);
+    expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(10);
+  });
+  it("streak counts consecutive complete days", () => {
+    const d = createDefaultData();
+    const all = () => ({ ...emptyDay(), life: Object.fromEntries(LIFE_ITEMS.map((i) => [i.id, true])), run: true });
+    d.days = { "2026-12-01": all(), "2026-12-02": all() };
+    expect(lifeStreak(d, "2026-12-03")).toBe(2);
+  });
+});

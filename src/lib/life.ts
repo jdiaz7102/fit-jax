@@ -1,0 +1,87 @@
+import { addDays, fromKey, toKey } from "./dates";
+import type { AppData, DayLog } from "./types";
+import type { DayStatus } from "./completion";
+
+/** Start (YYYY-MM-DD) of the calendar week containing `date`, matching the calendar's week start. */
+export function calendarWeekStart(date: string, weekStartsOn: 0 | 1): string {
+  const d = fromKey(date);
+  const diff = (d.getDay() - weekStartsOn + 7) % 7;
+  d.setDate(d.getDate() - diff);
+  return toKey(d);
+}
+
+export function activeLifeItems(data: AppData) {
+  return data.lifeItems.filter((i) => i.active);
+}
+
+export function isRunDay(data: AppData, date: string): boolean {
+  return data.settings.runDays.includes(fromKey(date).getDay());
+}
+
+/** Runs logged in the calendar week containing `date`. */
+export function runsThisWeek(data: AppData, date: string): number {
+  const start = calendarWeekStart(date, data.settings.weekStartsOn);
+  let n = 0;
+  for (let i = 0; i < 7; i++) if (data.days[addDays(start, i)]?.run) n++;
+  return n;
+}
+
+export function monthKey(date: string): string {
+  return date.slice(0, 7);
+}
+
+/** Laser facial: the scheduled day for that date's month. */
+export function laserDate(data: AppData, date: string): string {
+  return `${monthKey(date)}-${String(data.settings.laserDay).padStart(2, "0")}`;
+}
+
+export function laserDoneOn(data: AppData, date: string): string | undefined {
+  return data.laserDone[monthKey(date)];
+}
+
+/**
+ * Laser facial row shows on the chosen day of the month and stays visible on later days
+ * until it's checked that month; once checked it shows (checked) only on the day it was checked.
+ */
+export function laserVisible(data: AppData, date: string): boolean {
+  if (date < laserDate(data, date)) return false;
+  const done = laserDoneOn(data, date);
+  return !done || done === date;
+}
+
+export interface LifeSummary {
+  done: number;
+  total: number;
+  pct: number;
+  status: DayStatus;
+}
+
+/**
+ * Daily Life completion (drives calendar colour + home progress).
+ * Counts the active checklist items, plus Running only on scheduled run days.
+ * Laser facial (monthly) never counts.
+ */
+export function lifeSummary(data: AppData, day: DayLog | undefined, date: string): LifeSummary {
+  const items = activeLifeItems(data);
+  const runCounts = isRunDay(data, date);
+  const total = items.length + (runCounts ? 1 : 0);
+  const done = items.filter((i) => day?.life?.[i.id]).length + (runCounts && day?.run ? 1 : 0);
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  let status: DayStatus = "empty";
+  if (total && done === total) status = "complete";
+  else if (day?.workout?.kind === "rest" && done < total && done === 0) status = "rest";
+  else if (done > 0) status = "partial";
+  return { done, total, pct, status };
+}
+
+/** Consecutive fully complete days ending today (or yesterday if today isn't finished yet). */
+export function lifeStreak(data: AppData, today: string): number {
+  let d = today;
+  if (lifeSummary(data, data.days[d], d).status !== "complete") d = addDays(d, -1);
+  let n = 0;
+  while (n < 3650 && lifeSummary(data, data.days[d], d).status === "complete") {
+    n++;
+    d = addDays(d, -1);
+  }
+  return n;
+}

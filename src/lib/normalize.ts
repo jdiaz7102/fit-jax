@@ -1,6 +1,6 @@
-import { createDefaultData, DATA_REV, MORNING_HABITS, RETIRED_MORNING_IDS } from "./defaults";
+import { createDefaultData, DATA_REV, LIFE_ITEMS, MORNING_HABITS, RETIRED_MORNING_IDS } from "./defaults";
 import { emptyDay } from "./completion";
-import type { AppData, DayLog, Habit, PeptideGroup, Workout } from "./types";
+import type { AppData, DayLog, Habit, LifeItem, PeptideGroup, Workout } from "./types";
 
 function isObj(x: unknown): x is Record<string, unknown> {
   return !!x && typeof x === "object" && !Array.isArray(x);
@@ -39,6 +39,11 @@ export function normalizeData(input: unknown): AppData {
       if (typeof st.nightPeptideReminderTime !== "string" || !/^\d{2}:\d{2}$/.test(st.nightPeptideReminderTime)) st.nightPeptideReminderTime = def.settings.nightPeptideReminderTime;
       if (!Number.isInteger(st.weighInWeekday) || st.weighInWeekday < 0 || st.weighInWeekday > 6) st.weighInWeekday = def.settings.weighInWeekday;
       if (st.measurementMode !== "daily" && st.measurementMode !== "weekly") st.measurementMode = def.settings.measurementMode;
+      st.runDays = Array.isArray(st.runDays) ? [...new Set(st.runDays.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort() : def.settings.runDays;
+      if (!Number.isInteger(st.runWeeklyMin) || st.runWeeklyMin < 1 || st.runWeeklyMin > 7) st.runWeeklyMin = def.settings.runWeeklyMin;
+      if (!Number.isInteger(st.laserDay) || st.laserDay < 1 || st.laserDay > 28) st.laserDay = def.settings.laserDay;
+      st.laserReminderEnabled = st.laserReminderEnabled === true;
+      if (typeof st.laserReminderTime !== "string" || !/^\d{2}:\d{2}$/.test(st.laserReminderTime)) st.laserReminderTime = def.settings.laserReminderTime;
       st.customMeasurements = Array.isArray(st.customMeasurements) ? st.customMeasurements.filter((x): x is string => typeof x === "string").slice(0, 10) : [];
       return st;
     })(),
@@ -56,6 +61,9 @@ export function normalizeData(input: unknown): AppData {
       return Object.fromEntries(names.map((n) => [n, (src[n] === "night" ? "night" : "morning") as PeptideGroup]));
     })(),
     bodyFat: isObj(d.bodyFat) ? (Object.fromEntries(Object.entries(d.bodyFat).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "number" && v > 0)) as Record<string, number>) : {},
+    lifeItems: migrateLife(d),
+    laserDone: isObj(d.laserDone) ? (Object.fromEntries(Object.entries(d.laserDone).filter(([k, v]) => /^\d{4}-\d{2}$/.test(k) && typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v))) as Record<string, string>) : {},
+    ...(typeof d.laserReminderLastFired === "string" ? { laserReminderLastFired: d.laserReminderLastFired } : {}),
     rev: DATA_REV,
     peptideReminderCompounds: arr<unknown>(d.peptideReminderCompounds, []).filter((x): x is string => typeof x === "string"),
     ...(typeof d.peptideReminderLastFired === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.peptideReminderLastFired)
@@ -94,4 +102,12 @@ function migrateWorkouts(d: Partial<AppData>, defaults: Workout[]): Workout[] {
   const w6 = defaults.find((w) => w.id === "w6")!;
   const pos = Math.max(0, ...list.map((w) => (typeof w?.position === "number" ? w.position : 0))) + 1;
   return [...list, { ...w6, position: Math.max(6, pos) }];
+}
+
+/** Daily Life items: keep the stored list (labels/active edits), add any default item that is missing, in default order. */
+function migrateLife(d: Partial<AppData>): LifeItem[] {
+  const stored = Array.isArray(d.lifeItems) ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string") : [];
+  const byId = new Map(stored.map((i) => [i.id, i]));
+  const out: LifeItem[] = LIFE_ITEMS.map((def) => ({ ...def, ...(byId.get(def.id) ?? {}) }));
+  return [...out, ...stored.filter((i) => !LIFE_ITEMS.some((x) => x.id === i.id))];
 }

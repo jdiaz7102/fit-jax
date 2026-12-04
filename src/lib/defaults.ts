@@ -154,8 +154,22 @@ export const DEFAULT_WORKOUTS: Workout[] = [
 export const HYDRATION_TIMES = ["07:30", "09:00", "10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:00", "20:00"];
 
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
-/** 3 = Day 6 (Strongman) added to the workout rotation. */
-export const DATA_REV = 3;
+/** 3 = Day 6 (Strongman) added to the workout rotation. 4 = Daily Life checklist, running, laser facial, workout notes. */
+export const DATA_REV = 4;
+
+/** Daily Life checklist, in Jax's order. Running (weekly goal) shows after Gym; Laser facial (monthly) at the end. */
+export const LIFE_ITEMS = [
+  { id: "l-pray", label: "Pray", active: true },
+  { id: "l-trading", label: "Day trading", active: true },
+  { id: "l-gym", label: "Gym", active: true },
+  { id: "l-bul", label: "Breakup Lounge work", active: true },
+  { id: "l-stretch", label: "Stretching (30 minutes minimum)", active: true },
+  { id: "l-neck", label: "Neck hump", note: "Lie back with a basketball under your neck.", active: true },
+  { id: "l-foot", label: "Foot scrub", active: true },
+  { id: "l-redlight", label: "Red light therapy mask", note: "Anytime, day or night.", active: true },
+  { id: "l-posture", label: "Posture cue", note: "Walk tall and straight, feet pointing forward. Nice and easy.", active: true },
+  { id: "l-cold", label: "Cold plunge", active: true },
+];
 export const MORNING_HABITS = [
   { id: "m-breakfast", label: "Protein cake or breakfast", active: true },
   { id: "m-selfimage", label: "Self-image", active: true },
@@ -190,6 +204,11 @@ export function createDefaultData(): AppData {
       weighInWeekday: 1,
       measurementMode: "weekly",
       customMeasurements: [],
+      runDays: [1, 3, 5],
+      runWeeklyMin: 3,
+      laserDay: 1,
+      laserReminderEnabled: false,
+      laserReminderTime: "10:00",
       weekStartsOn: 0,
     },
     morningHabits: [...MORNING_HABITS.map((h) => ({ ...h }))],
@@ -220,6 +239,8 @@ export function createDefaultData(): AppData {
     peptideReminderCompounds: [],
     peptideGroups: Object.fromEntries(DEFAULT_PEPTIDES.map((p) => [p, "morning" as const])),
     bodyFat: {},
+    lifeItems: LIFE_ITEMS.map((i) => ({ ...i })),
+    laserDone: {},
     rev: DATA_REV,
     scheduleRefs: [],
     days: {},

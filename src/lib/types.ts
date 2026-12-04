@@ -35,6 +35,13 @@ export interface Settings {
   measurementMode: MeasurementMode;
   /** Extra measurement names the owner added */
   customMeasurements: string[];
+  /** Running: scheduled run weekdays (0 = Sun … 6 = Sat) and weekly minimum */
+  runDays: number[];
+  runWeeklyMin: number;
+  /** Laser facial: day of month (1-28) and optional in-app reminder */
+  laserDay: number;
+  laserReminderEnabled: boolean;
+  laserReminderTime: string;
   weekStartsOn: 0 | 1;
 }
 
@@ -150,6 +157,12 @@ export interface DayLog {
   peptideChecks?: Record<string, boolean>;
   weighInDone?: boolean;
   bodyFatDone?: boolean;
+  /** Daily Life checklist, item id → done */
+  life?: Record<string, boolean>;
+  /** Running: ran this day */
+  run?: boolean;
+  /** Workout notes: how the session felt, energy, anything (also on rest days) */
+  workoutNote?: string;
   updatedAt?: string;
 }
 
@@ -192,6 +205,11 @@ export interface AppData {
   peptideGroups: Record<string, PeptideGroup>;
   /** body fat % by date (weekly weigh-in) */
   bodyFat: Record<string, number>;
+  /** Daily Life checklist items (home screen) */
+  lifeItems: LifeItem[];
+  /** Laser facial done, "YYYY-MM" → date checked */
+  laserDone: Record<string, string>;
+  laserReminderLastFired?: string;
   /** data migration revision */
   rev?: number;
   scheduleRefs: ScheduleRef[];
@@ -199,4 +217,11 @@ export interface AppData {
   weights: Record<string, number>;
   measurements: Record<string, Measurements>;
   photos: PhotoMeta[];
+}
+
+export interface LifeItem {
+  id: string;
+  label: string;
+  note?: string;
+  active: boolean;
 }

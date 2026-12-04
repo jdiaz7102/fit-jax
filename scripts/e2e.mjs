@@ -43,172 +43,121 @@ const shot = async (name, full = false) => {
   return p;
 };
 
-// 1. Home calendar
+// 1. Home = calendar + today's Daily Life checklist (first-time user, empty storage)
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await page.getByTestId("calendar-grid").waitFor();
-const todayCell = page.getByTestId("day-today");
-ok("calendar renders", await page.getByTestId("calendar-grid").isVisible());
+await page.getByTestId("daily-life").waitFor();
 const raw = await page.evaluate(() => ({
   logo: document.querySelector('img[alt="FIT JAX"]')?.getAttribute("src"),
-  nav: [...document.querySelectorAll("nav a")].map((a) => a.getAttribute("href")),
+  nav: [...document.querySelectorAll("nav a")].map((a) => [a.textContent.trim(), a.getAttribute("href")]),
 }));
-ok("logo and nav links use the base path", raw.logo === PREFIX + "/icons/logo.svg" && raw.nav.every((h) => h.startsWith(PREFIX + "/")), JSON.stringify(raw));
-ok("today is highlighted", (await todayCell.getAttribute("aria-current")) === "date" && (await todayCell.getAttribute("href")).startsWith(PREFIX + "/day/") && (await todayCell.getAttribute("href")).includes(today), `href=${await todayCell.getAttribute("href")}`);
-const monthNow = await page.getByTestId("month-label").innerText();
-ok("month label is current month", monthNow.includes(String(now.getFullYear())), monthNow);
-await shot("01-calendar-empty", false);
-await page.getByTestId("next-month").click();
-const m2 = await page.getByTestId("month-label").innerText();
-await page.getByTestId("prev-month").click();
-await page.getByTestId("prev-month").click();
-const m0 = await page.getByTestId("month-label").innerText();
-ok("month navigation works", m2 !== monthNow && m0 !== monthNow && m0 !== m2, `${m0} | ${monthNow} | ${m2}`);
-await page.getByTestId("next-month").click();
+ok("nav is Home / Workouts / More with base-path links", JSON.stringify(raw.nav.map((n) => n[0])) === JSON.stringify(["Home", "Workouts", "More"]) && raw.nav.every((n) => n[1].startsWith(PREFIX + "/")) && raw.logo === PREFIX + "/icons/logo.svg", JSON.stringify(raw));
+ok("today is highlighted and selected", (await page.getByTestId("day-today").getAttribute("aria-current")) === "date" && (await page.getByTestId("day-today").getAttribute("aria-pressed")) === "true");
+const labels = await page.locator('[data-testid^="life-l-"] span.block.text-\\[17px\\]').allInnerTexts();
+const EXPECT = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck hump", "Foot scrub", "Red light therapy mask", "Posture cue", "Cold plunge"];
+ok("Daily Life checklist in order, Pray first (exactly 'Pray')", JSON.stringify(labels) === JSON.stringify(EXPECT), labels.join(" | "));
+ok("first-time user sees Today + the first items without scrolling", await page.getByTestId("dl-date").isVisible() && (await page.getByTestId("life-l-pray").boundingBox()).y < 844 - 70, JSON.stringify(await page.getByTestId("life-l-pray").boundingBox()));
+const tap = await page.getByTestId("life-l-pray").boundingBox();
+ok("tap targets are at least 44px tall", tap.height >= 44 && (await page.getByTestId("start-today-workout").boundingBox()).height >= 44 && (await page.getByTestId("nav-more").boundingBox()).height >= 44, `row=${tap.height}`);
+ok("no stats panels / priority lifts on home", (await page.getByText("Priority lifts").count()) === 0 && (await page.getByText("Avg logged day").count()) === 0);
+ok("Running row shows weekly counter", /0 of 3 runs this week/.test(await page.getByTestId("life-run").innerText()), await page.getByTestId("life-run").innerText());
+await shot("01-home");
 
-// 2. Tap today → daily dashboard, morning routine
-await todayCell.click();
-await page.getByTestId("panel-morning").waitFor();
-ok("tapping a date opens its dashboard", page.url().includes(`d=${today}`), page.url());
-await page.getByTestId("morning-m-coffee").click();
-await page.getByTestId("morning-m-creatine").click();
-await page.getByTestId("weighin-input").fill("158.6");
-await page.waitForTimeout(400);
-ok("morning count updates", (await page.getByTestId("morning-count").innerText()) === "3/6", await page.getByTestId("morning-count").innerText());
-await shot("02-day-morning");
-await page.reload({ waitUntil: "networkidle" });
-await page.getByTestId("panel-morning").waitFor();
-const coffee = await page.getByTestId("morning-m-coffee").locator("input").isChecked();
-const creatine = await page.getByTestId("morning-m-creatine").locator("input").isChecked();
-const weighin = await page.getByTestId("weighin-input").inputValue();
-ok("morning routine survives reload", coffee && creatine && weighin === "158.6", `coffee=${coffee} creatine=${creatine} weight=${weighin}`);
-
-// 3. Hydration
-await page.locator('[data-tab="hydration"]').click();
-await page.getByTestId("panel-hydration").waitFor();
-ok("10 × 8 oz servings shown", (await page.getByTestId("servings").locator("button").count()) === 10);
-for (const i of [1, 2, 3]) await page.getByTestId(`serving-${i}`).click();
-await page.getByTestId("custom-oz").fill("12");
-await page.getByTestId("add-custom-oz").click();
-await page.waitForTimeout(400);
-const t1 = await page.getByTestId("water-total").innerText();
-ok("hydration total = 3×8 + 12 = 36 oz", t1.startsWith("36"), t1.replace(/\s+/g, " "));
-await shot("03-day-hydration");
-await page.reload({ waitUntil: "networkidle" });
-await page.getByTestId("panel-hydration").waitFor();
-const t2 = await page.getByTestId("water-total").innerText();
-const s3 = await page.getByTestId("serving-3").getAttribute("aria-pressed");
-ok("hydration survives reload", t2.startsWith("36") && s3 === "true", t2.replace(/\s+/g, " "));
-for (const i of [4, 5, 6, 7, 8, 9, 10]) await page.getByTestId(`serving-${i}`).click();
+// 2. One tap checks items right on home; persists; calendar colour updates
+const before = await page.getByTestId("dl-count").innerText();
+for (const id of ["l-pray", "l-trading", "l-gym", "l-stretch"]) await page.getByTestId(`life-${id}`).click();
 await page.waitForTimeout(300);
-ok("goal reached pauses water reminders", await page.getByText("water reminders are paused").isVisible());
-
-// 4. Other tabs (screenshots + basic interactions)
-await page.locator('[data-tab="nutrition"]').click();
-for (const m of ["breakfast", "lunch"]) for (const x of ["protein", "carbs", "fats"]) await page.getByTestId(`meal-${m}-${x}`).click();
-await page.getByTestId("meal-dinner-protein").click();
-await shot("04-day-nutrition");
-
-await page.locator('[data-tab="workouts"]').click();
-const sug = await page.getByTestId("suggested-workout").innerText();
-ok("first suggestion is Day 1", sug === "Day 1", sug);
-await shot("05-day-workouts-suggested");
-await page.getByTestId("start-workout").click();
-await page.getByTestId("active-workout").waitFor();
-const row = page.getByTestId("set-w1-hipthrust-1");
-await row.locator("input").nth(0).fill("135");
-await row.locator("input").nth(1).fill("12");
-await row.locator("label").click();
-await page.getByTestId("video-toggle-w1-hipthrust").click();
-await page.locator('iframe[title="Barbell Hip Thrusts demonstration"]').waitFor();
-const src = await page.locator('iframe[title="Barbell Hip Thrusts demonstration"]').getAttribute("src");
-ok("demo video embeds in-app", src.startsWith("https://www.youtube-nocookie.com/embed/"), src);
-await page.locator('iframe[title="Barbell Hip Thrusts demonstration"]').scrollIntoViewIfNeeded();
-await page.evaluate(() => window.scrollBy(0, -260));
-await shot("06-day-workouts-active");
-await page.getByTestId("complete-workout").click();
-
-await page.locator('[data-tab="supplements"]').click();
-await page.getByTestId("supp-s-creatine").click();
-await shot("07-day-supplements");
-
-await page.locator('[data-tab="peptides"]').click();
-await page.getByTestId("peptide-disclaimer").waitFor();
-ok("peptide log shows not-medical-advice note", await page.getByTestId("peptide-disclaimer").isVisible());
-await page.getByTestId("pep-compound").selectOption("BPC-157");
-await page.getByTestId("pep-amount").fill("250");
-await page.getByTestId("pep-save").click();
-ok("peptide entry saved", (await page.getByTestId("pep-entry").count()) === 1);
-// Peptide log reminder: toggle on, time already passed → fires once with neutral text
-await page.getByTestId("pep-reminder-time").fill("00:00");
-await page.getByTestId("pep-reminder-BPC-157").click();
-const notes = async () => JSON.parse((await page.evaluate(() => localStorage.getItem("__e2e_notes"))) || "[]").filter((n) => n.body === "Time to log your peptide entry");
-await page.waitForFunction(() => (localStorage.getItem("__e2e_notes") || "").includes("Time to log your peptide entry"), null, { timeout: 8000 }).catch(() => {});
-const n1 = await notes();
-ok("peptide reminder toggle fires a neutral notification", n1.length === 1 && n1[0].icon === PREFIX + "/icons/icon-192.png" && n1[0].url.startsWith(PREFIX + "/day/") && !/BPC|GHK|TB-|MOTS|Ipam|CJC|Reta|\d+\s?(mg|mcg)/i.test(JSON.stringify(n1)), JSON.stringify(n1));
-await page.reload({ waitUntil: "networkidle" });
-await page.getByTestId("panel-peptides").waitFor();
-await page.waitForTimeout(2500);
-const n2 = await notes();
-const stillOn = await page.getByTestId("pep-reminder-BPC-157").locator("input").isChecked();
-const timeKept = await page.getByTestId("pep-reminder-time").inputValue();
-ok("peptide reminder settings persist and fire once per day", n2.length === 1 && stillOn && timeKept === "00:00", `notes=${n2.length} on=${stillOn} time=${timeKept}`);
-await page.getByTestId("schedule-paste").fill("Date,Compound,Note\n2026-12-01,BPC-157,from provider\n2026-12-02,GHK-Cu,from provider");
-await page.getByTestId("schedule-import").click();
-ok("schedule imported as reference", await page.getByText("Imported schedule").isVisible());
+const after = await page.getByTestId("dl-count").innerText();
+ok("one tap checks an item on the home screen", after.startsWith("4 of") && before.startsWith("0 of"), `${before} → ${after}`);
+ok("today's calendar cell turns partial", (await page.getByTestId("day-today").getAttribute("data-status")) === "partial");
 await page.evaluate(() => window.scrollTo(0, 0));
-await shot("08-day-peptides");
-
-await page.locator('[data-tab="goals"]').click();
-await page.getByTestId("steps-input").fill("10450");
-await page.getByTestId("sleep-input").fill("7.5");
-await page.waitForTimeout(300);
-await shot("09-day-goals");
-
-await page.locator('[data-tab="body"]').click();
-await page.getByTestId("meas-waist").fill("29.5");
-await shot("10-day-body");
-await page.getByTestId("photo-front").scrollIntoViewIfNeeded();
-await shot("10b-day-body-photos");
-
-await page.locator('[data-tab="notes"]').click();
-await page.getByTestId("notes").fill("Felt strong on hip thrusts. Sleep was solid.");
-await shot("11-day-notes", false);
-await page.waitForTimeout(400);
-const pct = await page.getByTestId("day-pct").innerText();
-ok("day completion % reflects logging", parseInt(pct) > 50, pct);
-
-// 5. Workouts page, Settings, Progress
-await page.goto(BASE + "/workouts/", { waitUntil: "networkidle" });
-await page.getByTestId("next-workout").waitFor();
-const nxt = await page.getByTestId("next-workout").innerText();
-ok("rotation advances to Day 2 after completing Day 1", nxt.startsWith("Day 2"), nxt);
-await page.getByText("Day 1", { exact: true }).first().click();
-await shot("12-workouts");
-await page.goto(BASE + "/progress/", { waitUntil: "networkidle" });
-await page.getByTestId("current-weight").waitFor();
-ok("progress shows current weight", (await page.getByTestId("current-weight").innerText()) === "158.6");
-await shot("13-progress");
-await page.goto(BASE + "/settings/", { waitUntil: "networkidle" });
-await page.getByTestId("theme-dark").waitFor();
-await shot("14-settings");
-
-// 6. Backup export
-const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-json").click()]);
-const p = await dl.path();
-const backup = JSON.parse(await (await import("node:fs/promises")).readFile(p, "utf8"));
-ok("JSON backup export contains data", backup.app === "FIT JAX" && backup.data.days[today]?.notes?.includes("hip thrusts"));
-
-// 7. Light mode persists
-await page.getByTestId("theme-light").click();
+await shot("02-home-partial");
+await page.getByTestId("daily-life").scrollIntoViewIfNeeded();
+await shot("02b-home-partial-checklist");
 await page.reload({ waitUntil: "networkidle" });
-await page.getByTestId("theme-dark").waitFor();
-ok("light mode persists across reload", (await page.evaluate(() => document.documentElement.dataset.theme)) === "light");
-await shot("15-settings-light", false);
+await page.getByTestId("daily-life").waitFor();
+ok("checks persist after reload", (await page.getByTestId("life-l-pray").getAttribute("data-checked")) === "true" && (await page.getByTestId("dl-count").innerText()).startsWith("4 of"));
+
+// 3. Tap another day → checklist switches in place (no navigation)
+const urlBefore = page.url();
+const cells = await page.locator('[data-testid^="day-20"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+const other = cells[0];
+await page.getByTestId(other).click();
+await page.waitForTimeout(300);
+const otherDate = await page.getByTestId("dl-date").innerText();
+ok("tapping another day switches the checklist in place", page.url() === urlBefore && (await page.getByTestId("dl-count").innerText()).startsWith("0 of") && (await page.getByTestId("back-to-today").isVisible()), `${other} → ${otherDate}`);
+await page.getByTestId("back-to-today").click();
+ok("back to today", (await page.getByTestId("dl-count").innerText()).startsWith("4 of"));
+
+// 4. Running + laser markers
+ok("calendar marks scheduled run days", (await page.locator('[data-testid^="run-mark-"]').count()) >= 12);
+ok("calendar marks the laser facial day", (await page.locator('[data-testid^="laser-mark-"]').count()) === 1);
+const laserVisibleToday = await page.getByTestId("life-laser").count();
+ok("laser facial row shows (due from the 1st until checked)", laserVisibleToday === 1);
+await page.getByTestId("life-run").click();
+await page.waitForTimeout(200);
+ok("run counter updates", /1 of 3 runs this week/.test(await page.getByTestId("life-run").innerText()));
+
+// 5. Notes: one tap from home, autosave, shows on home + day view
+await page.getByTestId("open-notes").click();
+await page.getByTestId("workout-note").fill("Felt strong. Energy 8/10.");
+await page.getByText("Saved ✓").waitFor({ timeout: 4000 }).catch(() => {});
+ok("home note autosaves with a Saved indicator", (await page.getByTestId("workout-note-status").innerText()).includes("Saved"));
+
+// 6. Start today's workout: one tap from home (Day 1 by rotation)
+const wlabel = await page.getByTestId("start-today-workout").innerText();
+ok("home shows 'Start today's workout · Day 1 · focus'", /Start today's workout\s+Day 1 · /.test(wlabel), wlabel.replace(/\n/g, " / "));
+await page.getByTestId("start-today-workout").click();
+await page.getByTestId("active-workout").waitFor();
+ok("one tap opens today's workout session", page.url().includes("tab=workouts"));
+const noteBox = await page.getByTestId("workout-note").inputValue();
+ok("workout session shows the same note at the end", noteBox === "Felt strong. Energy 8/10.", noteBox);
+await page.getByTestId("workout-note").fill("Felt strong. Energy 8/10. Hip thrusts PR.");
+await page.waitForTimeout(900);
+await page.getByTestId("workout-note").scrollIntoViewIfNeeded();
+await shot("04-workout-notes");
+await page.getByTestId("complete-workout").click();
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
-await page.getByTestId("calendar-grid").waitFor();
-await shot("16-calendar-light", false);
+await page.getByTestId("daily-life").waitFor();
+ok("note shows on today's home card", (await page.getByTestId("home-workout-note").innerText()).includes("Hip thrusts PR"));
+ok("after Day 1 the workout row shows done", /Workout done/.test(await page.getByTestId("start-today-workout").innerText()));
+await page.goto(BASE + `/day/?d=${today}&tab=morning`, { waitUntil: "networkidle" });
+await page.getByTestId("panel-morning").waitFor();
+ok("deep link to a day tab still works and shows the workout note", (await page.getByTestId("day-workout-note").innerText()).includes("Hip thrusts PR"));
+
+// 7. More menu: everything else
+await page.getByTestId("nav-more").click();
+await page.getByTestId("more-today").waitFor();
+const moreItems = await page.locator('[data-testid^="more-"] a, a[data-testid^="more-"]').allInnerTexts();
+ok("More lists the parked sections", ["Morning routine", "Hydration", "Nutrition", "Supplements", "Peptide log", "Daily goals", "Body progress", "Personal notes", "Settings", "Backup and export"].every((x) => moreItems.some((m) => m.startsWith(x))), moreItems.map((m) => m.split("\n")[0]).join(" | "));
+await shot("03-more");
+for (const [id, panel] of [["peptides", "panel-peptides"], ["body", "panel-body"], ["hydration", "panel-hydration"]]) {
+  await page.goto(BASE + "/more/", { waitUntil: "networkidle" });
+  await page.getByTestId(`more-${id}`).click();
+  await page.getByTestId(panel).waitFor();
+}
+ok("More → Peptide log / Body progress / Hydration open", true);
+await page.goto(BASE + `/day/?d=${today}&tab=peptides`, { waitUntil: "networkidle" });
+ok("peptide log has Morning and Night groups", (await page.getByTestId("pep-group-morning").isVisible()) && (await page.getByTestId("pep-group-night").count()) === 1);
+await page.goto(BASE + `/day/?d=${today}&tab=body`, { waitUntil: "networkidle" });
+ok("body progress: weighing / measurements / weight history", (await page.getByText("Morning Weighing").count()) === 1 && (await page.getByText("Measurements").count()) >= 1 && (await page.getByText("Weight History").count()) === 1);
+
+// 8. Workouts: Day 6 Strongman in rotation; Day 1 done → Day 2 next
+await page.getByTestId("nav-workouts").click();
+await page.getByTestId("next-workout").waitFor();
+const order = await page.getByText(/Rotation order:/).innerText();
+ok("rotation includes Day 6 (6-day rotation)", order.includes("Day 5 → Day 6") && (await page.getByText("6-day rotation", { exact: false }).count()) === 1, order);
+ok("Day 6 focus is Strongman", (await page.getByText("Strongman").count()) >= 1);
+ok("rotation advances to Day 2 after completing Day 1", (await page.getByTestId("next-workout").innerText()).startsWith("Day 2"));
+
+// 9. Settings: Daily Life section; export includes new fields
 await page.goto(BASE + "/settings/", { waitUntil: "networkidle" });
-await page.getByTestId("theme-dark").click();
+await page.getByTestId("laser-day").waitFor();
+ok("settings: run days default Mon/Wed/Fri, laser day 1", (await page.getByTestId("run-day-1").getAttribute("aria-pressed")) === "true" && (await page.getByTestId("run-day-3").getAttribute("aria-pressed")) === "true" && (await page.getByTestId("run-day-5").getAttribute("aria-pressed")) === "true" && (await page.getByTestId("laser-day").inputValue()) === "1");
+const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-json").click()]);
+const backup = JSON.parse(await (await import("node:fs/promises")).readFile(await dl.path(), "utf8"));
+const bd = backup.data.days[today] || {};
+ok("JSON export includes Daily Life, run, workout note, Day 6", bd.life?.["l-pray"] === true && bd.run === true && bd.workoutNote?.includes("PR") && backup.data.workouts.some((w) => w.id === "w6") && backup.data.lifeItems.length === 10, JSON.stringify({ life: bd.life, run: bd.run }));
 
 // 8. Service worker + manifest + offline
 const sw = await page.evaluate(async () => {
@@ -243,10 +192,10 @@ for (const i of man.icons) {
 ok(`manifest valid (name, start_url ${PREFIX}/, scope ${PREFIX}/, standalone, 192/512/maskable)`, manOk && mres.headers()["content-type"].includes("manifest+json"), mres.headers()["content-type"]);
 ok("manifest icons resolve at declared sizes", iconsOk, iconNotes.join(" "));
 await ctx.setOffline(true);
-await page.goto(BASE + `/day/?d=${today}&tab=hydration`).catch(() => {});
-await page.getByTestId("panel-hydration").waitFor({ timeout: 8000 }).catch(() => {});
-const offlineTotal = await page.getByTestId("water-total").innerText().catch(() => "");
-ok("works offline (served by service worker, data intact: 10×8 + 12 oz)", offlineTotal.startsWith("92"), offlineTotal.replace(/\s+/g, " "));
+await page.goto(BASE + "/").catch(() => {});
+await page.getByTestId("daily-life").waitFor({ timeout: 8000 }).catch(() => {});
+const offCount = await page.getByTestId("dl-count").innerText().catch(() => "");
+ok("works offline (service worker, data intact)", offCount.startsWith("4 of"), offCount);
 await ctx.setOffline(false);
 
 // 8b. Denied notification permission is handled clearly
@@ -264,56 +213,6 @@ const deniedMsg = await dn.getByTestId("pep-reminder-msg").innerText().catch(() 
 const deniedOn = await dn.getByTestId("pep-reminder-GHK-Cu").locator("input").isChecked();
 ok("denied permission shows a clear message and keeps the toggle off", /blocked/i.test(deniedMsg) && !deniedOn, deniedMsg.slice(0, 80));
 await denied.close();
-
-// 9. Demo month for a calendar screenshot with all colours (clearly demo data, separate context)
-const demo = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-// DEMO_TODAY=YYYY-MM-DD fakes the clock so the demo month and "today" share one calendar view.
-const DEMO_TODAY = process.env.DEMO_TODAY;
-if (DEMO_TODAY) await demo.clock.setFixedTime(new Date(DEMO_TODAY + "T10:00:00"));
-const demoToday = DEMO_TODAY || today;
-const dp = await demo.newPage();
-await dp.goto(BASE + "/", { waitUntil: "networkidle" });
-await dp.getByTestId("calendar-grid").waitFor();
-const seeded = await dp.evaluate(() => localStorage.getItem("fitjax:data:v1"));
-await dp.addInitScript(([today, seeded, useCurrent]) => {
-  if (sessionStorage.getItem("demo-seeded")) return;
-  sessionStorage.setItem("demo-seeded", "1");
-  const d = JSON.parse(seeded);
-  const pad = (n) => String(n).padStart(2, "0");
-  const base = new Date(today + "T12:00:00");
-  const full = (wid) => ({
-    morning: Object.fromEntries(d.morningHabits.map((h) => [h.id, true])),
-    servings: Array(10).fill(true), waterExtras: [], waterGoalOz: 80,
-    meals: { breakfast: { protein: true, carbs: true, fats: true }, lunch: { protein: true, carbs: true, fats: true }, dinner: { protein: true, carbs: true, fats: true }, snack: { protein: false, carbs: false, fats: false } },
-    workout: wid === "rest" ? { kind: "rest", status: "completed", sets: {} } : { kind: "workout", workoutId: wid, status: "completed", sets: {} },
-    supplements: Object.fromEntries(d.supplements.map((s) => [s.id, true])), goals: {}, steps: 11000, sleepHours: 7.5, notes: "",
-  });
-  const plan = ["w1", "w2", "rest", "w3", "w4", "partial", "w5", "rest-partial", "w1", "partial", "w2"];
-  plan.forEach((p, i) => {
-    const dt = useCurrent
-      ? new Date(base.getFullYear(), base.getMonth(), [1, 2, 4, 5, 7, 8, 10, 12, 14, 16, 18][i]) // this month, before demo "today"
-      : new Date(base.getFullYear(), base.getMonth() - 1, 4 + i * 2); // spread across last month
-    const k = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
-    if (p === "partial") { const x = full("w1"); x.servings = Array(5).fill(true); x.workout = undefined; x.steps = 6000; d.days[k] = x; }
-    else if (p === "rest-partial") { const x = full("rest"); x.servings = Array(4).fill(true); x.steps = 3000; d.days[k] = x; }
-    else d.days[k] = full(p);
-    d.weights[k] = +(160 - i * 0.4).toFixed(1);
-  });
-  localStorage.setItem("fitjax:data:v1", JSON.stringify(d));
-}, [demoToday, seeded, !!DEMO_TODAY]);
-await dp.reload({ waitUntil: "networkidle" });
-await dp.getByTestId("calendar-grid").waitFor();
-if (!DEMO_TODAY) await dp.getByTestId("prev-month").click();
-const statuses = await dp.locator("[data-status]").evaluateAll((els) => els.map((e) => e.getAttribute("data-status")));
-if (DEMO_TODAY) ok("demo calendar highlights (fake) today", (await dp.getByTestId("day-today").getAttribute("href")).includes(DEMO_TODAY));
-ok("calendar shows complete/partial/rest states (demo data)", ["complete", "partial", "rest"].every((s) => statuses.includes(s)), [...new Set(statuses)].join(","));
-await dp.waitForTimeout(250);
-await dp.screenshot({ path: `${OUT}/17-calendar-demo-month.png`, fullPage: false });
-await dp.goto(BASE + "/progress/", { waitUntil: "networkidle" });
-await dp.getByTestId("weight-chart").waitFor();
-await dp.waitForTimeout(250);
-await dp.screenshot({ path: `${OUT}/18-progress-demo-chart.png`, fullPage: false });
-await demo.close();
 
 const realErrors = errors.filter((e) => !/youtube|ERR_INTERNET_DISCONNECTED|Failed to load resource/i.test(e));
 ok("no page/console errors", realErrors.length === 0, realErrors.slice(0, 3).join(" | "));

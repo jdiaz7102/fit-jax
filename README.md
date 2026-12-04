@@ -167,3 +167,11 @@ brand/                FIT JAX logo SVG (source for all icons)
 - No accounts, analytics, trackers or third-party scripts. The only third-party content is YouTube/Vimeo iframes, which load only when you tap "Watch demo".
 - Health data never leaves the device unless you export a backup yourself.
 - `robots: noindex`. Security headers come from `vercel.json`.
+
+
+## Home, Daily Life and navigation (Dec 2026)
+
+- **Home** = calendar + the Daily Life checklist for the selected day (today by default). One tap checks an item; tapping another day switches the list in place.
+- Daily Life order: Pray, Day trading, Gym (with a one-tap "Start today's workout" button from the rotation), Running (weekly goal, default Mon/Wed/Fri, minimum 3; counts toward a day only on run days), Breakup Lounge work, Stretching (30 minutes minimum), Neck hump, Foot scrub, Red light therapy mask, Posture cue, Cold plunge, then Laser facial (monthly, day 1 by default, shown from that day until checked; never counts toward daily %).
+- **Workout notes**: a text box at the end of each workout/rest day (and one tap from Home via "Notes"), autosaved per date (`days[date].workoutNote`).
+- Nav: Home · Workouts · More. More lists the detailed day sections (morning routine, hydration, nutrition, supplements, peptide log, goals, body progress, personal notes), progress, settings and backup. Old `/day/?d=…&tab=…` links still work.

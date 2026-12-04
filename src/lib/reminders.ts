@@ -1,6 +1,7 @@
 import { hydrationGoalMet } from "./completion";
 import type { AppData, PeptideGroup, Reminder } from "./types";
 import { peptideGroup } from "./peptides";
+import { laserDoneOn, laserVisible } from "./life";
 
 export function minutesOf(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
@@ -69,4 +70,11 @@ export function peptideReminderDue(data: AppData, date: string, nowMin: number, 
   const last = group === "night" ? data.peptideReminderLastFiredNight : data.peptideReminderLastFired;
   if (last === date) return false;
   return nowMin >= minutesOf(peptideReminderTime(data, group));
+}
+
+/** Laser facial in-app reminder: once a day while it's due this month and unchecked. */
+export function laserReminderDue(data: AppData, date: string, nowMin: number): boolean {
+  if (!data.settings.laserReminderEnabled || data.laserReminderLastFired === date) return false;
+  if (!laserVisible(data, date) || laserDoneOn(data, date)) return false;
+  return nowMin >= minutesOf(data.settings.laserReminderTime);
 }

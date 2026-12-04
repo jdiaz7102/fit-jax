@@ -46,6 +46,7 @@ export default function SettingsPage() {
         <p className="mt-2 text-xs text-muted">A new water goal applies to today and future days; past days keep the goal they had.</p>
       </Card>
 
+      <DailyLifeSettings />
       <Notifications />
       <ReminderEditor kind="hydration" title="Hydration reminders" />
       <ReminderEditor kind="meal" title="Meal reminders" />
@@ -302,6 +303,7 @@ function Backup() {
 
   return (
     <Card title="Backup & restore">
+      <div id="backup" className="scroll-mt-20" />
       <p className="text-sm text-muted">
         Your data lives only in this browser on this device. Export a backup regularly; clearing Safari website data or deleting the Home Screen app can erase it.
       </p>
@@ -346,6 +348,65 @@ function InstallHelp() {
         <li>Open FIT JAX from the Home Screen icon. It runs full-screen and works offline.</li>
       </ol>
       <p className="mt-2 text-xs text-muted">The Home Screen app keeps its own storage, separate from Safari tabs. Log from the installed app, or move data with Export/Import.</p>
+    </Card>
+  );
+}
+
+const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function DailyLifeSettings() {
+  const data = useAppData()!;
+  const s = data.settings;
+  return (
+    <Card title="Daily Life">
+      <p className="mb-1 text-xs text-muted">Items on your home checklist. Turned-off items are hidden but their history is kept.</p>
+      <div className="divide-y divide-line">
+        {data.lifeItems.map((it) => (
+          <Toggle key={it.id} label={it.label} checked={it.active} testId={`life-active-${it.id}`} onChange={(v) => update((d) => void (d.lifeItems.find((x) => x.id === it.id)!.active = v))} />
+        ))}
+      </div>
+      <h3 className="mt-4 text-sm font-semibold">Running</h3>
+      <p className="text-xs text-muted">Run days (they count toward that day&apos;s checklist).</p>
+      <div className="mt-2 grid grid-cols-7 gap-1" role="group" aria-label="Run days">
+        {DAY_SHORT.map((n, i) => {
+          const on = s.runDays.includes(i);
+          return (
+            <button
+              key={n}
+              aria-pressed={on}
+              data-testid={`run-day-${i}`}
+              onClick={() => update((d) => void (d.settings.runDays = on ? d.settings.runDays.filter((x) => x !== i) : [...d.settings.runDays, i].sort()))}
+              className={`min-h-11 rounded-xl border text-xs font-semibold ${on ? "border-accent bg-accent text-on-accent" : "border-line bg-card-2 text-muted"}`}
+            >
+              {n}
+            </button>
+          );
+        })}
+      </div>
+      <label className="mt-3 flex items-center justify-between gap-3 text-sm">
+        Runs per week (minimum)
+        <select className="field !w-24 !py-1.5" value={s.runWeeklyMin} data-testid="run-min" onChange={(e) => update((d) => void (d.settings.runWeeklyMin = Number(e.target.value)))}>
+          {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+      </label>
+      <h3 className="mt-4 text-sm font-semibold">Laser facial (monthly)</h3>
+      <label className="mt-1 flex items-center justify-between gap-3 text-sm">
+        Day of the month
+        <select className="field !w-24 !py-1.5" value={s.laserDay} data-testid="laser-day" onChange={(e) => update((d) => void (d.settings.laserDay = Number(e.target.value)))}>
+          {Array.from({ length: 28 }, (_, i) => (
+            <option key={i + 1}>{i + 1}</option>
+          ))}
+        </select>
+      </label>
+      <Toggle label="Remind me while the app is open" checked={s.laserReminderEnabled} testId="laser-reminder" onChange={(v) => update((d) => void (d.settings.laserReminderEnabled = v))} />
+      {s.laserReminderEnabled && (
+        <label className="flex items-center justify-between gap-3 text-sm">
+          Reminder time
+          <input type="time" className="field !w-36 !py-1.5" value={s.laserReminderTime} onChange={(e) => e.target.value && update((d) => void (d.settings.laserReminderTime = e.target.value))} />
+        </label>
+      )}
     </Card>
   );
 }

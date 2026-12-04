@@ -1,4 +1,5 @@
 "use client";
+import WorkoutNotes from "../WorkoutNotes";
 import { useState } from "react";
 import { updateDay, useAppData } from "@/lib/store";
 import { previousPerformance, rotationOrder, suggestWorkout } from "@/lib/rotation";
@@ -23,6 +24,15 @@ function blankSets(n: number): SetLog[] {
 }
 
 export default function WorkoutTab({ date }: { date: string }) {
+  return (
+    <div className="space-y-4">
+      <WorkoutSession date={date} />
+      <WorkoutNotes date={date} />
+    </div>
+  );
+}
+
+function WorkoutSession({ date }: { date: string }) {
   const data = useAppData()!;
   const day = data.days[date];
   const session = day?.workout;
