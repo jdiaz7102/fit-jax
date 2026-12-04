@@ -74,7 +74,7 @@ describe("Daily Life", () => {
   it("has the agreed order, Pray first", () => {
     expect(data.lifeItems.map((i) => i.label)).toEqual([
       "Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck hump",
-      "Foot scrub", "Red light therapy mask", "Posture cue", "Cold plunge",
+      "Foot scrub", "Red light therapy mask", "Cold plunge",
     ]);
   });
   it("old data gets the Daily Life list; old days count as unchecked", () => {
@@ -84,8 +84,8 @@ describe("Daily Life", () => {
   });
   it("running counts only on scheduled run days (Mon/Wed/Fri)", () => {
     const thu = "2026-12-03", fri = "2026-12-04";
-    expect(lifeSummary(data, undefined, thu).total).toBe(10);
-    expect(lifeSummary(data, undefined, fri).total).toBe(11);
+    expect(lifeSummary(data, undefined, thu).total).toBe(9);
+    expect(lifeSummary(data, undefined, fri).total).toBe(10);
     const all = { ...emptyDay(), life: Object.fromEntries(LIFE_ITEMS.map((i) => [i.id, true])) };
     expect(lifeSummary(data, all, thu).status).toBe("complete");
     expect(lifeSummary(data, all, fri).status).toBe("partial");
@@ -109,7 +109,40 @@ describe("Daily Life", () => {
     expect(laserVisible(d, "2026-12-05")).toBe(true);
     expect(laserVisible(d, "2026-12-10")).toBe(false);
     expect(laserVisible(d, "2027-01-03")).toBe(true);
-    expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(10);
+    expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(9);
+  });
+  it("Neck hump default note is 'Neck correction'", () => {
+    expect(data.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("Neck correction");
+  });
+  it("migrates the old Neck hump default note, but leaves a customized note alone", () => {
+    const base = createDefaultData();
+    const oldNote = "Lie back with a basketball under your neck.";
+    const withOld = normalizeData({
+      ...base,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-neck" ? { ...i, note: oldNote } : i)),
+    });
+    expect(withOld.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("Neck correction");
+    const custom = normalizeData({
+      ...base,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-neck" ? { ...i, note: "My own reminder" } : i)),
+    });
+    expect(custom.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("My own reminder");
+  });
+  it("drops Posture cue (l-posture) from stored checklists and stops counting it; old day flags stay put", () => {
+    const base = createDefaultData();
+    const stored = [
+      ...base.lifeItems,
+      { id: "l-posture", label: "Posture cue", note: "Walk tall and straight, feet pointing forward. Nice and easy.", active: true },
+    ];
+    const n = normalizeData({
+      ...base,
+      lifeItems: stored,
+      days: { "2026-12-03": { ...emptyDay(), life: { "l-pray": true, "l-posture": true } } },
+    });
+    expect(n.lifeItems.some((i) => i.id === "l-posture")).toBe(false);
+    expect(n.lifeItems.map((i) => i.id)).not.toContain("l-posture");
+    expect(n.days["2026-12-03"].life?.["l-posture"]).toBe(true); // kept in the day log, unused
+    expect(lifeSummary(n, n.days["2026-12-03"], "2026-12-03")).toMatchObject({ done: 1, total: 9 });
   });
   it("streak counts consecutive complete days", () => {
     const d = createDefaultData();

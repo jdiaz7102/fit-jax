@@ -104,10 +104,21 @@ function migrateWorkouts(d: Partial<AppData>, defaults: Workout[]): Workout[] {
   return [...list, { ...w6, position: Math.max(6, pos) }];
 }
 
-/** Daily Life items: keep the stored list (labels/active edits), add any default item that is missing, in default order. */
+/** Old default subtitle for Neck hump; migrate only when a stored note still equals this exact string. */
+const OLD_NECK_NOTE = "Lie back with a basketball under your neck.";
+
+/** Daily Life items: keep the stored list (labels/active edits), add any default item that is missing, in default order.
+ * Drop retired "Posture cue" (l-posture). Update the Neck hump note if it is still the old default. */
 function migrateLife(d: Partial<AppData>): LifeItem[] {
-  const stored = Array.isArray(d.lifeItems) ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string") : [];
+  const stored = Array.isArray(d.lifeItems)
+    ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string" && i.id !== "l-posture")
+    : [];
   const byId = new Map(stored.map((i) => [i.id, i]));
-  const out: LifeItem[] = LIFE_ITEMS.map((def) => ({ ...def, ...(byId.get(def.id) ?? {}) }));
+  const out: LifeItem[] = LIFE_ITEMS.map((def) => {
+    const existing = byId.get(def.id);
+    const merged: LifeItem = { ...def, ...(existing ?? {}) };
+    if (def.id === "l-neck" && existing?.note === OLD_NECK_NOTE) merged.note = def.note;
+    return merged;
+  });
   return [...out, ...stored.filter((i) => !LIFE_ITEMS.some((x) => x.id === i.id))];
 }

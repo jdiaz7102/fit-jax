@@ -164,10 +164,9 @@ export const LIFE_ITEMS = [
   { id: "l-gym", label: "Gym", active: true },
   { id: "l-bul", label: "Breakup Lounge work", active: true },
   { id: "l-stretch", label: "Stretching (30 minutes minimum)", active: true },
-  { id: "l-neck", label: "Neck hump", note: "Lie back with a basketball under your neck.", active: true },
+  { id: "l-neck", label: "Neck hump", note: "Neck correction", active: true },
   { id: "l-foot", label: "Foot scrub", active: true },
   { id: "l-redlight", label: "Red light therapy mask", note: "Anytime, day or night.", active: true },
-  { id: "l-posture", label: "Posture cue", note: "Walk tall and straight, feet pointing forward. Nice and easy.", active: true },
   { id: "l-cold", label: "Cold plunge", active: true },
 ];
 export const MORNING_HABITS = [

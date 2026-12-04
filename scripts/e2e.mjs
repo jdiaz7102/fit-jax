@@ -54,8 +54,10 @@ const raw = await page.evaluate(() => ({
 ok("nav is Home / Workouts / More with base-path links", JSON.stringify(raw.nav.map((n) => n[0])) === JSON.stringify(["Home", "Workouts", "More"]) && raw.nav.every((n) => n[1].startsWith(PREFIX + "/")) && raw.logo === PREFIX + "/icons/logo.svg", JSON.stringify(raw));
 ok("today is highlighted and selected", (await page.getByTestId("day-today").getAttribute("aria-current")) === "date" && (await page.getByTestId("day-today").getAttribute("aria-pressed")) === "true");
 const labels = await page.locator('[data-testid^="life-l-"] span.block.text-\\[17px\\]').allInnerTexts();
-const EXPECT = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck hump", "Foot scrub", "Red light therapy mask", "Posture cue", "Cold plunge"];
+const EXPECT = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck hump", "Foot scrub", "Red light therapy mask", "Cold plunge"];
 ok("Daily Life checklist in order, Pray first (exactly 'Pray')", JSON.stringify(labels) === JSON.stringify(EXPECT), labels.join(" | "));
+const homeText = await page.getByTestId("daily-life").innerText();
+ok("Neck hump note is 'Neck correction' (no basketball / Posture cue)", homeText.includes("Neck correction") && !/basketball/i.test(homeText) && !homeText.includes("Posture cue"), homeText.replace(/\s+/g, " ").slice(0, 240));
 ok("first-time user sees Today + the first items without scrolling", await page.getByTestId("dl-date").isVisible() && (await page.getByTestId("life-l-pray").boundingBox()).y < 844 - 70, JSON.stringify(await page.getByTestId("life-l-pray").boundingBox()));
 const tap = await page.getByTestId("life-l-pray").boundingBox();
 ok("tap targets are at least 44px tall", tap.height >= 44 && (await page.getByTestId("start-today-workout").boundingBox()).height >= 44 && (await page.getByTestId("nav-more").boundingBox()).height >= 44, `row=${tap.height}`);
@@ -157,7 +159,7 @@ ok("settings: run days default Mon/Wed/Fri, laser day 1", (await page.getByTestI
 const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-json").click()]);
 const backup = JSON.parse(await (await import("node:fs/promises")).readFile(await dl.path(), "utf8"));
 const bd = backup.data.days[today] || {};
-ok("JSON export includes Daily Life, run, workout note, Day 6", bd.life?.["l-pray"] === true && bd.run === true && bd.workoutNote?.includes("PR") && backup.data.workouts.some((w) => w.id === "w6") && backup.data.lifeItems.length === 10, JSON.stringify({ life: bd.life, run: bd.run }));
+ok("JSON export includes Daily Life, run, workout note, Day 6", bd.life?.["l-pray"] === true && bd.run === true && bd.workoutNote?.includes("PR") && backup.data.workouts.some((w) => w.id === "w6") && backup.data.lifeItems.length === 9, JSON.stringify({ life: bd.life, run: bd.run }));
 
 // 8. Service worker + manifest + offline
 const sw = await page.evaluate(async () => {
