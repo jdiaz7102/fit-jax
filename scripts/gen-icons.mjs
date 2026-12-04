@@ -1,25 +1,25 @@
-// Generates PWA / iOS icons from brand/fitjax-logo.svg (run: npm run icons)
+// Generates PWA / iOS icons from the FIT JAX concept-3 mark (run: npm run icons)
+//   brand/fitjax-icon.svg          square black tile, mark ~70% wide  → any-purpose icons, apple-touch, favicon
+//   brand/fitjax-icon-maskable.svg square black tile, mark ~56% wide  → maskable (inside the 80% safe zone)
+//   brand/fitjax-mark-tile.svg     rounded black tile                 → in-app header logo (public/icons/logo.svg)
 import sharp from "sharp";
 import { readFileSync, mkdirSync, copyFileSync } from "node:fs";
 
-const svg = readFileSync("brand/fitjax-logo.svg");
+const any = readFileSync("brand/fitjax-icon.svg");
+const maskable = readFileSync("brand/fitjax-icon-maskable.svg");
 mkdirSync("public/icons", { recursive: true });
 const out = [
-  ["public/icons/icon-192.png", 192, 0],
-  ["public/icons/icon-512.png", 512, 0],
-  ["public/icons/apple-touch-icon.png", 180, 0],
-  ["public/icons/maskable-192.png", 192, 0.12],
-  ["public/icons/maskable-512.png", 512, 0.12],
-  ["public/favicon-32.png", 32, 0],
+  ["public/icons/icon-192.png", 192, any],
+  ["public/icons/icon-512.png", 512, any],
+  ["public/icons/apple-touch-icon.png", 180, any],
+  ["public/apple-touch-icon.png", 180, any],
+  ["public/icons/maskable-192.png", 192, maskable],
+  ["public/icons/maskable-512.png", 512, maskable],
+  ["public/favicon-32.png", 32, any],
 ];
-for (const [file, size, padFrac] of out) {
-  const inner = Math.round(size * (1 - padFrac * 2));
-  const img = await sharp(svg, { density: 384 }).resize(inner, inner).png().toBuffer();
-  await sharp({ create: { width: size, height: size, channels: 4, background: "#050606" } })
-    .composite([{ input: img, gravity: "center" }])
-    .flatten({ background: "#050606" })
-    .png()
-    .toFile(file);
+for (const [file, size, svg] of out) {
+  await sharp(svg, { density: 300 }).resize(size, size).flatten({ background: "#0A0B0C" }).png().toFile(file);
   console.log("wrote", file);
 }
-copyFileSync("brand/fitjax-logo.svg", "public/icons/logo.svg");
+copyFileSync("brand/fitjax-mark-tile.svg", "public/icons/logo.svg");
+console.log("wrote public/icons/logo.svg");

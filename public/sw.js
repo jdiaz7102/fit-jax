@@ -1,5 +1,5 @@
 /* FIT JAX service worker: offline app shell + notifications. No data leaves the device. */
-const VERSION = "fitjax-v3";
+const VERSION = "fitjax-v4";
 // Works at the domain root or under a sub-path (e.g. GitHub Pages /fit-jax/):
 // the base comes from the scope the app registered this worker with.
 const BASE = new URL(self.registration.scope).pathname.replace(/\/+$/, "");

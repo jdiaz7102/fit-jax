@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <!-- FIT JAX mark on a black tile (readable in light and dark mode). -->
+  <rect width="1000" height="1000" fill="#0A0B0C"/>
+  <svg x="220.0" y="284.5" width="560.0" height="430.9" viewBox="200 15 616 474">
+  <g fill="none" stroke="#FFFFFF" stroke-width="66" stroke-linejoin="round" stroke-linecap="butt">
+    <path d="M250 440 V130 H470"/>
+    <path d="M250 285 H430"/>
+    <path d="M700 205 V355 Q700 440 625 440 Q560 440 545 385"/>
+  </g>
+  <polygon points="700,30 800,150 600,150" fill="#C6FF00"/>
+  <rect x="667" y="140" width="66" height="80" fill="#C6FF00"/>
+  </svg>
+</svg>

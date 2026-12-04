@@ -1,28 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1b1f22"/>
-      <stop offset="1" stop-color="#050606"/>
-    </linearGradient>
-    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#e2ff5c"/>
-      <stop offset="1" stop-color="#b6f500"/>
-    </linearGradient>
-    <linearGradient id="hot" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ff5a1f"/>
-      <stop offset="1" stop-color="#ff3b30"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <!-- progress ring -->
-  <circle cx="256" cy="256" r="178" fill="none" stroke="#22272b" stroke-width="22"/>
-  <circle cx="256" cy="256" r="178" fill="none" stroke="url(#hot)" stroke-width="22" stroke-linecap="round"
-          stroke-dasharray="839 1119" transform="rotate(-90 256 256)"/>
-  <!-- FJ monogram: bold athletic slant -->
-  <g transform="translate(256 262) skewX(-10)" fill="#ffffff">
-    <!-- F -->
-    <path d="M-118 -92 h104 v30 h-68 v30 h58 v30 h-58 v94 h-36 z"/>
-    <!-- J -->
-    <path d="M22 -92 h96 v30 h-26 v108 c0 34 -22 54 -58 54 c-30 0 -50 -14 -58 -40 l32 -12 c4 12 12 20 26 20 c14 0 22 -8 22 -26 v-104 h-34 z" fill="url(#lime)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <!-- FIT JAX mark on a black tile (readable in light and dark mode). -->
+  <rect width="1000" height="1000" rx="220" fill="#0A0B0C"/>
+  <svg x="150.0" y="230.7" width="700.0" height="538.6" viewBox="200 15 616 474">
+  <g fill="none" stroke="#FFFFFF" stroke-width="66" stroke-linejoin="round" stroke-linecap="butt">
+    <path d="M250 440 V130 H470"/>
+    <path d="M250 285 H430"/>
+    <path d="M700 205 V355 Q700 440 625 440 Q560 440 545 385"/>
   </g>
+  <polygon points="700,30 800,150 600,150" fill="#C6FF00"/>
+  <rect x="667" y="140" width="66" height="80" fill="#C6FF00"/>
+  </svg>
 </svg>
