@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { flush, replaceAll, update, useAppData } from "@/lib/store";
+import { flush, getState, replaceAll, update, useAppData } from "@/lib/store";
 import { uid } from "@/lib/dates";
 import { formatTime } from "@/lib/reminders";
 import { blobToDataUrl, buildBackup, dataUrlToBlob, parseBackup } from "@/lib/backup";
@@ -267,18 +267,25 @@ function Backup() {
   const data = useAppData()!;
   const [msg, setMsg] = useState("");
   const [withPhotos, setWithPhotos] = useState(true);
+  const [includePrivate, setIncludePrivate] = useState(false);
 
   const exportJson = async () => {
     flush();
     let photos: Record<string, string> | undefined;
-    if (withPhotos) {
+    if (withPhotos || includePrivate) {
       photos = {};
-      for (const p of data.photos) {
-        const b = await getAdapter().getPhoto(p.id);
-        if (b) photos[p.id] = await blobToDataUrl(b);
+      if (withPhotos) {
+        for (const p of data.photos) {
+          const b = await getAdapter().getPhoto(p.id);
+          if (b) photos[p.id] = await blobToDataUrl(b);
+        }
+      }
+      if (includePrivate && data.goalPhotoId) {
+        const b = await getAdapter().getPhoto(data.goalPhotoId);
+        if (b) photos[data.goalPhotoId] = await blobToDataUrl(b);
       }
     }
-    const blob = new Blob([JSON.stringify(buildBackup(data, photos))], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(buildBackup(data, photos, { includePrivate }))], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `fitjax-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -291,9 +298,15 @@ function Backup() {
 
   const importJson = async (file: File) => {
     try {
-      const { data: next, photos } = parseBackup(await file.text());
+      const current = getState();
+      const { data: next, photos } = parseBackup(await file.text(), current);
       if (!confirm("Replace ALL data on this device with this backup?")) return;
       for (const [id, url] of Object.entries(photos)) await getAdapter().putPhoto(id, await dataUrlToBlob(url));
+      // Keep an existing goal photo if this file didn't include one.
+      if (current?.goalPhotoId && !photos[current.goalPhotoId] && !next.goalPhotoId) {
+        const kept = await getAdapter().getPhoto(current.goalPhotoId);
+        if (kept) next.goalPhotoId = current.goalPhotoId;
+      }
       replaceAll(next);
       setMsg(`Restored backup (${Object.keys(next.days).length} days, ${Object.keys(photos).length} photos).`);
     } catch (e) {
@@ -308,6 +321,13 @@ function Backup() {
         Your data lives only in this browser on this device. Export a backup regularly; clearing Safari website data or deleting the Home Screen app can erase it.
       </p>
       <Toggle label="Include progress photos" checked={withPhotos} onChange={setWithPhotos} />
+      <Toggle
+        label="Include private items"
+        checked={includePrivate}
+        onChange={setIncludePrivate}
+        testId="include-private"
+      />
+      <p className="text-xs text-muted">Off by default. Private Daily Life items (Self image) and your goal photo stay out of the file unless you turn this on for a full restore backup.</p>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <button className="btn btn-primary" onClick={exportJson} data-testid="export-json">
           Export JSON
@@ -376,7 +396,7 @@ function DailyLifeSettings() {
               aria-pressed={on}
               data-testid={`run-day-${i}`}
               onClick={() => update((d) => void (d.settings.runDays = on ? d.settings.runDays.filter((x) => x !== i) : [...d.settings.runDays, i].sort()))}
-              className={`min-h-11 rounded-xl border text-xs font-semibold ${on ? "border-accent bg-accent text-on-accent" : "border-line bg-card-2 text-muted"}`}
+              className={`min-h-12 rounded-xl border text-xs font-semibold ${on ? "border-accent bg-accent text-on-accent" : "border-line bg-card-2 text-muted"}`}
             >
               {n}
             </button>

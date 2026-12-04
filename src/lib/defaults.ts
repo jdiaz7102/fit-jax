@@ -1,4 +1,4 @@
-import type { AppData, Exercise, ExerciseSection, Workout } from "./types";
+import type { AppData, Exercise, ExerciseSection, Supplement, Workout } from "./types";
 import { VERIFIED_VIDEOS } from "./videos";
 
 // Stable ids keep history linked to exercises even if names are edited later.
@@ -154,8 +154,9 @@ export const DEFAULT_WORKOUTS: Workout[] = [
 export const HYDRATION_TIMES = ["07:30", "09:00", "10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:00", "20:00"];
 
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
-/** 3 = Day 6 (Strongman) added to the workout rotation. 4 = Daily Life checklist, running, laser facial, workout notes. */
-export const DATA_REV = 4;
+/** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
+ *  5 = Breakfast rename, Self image + privacy, Weights, home Daily Goals, supplement stack, peptide/supplement calendar marks, monthly+weekly Measurements. */
+export const DATA_REV = 5;
 
 /** Daily Life checklist, in Jax's order. Running (weekly goal) shows after Gym; Laser facial (monthly) at the end. */
 export const LIFE_ITEMS = [
@@ -167,15 +168,30 @@ export const LIFE_ITEMS = [
   { id: "l-neck", label: "Neck hump", note: "Neck correction", active: true },
   { id: "l-foot", label: "Foot scrub", active: true },
   { id: "l-redlight", label: "Red light therapy mask", note: "Anytime, day or night.", active: true },
+  { id: "l-selfimage", label: "Self image", note: "Take a moment to check in with how you see yourself today.", active: true, private: true },
   { id: "l-cold", label: "Cold plunge", active: true },
 ];
 export const MORNING_HABITS = [
-  { id: "m-breakfast", label: "Protein cake or breakfast", active: true },
   { id: "m-selfimage", label: "Self-image", active: true },
+  { id: "m-breakfast", label: "Breakfast", active: true },
+  { id: "m-weights", label: "Weights", note: "Log your lifts for the day.", active: true },
   { id: "m-peptides", label: "Peptides", active: true },
 ];
 /** Old Morning Routine items (rev 1). Kept in storage (inactive) so history and exports stay intact. */
 export const RETIRED_MORNING_IDS = ["m-weighin", "m-coffee", "m-creatine", "m-aminos", "m-supps"];
+
+/** Default supplement stack. Morning/night groups. Names live in this public file — see report. */
+export const DEFAULT_SUPPLEMENTS: Supplement[] = [
+  { id: "s-creatine", name: "Creatine", slot: "morning", group: "morning", note: "", active: true },
+  { id: "s-aminos", name: "Aminos", slot: "morning", group: "morning", note: "", active: true },
+  { id: "s-d3k2", name: "Vitamin D3 + K2", slot: "morning", group: "morning", note: "", active: true },
+  { id: "s-thyroid", name: "Armor Thyroid", slot: "morning", group: "morning", note: "", active: true },
+  { id: "s-adderall", name: "Adderall", slot: "morning", group: "morning", note: "", active: true },
+  { id: "s-bcomplex", name: "Vitamin B complex", slot: "morning", group: "morning", note: "", active: true },
+  { id: "s-zinc", name: "Zinc", slot: "evening", group: "night", note: "", active: true },
+  { id: "s-magnesium", name: "Magnesium", slot: "evening", group: "night", note: "", active: true },
+  { id: "s-ashwagandha", name: "Ashwagandha", slot: "evening", group: "night", note: "", active: true },
+];
 
 export const DEFAULT_PEPTIDES = ["Retatrutide", "BPC-157", "GHK-Cu", "TB-500", "MOTS-C", "Ipamorelin", "CJC-1295"];
 
@@ -188,7 +204,7 @@ export function createDefaultData(): AppData {
       startWeightLb: 160,
       goalWeightLb: 130,
       waterGoalOz: 80,
-      servingOz: 8,
+      servingOz: 10,
       proteinGoalMinG: 120,
       proteinGoalMaxG: 140,
       stepsGoal: 10000,
@@ -208,6 +224,10 @@ export function createDefaultData(): AppData {
       laserDay: 1,
       laserReminderEnabled: false,
       laserReminderTime: "10:00",
+      measureWeightUnit: "lb",
+      measureLengthUnit: "in",
+      weightGoalLowLb: 125,
+      weightGoalHighLb: 130,
       weekStartsOn: 0,
     },
     morningHabits: [...MORNING_HABITS.map((h) => ({ ...h }))],
@@ -219,13 +239,13 @@ export function createDefaultData(): AppData {
       { id: "g-sleep", label: "7–8 hours of sleep", kind: "sleep", active: true },
       { id: "g-workout", label: "Scheduled workout or rest day", kind: "workout", active: true },
     ],
-    supplements: [
-      { id: "s-creatine", name: "Creatine", slot: "morning", note: "", active: true },
-      { id: "s-aminos", name: "Amino acids", slot: "morning", note: "", active: true },
-    ],
+    supplements: DEFAULT_SUPPLEMENTS.map((x) => ({ ...x })),
+    trackers: [],
+    measureEntries: [],
+    customMeasureDefs: [],
     workouts: structuredClone(DEFAULT_WORKOUTS),
     reminders: [
-      ...HYDRATION_TIMES.map((t, i) => ({ id: `r-water-${i + 1}`, kind: "hydration" as const, label: "Water break — 8 oz", time: t, enabled: true })),
+      ...HYDRATION_TIMES.map((t, i) => ({ id: `r-water-${i + 1}`, kind: "hydration" as const, label: "Water break — 10 oz", time: t, enabled: true })),
       { id: "r-meal-breakfast", kind: "meal", label: "Breakfast: protein, carbs, fats", time: "08:00", enabled: true },
       { id: "r-meal-lunch", kind: "meal", label: "Lunch: protein, carbs, fats", time: "12:30", enabled: true },
       { id: "r-meal-dinner", kind: "meal", label: "Dinner: protein, carbs, fats", time: "18:30", enabled: true },

@@ -44,7 +44,7 @@ describe("migrations", () => {
   it("morning routine: retired items kept inactive, old checks preserved", () => {
     const n = normalizeData(oldRev1());
     const active = n.morningHabits.filter((h) => h.active).map((h) => h.id);
-    expect(active).toEqual(["m-breakfast", "m-selfimage", "m-peptides"]);
+    expect(active).toEqual(["m-selfimage", "m-breakfast", "m-weights", "m-peptides"]);
     expect(n.morningHabits.find((h) => h.id === "m-coffee")?.active).toBe(false);
     expect(n.days["2026-11-02"].morning["m-coffee"]).toBe(true);
   });
@@ -74,7 +74,7 @@ describe("Daily Life", () => {
   it("has the agreed order, Pray first", () => {
     expect(data.lifeItems.map((i) => i.label)).toEqual([
       "Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck hump",
-      "Foot scrub", "Red light therapy mask", "Cold plunge",
+      "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge",
     ]);
   });
   it("old data gets the Daily Life list; old days count as unchecked", () => {
@@ -84,8 +84,8 @@ describe("Daily Life", () => {
   });
   it("running counts only on scheduled run days (Mon/Wed/Fri)", () => {
     const thu = "2026-12-03", fri = "2026-12-04";
-    expect(lifeSummary(data, undefined, thu).total).toBe(9);
-    expect(lifeSummary(data, undefined, fri).total).toBe(10);
+    expect(lifeSummary(data, undefined, thu).total).toBe(10);
+    expect(lifeSummary(data, undefined, fri).total).toBe(11);
     const all = { ...emptyDay(), life: Object.fromEntries(LIFE_ITEMS.map((i) => [i.id, true])) };
     expect(lifeSummary(data, all, thu).status).toBe("complete");
     expect(lifeSummary(data, all, fri).status).toBe("partial");
@@ -109,7 +109,7 @@ describe("Daily Life", () => {
     expect(laserVisible(d, "2026-12-05")).toBe(true);
     expect(laserVisible(d, "2026-12-10")).toBe(false);
     expect(laserVisible(d, "2027-01-03")).toBe(true);
-    expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(9);
+    expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(10);
   });
   it("Neck hump default note is 'Neck correction'", () => {
     expect(data.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("Neck correction");
@@ -142,7 +142,7 @@ describe("Daily Life", () => {
     expect(n.lifeItems.some((i) => i.id === "l-posture")).toBe(false);
     expect(n.lifeItems.map((i) => i.id)).not.toContain("l-posture");
     expect(n.days["2026-12-03"].life?.["l-posture"]).toBe(true); // kept in the day log, unused
-    expect(lifeSummary(n, n.days["2026-12-03"], "2026-12-03")).toMatchObject({ done: 1, total: 9 });
+    expect(lifeSummary(n, n.days["2026-12-03"], "2026-12-03")).toMatchObject({ done: 1, total: 10 });
   });
   it("streak counts consecutive complete days", () => {
     const d = createDefaultData();

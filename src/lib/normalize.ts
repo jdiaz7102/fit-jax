@@ -1,6 +1,6 @@
-import { createDefaultData, DATA_REV, LIFE_ITEMS, MORNING_HABITS, RETIRED_MORNING_IDS } from "./defaults";
+import { createDefaultData, DATA_REV, DEFAULT_SUPPLEMENTS, LIFE_ITEMS, MORNING_HABITS, RETIRED_MORNING_IDS } from "./defaults";
 import { emptyDay } from "./completion";
-import type { AppData, DayLog, Habit, LifeItem, PeptideGroup, Workout } from "./types";
+import type { AppData, CustomMeasureDef, DayLog, Habit, LifeItem, MeasureEntry, PeptideGroup, Reminder, Supplement, TrackerDef, Workout } from "./types";
 
 function isObj(x: unknown): x is Record<string, unknown> {
   return !!x && typeof x === "object" && !Array.isArray(x);
@@ -44,14 +44,24 @@ export function normalizeData(input: unknown): AppData {
       if (!Number.isInteger(st.laserDay) || st.laserDay < 1 || st.laserDay > 28) st.laserDay = def.settings.laserDay;
       st.laserReminderEnabled = st.laserReminderEnabled === true;
       if (typeof st.laserReminderTime !== "string" || !/^\d{2}:\d{2}$/.test(st.laserReminderTime)) st.laserReminderTime = def.settings.laserReminderTime;
+      if (st.measureWeightUnit !== "lb" && st.measureWeightUnit !== "kg") st.measureWeightUnit = def.settings.measureWeightUnit;
+      if (st.measureLengthUnit !== "in" && st.measureLengthUnit !== "cm") st.measureLengthUnit = def.settings.measureLengthUnit;
+      if (typeof st.weightGoalLowLb !== "number" || !(st.weightGoalLowLb > 0)) st.weightGoalLowLb = def.settings.weightGoalLowLb;
+      if (typeof st.weightGoalHighLb !== "number" || !(st.weightGoalHighLb > 0)) st.weightGoalHighLb = def.settings.weightGoalHighLb;
+      if (st.weightGoalLowLb > st.weightGoalHighLb) {
+        const a = st.weightGoalLowLb;
+        st.weightGoalLowLb = st.weightGoalHighLb;
+        st.weightGoalHighLb = a;
+      }
+      if (st.servingOz === 8) st.servingOz = 10;
       st.customMeasurements = Array.isArray(st.customMeasurements) ? st.customMeasurements.filter((x): x is string => typeof x === "string").slice(0, 10) : [];
       return st;
     })(),
     morningHabits: migrateMorning(d),
     goalDefs: arr(d.goalDefs, def.goalDefs),
-    supplements: arr(d.supplements, def.supplements),
+    supplements: migrateSupplements(d),
     workouts: migrateWorkouts(d, def.workouts),
-    reminders: arr(d.reminders, def.reminders),
+    reminders: migrateHydrationReminders(arr(d.reminders, def.reminders)),
     peptideCompounds: arr(d.peptideCompounds, def.peptideCompounds),
     peptideEntries: arr(d.peptideEntries, []),
     peptideGroups: (() => {
@@ -62,12 +72,19 @@ export function normalizeData(input: unknown): AppData {
     })(),
     bodyFat: isObj(d.bodyFat) ? (Object.fromEntries(Object.entries(d.bodyFat).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "number" && v > 0)) as Record<string, number>) : {},
     lifeItems: migrateLife(d),
+    trackers: migrateTrackers(d),
+    measureEntries: migrateMeasureEntries(d),
+    customMeasureDefs: migrateCustomMeasureDefs(d),
+    ...(typeof d.goalPhotoId === "string" && d.goalPhotoId ? { goalPhotoId: d.goalPhotoId } : {}),
     laserDone: isObj(d.laserDone) ? (Object.fromEntries(Object.entries(d.laserDone).filter(([k, v]) => /^\d{4}-\d{2}$/.test(k) && typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v))) as Record<string, string>) : {},
     ...(typeof d.laserReminderLastFired === "string" ? { laserReminderLastFired: d.laserReminderLastFired } : {}),
     rev: DATA_REV,
     peptideReminderCompounds: arr<unknown>(d.peptideReminderCompounds, []).filter((x): x is string => typeof x === "string"),
     ...(typeof d.peptideReminderLastFired === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.peptideReminderLastFired)
       ? { peptideReminderLastFired: d.peptideReminderLastFired }
+      : {}),
+    ...(typeof d.peptideReminderLastFiredNight === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.peptideReminderLastFiredNight)
+      ? { peptideReminderLastFiredNight: d.peptideReminderLastFiredNight }
       : {}),
     scheduleRefs: arr(d.scheduleRefs, []),
     days,
@@ -82,16 +99,31 @@ export function normalizeData(input: unknown): AppData {
  * Retired items (weigh-in, coffee, creatine, amino acids, morning supplements) are kept but set
  * inactive, so saved checks stay in storage/exports and simply stop showing or counting.
  */
+const OLD_BREAKFAST_LABEL = "Protein cake or breakfast";
+
 function migrateMorning(d: Partial<AppData>): Habit[] {
   const list = Array.isArray(d.morningHabits) ? (d.morningHabits as Habit[]).filter((h) => h && typeof h.id === "string") : null;
   if (!list) return MORNING_HABITS.map((h) => ({ ...h }));
-  if ((d.rev ?? 1) >= DATA_REV) return list;
-  const kept = list.map((h) => (RETIRED_MORNING_IDS.includes(h.id) ? { ...h, active: false } : h));
-  const first = MORNING_HABITS.map((m) => {
-    const existing = kept.find((h) => h.id === m.id);
-    return existing ? { ...existing, active: true } : { ...m };
+  let kept = list.map((h) => ({ ...h }));
+  // Rev < 2: retire old morning items (coffee, weigh-in, etc.) but keep them in storage, inactive.
+  if ((d.rev ?? 1) < 2) {
+    kept = kept.map((h) => (RETIRED_MORNING_IDS.includes(h.id) ? { ...h, active: false } : h));
+  }
+  kept = kept.map((h) => (h.id === "m-breakfast" && h.label === OLD_BREAKFAST_LABEL ? { ...h, label: "Breakfast" } : h));
+  const byId = new Map(kept.map((h) => [h.id, h]));
+  // Canonical order for the built-in items: Self-image, Breakfast, Weights, Peptides.
+  // Check-offs are stored by id, so reordering is safe; user label/active/note edits are kept.
+  const core = MORNING_HABITS.map((m) => {
+    const existing = byId.get(m.id);
+    if (!existing) return { ...m };
+    const merged: Habit = { ...m, ...existing, id: m.id };
+    if (m.id === "m-breakfast" && existing.label === OLD_BREAKFAST_LABEL) merged.label = "Breakfast";
+    if (m.note && !existing.note) merged.note = m.note;
+    if ((d.rev ?? 1) < 2 && !RETIRED_MORNING_IDS.includes(m.id)) merged.active = existing.active !== false;
+    return merged;
   });
-  return [...first, ...kept.filter((h) => !MORNING_HABITS.some((m) => m.id === h.id))];
+  const extras = kept.filter((h) => !MORNING_HABITS.some((m) => m.id === h.id));
+  return [...core, ...extras];
 }
 
 /** Rev 3: add Day 6 (w6) to stored workouts if missing; edited workouts are left exactly as they are. */
@@ -118,7 +150,92 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
     const existing = byId.get(def.id);
     const merged: LifeItem = { ...def, ...(existing ?? {}) };
     if (def.id === "l-neck" && existing?.note === OLD_NECK_NOTE) merged.note = def.note;
+    // Self image is always private, even if an older store record omitted the flag.
+    if (def.id === "l-selfimage") merged.private = true;
     return merged;
   });
   return [...out, ...stored.filter((i) => !LIFE_ITEMS.some((x) => x.id === i.id))];
+}
+
+function migrateSupplements(d: Partial<AppData>): Supplement[] {
+  const stored = Array.isArray(d.supplements)
+    ? (d.supplements as Supplement[]).filter((x) => x && typeof x.id === "string" && typeof x.name === "string")
+    : null;
+  if (!stored) return DEFAULT_SUPPLEMENTS.map((x) => ({ ...x }));
+  const byId = new Map(stored.map((x) => [x.id, x]));
+  const core = DEFAULT_SUPPLEMENTS.map((def) => {
+    const existing = byId.get(def.id);
+    if (!existing) return { ...def };
+    const merged: Supplement = { ...def, ...existing, id: def.id, group: def.group, slot: def.slot };
+    if (def.id === "s-aminos" && existing.name === "Amino acids") merged.name = "Aminos";
+    else merged.name = existing.name;
+    merged.active = existing.active !== false;
+    merged.note = existing.note ?? "";
+    return merged;
+  });
+  const extras = stored
+    .filter((x) => !DEFAULT_SUPPLEMENTS.some((d) => d.id === x.id))
+    .map((x) => {
+      const group: "morning" | "night" = x.group === "night" || x.slot === "evening" || x.slot === "afternoon" ? "night" : "morning";
+      return { ...x, group, slot: group === "night" ? ("evening" as const) : ("morning" as const) };
+    });
+  return [...core, ...extras];
+}
+
+function migrateTrackers(d: Partial<AppData>): TrackerDef[] {
+  if (!Array.isArray(d.trackers)) return [];
+  return (d.trackers as TrackerDef[]).filter((t) => t && typeof t.id === "string" && typeof t.label === "string" && (t.kind === "check" || t.kind === "count" || t.kind === "number")).map((t) => ({
+    id: t.id,
+    label: t.label.slice(0, 60),
+    kind: t.kind,
+    target: typeof t.target === "number" && t.target > 0 ? t.target : null,
+    active: t.active !== false,
+  }));
+}
+
+function numOrNull(v: unknown, min: number, max: number): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? v : null;
+}
+
+function migrateMeasureEntries(d: Partial<AppData>): MeasureEntry[] {
+  if (!Array.isArray(d.measureEntries)) return [];
+  const out: MeasureEntry[] = [];
+  for (const raw of d.measureEntries as MeasureEntry[]) {
+    if (!raw || typeof raw.id !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw.date || "")) continue;
+    const kind: MeasureEntry["kind"] = raw.kind === "weekly" ? "weekly" : "monthly";
+    const custom = raw.custom && typeof raw.custom === "object"
+      ? Object.fromEntries(Object.entries(raw.custom).filter(([, v]) => v == null || (typeof v === "number" && Number.isFinite(v))))
+      : undefined;
+    out.push({
+      id: raw.id,
+      kind,
+      date: raw.date,
+      weightLb: numOrNull(raw.weightLb, 50, 500),
+      waistIn: numOrNull(raw.waistIn, 10, 80),
+      hipsIn: numOrNull(raw.hipsIn, 10, 80),
+      chestIn: numOrNull(raw.chestIn, 10, 80),
+      armsIn: numOrNull(raw.armsIn, 4, 40),
+      thighsIn: numOrNull(raw.thighsIn, 6, 50),
+      bodyFat: numOrNull(raw.bodyFat, 1, 70),
+      bmi: numOrNull(raw.bmi, 10, 70),
+      ...(custom && Object.keys(custom).length ? { custom } : {}),
+    });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+}
+
+function migrateCustomMeasureDefs(d: Partial<AppData>): CustomMeasureDef[] {
+  if (!Array.isArray(d.customMeasureDefs)) return [];
+  return (d.customMeasureDefs as CustomMeasureDef[])
+    .filter((x) => x && typeof x.id === "string" && typeof x.name === "string")
+    .map((x) => ({ id: x.id, name: x.name.slice(0, 24), unit: typeof x.unit === "string" && x.unit.trim() ? x.unit.trim().slice(0, 12) : "" }))
+    .slice(0, 16);
+}
+
+const OLD_WATER_LABEL = "Water break — 8 oz";
+const NEW_WATER_LABEL = "Water break — 10 oz";
+
+/** Update stock hydration reminder labels only when they still equal the old 8 oz default. */
+function migrateHydrationReminders(list: Reminder[]): Reminder[] {
+  return list.map((r) => (r && r.kind === "hydration" && r.label === OLD_WATER_LABEL ? { ...r, label: NEW_WATER_LABEL } : r));
 }

@@ -7,6 +7,10 @@ import { isRunDay, laserDate, laserDoneOn, lifeSummary } from "@/lib/life";
 import { ChevronLeft, ChevronRight } from "@/components/Icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import DailyLife from "@/components/DailyLife";
+import DailyGoals from "@/components/DailyGoals";
+import MeasuresCard from "@/components/MeasuresCard";
+import { anyPeptideLogged } from "@/lib/peptides";
+import { anySupplementTaken } from "@/lib/supplements";
 
 const STATUS_CLASS: Record<DayStatus, string> = {
   complete: "bg-accent text-on-accent border-accent",
@@ -49,13 +53,13 @@ export default function HomePage() {
 
       <section className="rounded-3xl border border-line bg-card p-3" aria-label="Calendar">
         <div className="mb-2 flex items-center justify-between">
-          <button className="btn btn-ghost h-11 w-11 !p-0" onClick={() => shift(-1)} aria-label="Previous month" data-testid="prev-month">
+          <button className="btn btn-ghost min-h-12 min-w-12 !p-0" onClick={() => shift(-1)} aria-label="Previous month" data-testid="prev-month">
             <ChevronLeft />
           </button>
           <h2 className="font-display text-lg font-bold uppercase tracking-wider" data-testid="month-label">
             {monthLabel(ym.y, ym.m)}
           </h2>
-          <button className="btn btn-ghost h-11 w-11 !p-0" onClick={() => shift(1)} aria-label="Next month" data-testid="next-month">
+          <button className="btn btn-ghost min-h-12 min-w-12 !p-0" onClick={() => shift(1)} aria-label="Next month" data-testid="next-month">
             <ChevronRight />
           </button>
         </div>
@@ -74,6 +78,8 @@ export default function HomePage() {
             const runSched = isRunDay(data, k);
             const ran = !!data.days[k]?.run;
             const laser = laserDate(data, k) === k;
+            const pep = anyPeptideLogged(data, data.days[k], k);
+            const supp = anySupplementTaken(data, data.days[k]);
             const laserDone = laserDoneOn(data, k) === k;
             return (
               <button
@@ -82,20 +88,22 @@ export default function HomePage() {
                 data-testid={isToday ? "day-today" : `day-${k}`}
                 data-status={s.status}
                 aria-pressed={isSel}
-                aria-label={`${fromKey(k).toDateString()}, ${s.done} of ${s.total} done${isToday ? ", today" : ""}${runSched ? ", run day" : ""}${laser ? ", laser facial" : ""}`}
+                aria-label={`${fromKey(k).toDateString()}, ${s.done} of ${s.total} done${isToday ? ", today" : ""}${runSched ? ", run day" : ""}${laser ? ", laser facial" : ""}${pep ? ", Peptides logged" : ""}${supp ? ", Supplements taken" : ""}`}
                 aria-current={isToday ? "date" : undefined}
-                className={`relative flex h-11 flex-col items-center justify-center rounded-xl border text-sm font-bold transition-transform active:scale-95 ${STATUS_CLASS[s.status]} ${
+                className={`relative flex min-h-12 flex-col items-center justify-center rounded-xl border text-sm font-bold transition-transform active:scale-95 ${STATUS_CLASS[s.status]} ${
                   future && s.status === "empty" ? "opacity-60" : ""
                 } ${isSel ? "ring-2 ring-accent ring-offset-2 ring-offset-card" : ""}`}
               >
                 <span className={isToday && s.status !== "complete" ? "text-accent-ink" : ""}>{fromKey(k).getDate()}</span>
-                {(runSched || ran || laser) && (
+                {(runSched || ran || laser || pep || supp) && (
                   <span className="absolute bottom-1 flex gap-0.5" aria-hidden>
                     {(runSched || ran) && <span data-testid={`run-mark-${k}`} className={`h-1.5 w-1.5 rounded-full border ${ran ? "border-current bg-current" : "border-current opacity-70"}`} />}
                     {laser && <span data-testid={`laser-mark-${k}`} className={`h-1.5 w-1.5 rotate-45 ${laserDone ? "bg-current" : "border border-current"}`} />}
+                    {pep && <span data-testid={`pep-mark-${k}`} className={`h-1.5 w-1.5 rounded-full ${s.status === "complete" ? "bg-on-accent" : "bg-accent"}`} />}
+                    {supp && <span data-testid={`supp-mark-${k}`} className={`h-1.5 w-1.5 ${s.status === "complete" ? "bg-on-accent" : "bg-accent"}`} />}
                   </span>
                 )}
-                {isToday && <span className="absolute -top-1.5 rounded-full bg-accent px-1 text-[8px] font-bold uppercase leading-3 text-on-accent">Today</span>}
+                {isToday && <span className="absolute -top-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none text-on-accent">Today</span>}
               </button>
             );
           })}
@@ -105,16 +113,22 @@ export default function HomePage() {
           <Legend className="rounded-full bg-hot" label="Some done" />
           <Legend className="rounded-full border border-muted" label="Run day" />
           <Legend className="rotate-45 border border-muted" label="Laser facial" />
+          <Legend className="rounded-full bg-accent" label="Peptides logged" />
+          <Legend className="bg-accent" label="Supplements" />
         </div>
       </section>
 
       <div ref={listRef} className="scroll-mt-4">
         {selected !== today && (
-          <button className="mb-2 min-h-11 w-full rounded-2xl border border-accent/50 text-sm font-semibold text-accent-ink" onClick={backToToday} data-testid="back-to-today">
+          <button className="mb-2 min-h-12 w-full rounded-2xl border border-accent/50 text-sm font-semibold text-accent-ink" onClick={backToToday} data-testid="back-to-today">
             ← Back to today
           </button>
         )}
         <DailyLife date={selected} />
+        <div className="mt-4 space-y-4">
+          <MeasuresCard date={selected} />
+          <DailyGoals date={selected} />
+        </div>
       </div>
     </div>
   );

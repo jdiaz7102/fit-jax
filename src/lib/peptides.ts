@@ -30,3 +30,30 @@ export function morningPeptidesDone(data: AppData, day: DayLog | undefined, date
   if (total === 0) return !!day?.morning["m-peptides"];
   return done === total;
 }
+
+/** True if at least one peptide was logged this date (checklist tick or a log entry). */
+export function anyPeptideLogged(data: AppData, day: DayLog | undefined, date: string): boolean {
+  if (day?.peptideChecks && Object.values(day.peptideChecks).some(Boolean)) return true;
+  return data.peptideEntries.some((e) => e.date === date);
+}
+
+export function peptideDaySummary(data: AppData, day: DayLog | undefined, date: string) {
+  const morning = groupProgress(data, day, date, "morning");
+  const night = groupProgress(data, day, date, "night");
+  const taken = data.peptideCompounds.filter((c) => peptideLogged(data, day, date, c));
+  return {
+    morning,
+    night,
+    taken,
+    done: morning.done + night.done,
+    total: morning.total + night.total,
+    any: anyPeptideLogged(data, day, date),
+  };
+}
+
+/** Set or clear the daily checklist for every peptide in a group. Does not add or delete journal entries. */
+export function applyGroupLog(data: AppData, day: DayLog | undefined, group: PeptideGroup, taken: boolean): Record<string, boolean> {
+  const next = { ...(day?.peptideChecks ?? {}) };
+  for (const c of groupCompounds(data, group)) next[c] = taken;
+  return next;
+}

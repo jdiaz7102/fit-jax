@@ -49,6 +49,16 @@ export function nextReminder(data: AppData, date: string, nowMin: number): Remin
   );
 }
 
+/** Default hydration reminder copy (notification body). Label stays "Water break — 10 oz". */
+export const WATER_BREAK_LABEL = "Water break — 10 oz";
+export const WATER_BREAK_TEXT = "Time to drink your 10 ounces of water";
+
+/** Notification body for a due reminder. Custom labels are used as-is. */
+export function reminderNotifyText(r: Reminder): string {
+  if (r.kind === "hydration" && r.label === WATER_BREAK_LABEL) return WATER_BREAK_TEXT;
+  return r.label;
+}
+
 /** Neutral text: no compound names, amounts or schedules. */
 export const PEPTIDE_REMINDER_TEXT = "Time to log your peptide entry";
 

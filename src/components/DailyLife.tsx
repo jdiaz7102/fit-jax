@@ -6,8 +6,11 @@ import { prettyDate, todayKey } from "@/lib/dates";
 import { activeLifeItems, isRunDay, laserDoneOn, laserVisible, lifeStreak, lifeSummary, monthKey, runsThisWeek } from "@/lib/life";
 import { suggestWorkout } from "@/lib/rotation";
 import { CheckBox } from "./ui";
-import { ChevronRight, DumbbellIcon } from "./Icons";
+import { ChevronRight, DumbbellIcon, LockIcon } from "./Icons";
 import WorkoutNotes from "./WorkoutNotes";
+import Link from "next/link";
+import { peptideDaySummary } from "@/lib/peptides";
+import { supplementDaySummary } from "@/lib/supplements";
 
 function Row({
   checked,
@@ -15,12 +18,14 @@ function Row({
   label,
   sub,
   testId,
+  privateItem,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: string;
   sub?: string;
   testId: string;
+  privateItem?: boolean;
 }) {
   return (
     <label
@@ -33,7 +38,10 @@ function Row({
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <CheckBox checked={checked} />
       <span className="min-w-0 flex-1">
-        <span className={`block text-[17px] font-semibold leading-tight ${checked ? "text-fg/80" : ""}`}>{label}</span>
+        <span className={`flex items-center gap-1.5 text-[17px] font-semibold leading-tight ${checked ? "text-fg/80" : ""}`}>
+          {label}
+          {privateItem && <span role="img" aria-label="Private, only on this device" data-testid="private-lock"><LockIcon size={14} /></span>}
+        </span>
         {sub && <span className="mt-0.5 block text-xs text-muted">{sub}</span>}
       </span>
     </label>
@@ -102,7 +110,7 @@ export default function DailyLife({ date }: { date: string }) {
       <div className="space-y-2" data-testid="dl-list">
         {activeLifeItems(data).map((item) => (
           <div key={item.id} className="space-y-2">
-            <Row testId={`life-${item.id}`} label={item.label} sub={item.note} checked={!!day?.life?.[item.id]} onChange={(v) => setLife(item.id, v)} />
+            <Row testId={`life-${item.id}`} label={item.label} sub={item.note} checked={!!day?.life?.[item.id]} onChange={(v) => setLife(item.id, v)} privateItem={item.private} />
             {item.id === "l-gym" && (
               <>
                 <button
@@ -143,6 +151,36 @@ export default function DailyLife({ date }: { date: string }) {
           />
         )}
       </div>
+
+      {(() => {
+        const pep = peptideDaySummary(data, day, date);
+        const supp = supplementDaySummary(data, day);
+        if (!pep.any && !pep.total && !supp.any && !supp.total) return null;
+        return (
+          <div className="mt-3 space-y-2">
+            {pep.total > 0 && (
+              <Link href={`/day/?d=${date}&tab=peptides`} className="block rounded-2xl border border-line px-3 py-2.5 text-sm" data-testid="pep-day-summary">
+                <span className="font-semibold">Peptides</span>
+                <span className="text-muted"> · {pep.done} of {pep.total} logged</span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  Morning {pep.morning.done}/{pep.morning.total} · Night {pep.night.done}/{pep.night.total}
+                  {pep.taken.length ? ` · ${pep.taken.join(", ")}` : ""}
+                </span>
+              </Link>
+            )}
+            {supp.total > 0 && (
+              <Link href={`/day/?d=${date}&tab=supplements`} className="block rounded-2xl border border-line px-3 py-2.5 text-sm" data-testid="supp-day-summary">
+                <span className="font-semibold">Supplements</span>
+                <span className="text-muted"> · {supp.done} of {supp.total} taken</span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  Morning {supp.morning.done}/{supp.morning.total} · Night {supp.night.done}/{supp.night.total}
+                  {supp.taken.length ? ` · ${supp.taken.join(", ")}` : ""}
+                </span>
+              </Link>
+            )}
+          </div>
+        );
+      })()}
 
       <div className="mt-3">
         {notesOpen ? (

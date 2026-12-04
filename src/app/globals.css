@@ -18,6 +18,7 @@
   --on-accent: #002028; /* dark text on cyan */
   --hot: #ff5a1f; /* hot orange: progress bars, primary buttons, partial days */
   --hot-deep: #ff3b30;
+  --on-hot: #1a0800; /* dark text on orange: WCAG AA vs #ff5a1f */
   --rest: #5b6369;
   color-scheme: dark;
 }
@@ -36,6 +37,7 @@
   --on-accent: #002028;
   --hot: #f2541b;
   --hot-deep: #e5352b;
+  --on-hot: #1a0800;
   --rest: #8a9399;
   color-scheme: light;
 }
@@ -55,6 +57,7 @@
   --color-on-accent: var(--on-accent);
   --color-hot: var(--hot);
   --color-hot-deep: var(--hot-deep);
+  --color-on-hot: var(--on-hot);
   --color-rest: var(--rest);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "SF Pro Text", sans-serif;
   --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -96,6 +99,7 @@ input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
 }
 .field {
+  min-height: 48px;
   width: 100%;
   border-radius: 0.75rem;
   background: var(--card-2);
@@ -114,7 +118,8 @@ input[type="number"]::-webkit-inner-spin-button {
   justify-content: center;
   gap: 0.4rem;
   border-radius: 0.85rem;
-  padding: 0.6rem 1rem;
+  padding: 0.7rem 1rem;
+  min-height: 48px;
   font-weight: 600;
   transition: transform 0.08s ease, background 0.15s ease;
 }
@@ -123,7 +128,8 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 .btn-primary {
   background: linear-gradient(135deg, var(--hot), var(--hot-deep));
-  color: #fff;
+  color: var(--on-hot); /* dark text on orange — 4.5:1+ vs #ff5a1f */
+  min-height: 56px;
 }
 .btn-ghost {
   background: var(--card-2);

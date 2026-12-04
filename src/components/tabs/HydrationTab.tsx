@@ -60,7 +60,7 @@ export default function HydrationTab({ date }: { date: string }) {
                     d.servings = arr;
                   })
                 }
-                className={`flex aspect-square flex-col items-center justify-center rounded-2xl border text-xs font-bold transition-all active:scale-95 ${
+                className={`flex min-h-12 min-w-12 aspect-square flex-col items-center justify-center rounded-2xl border text-sm font-bold transition-all active:scale-95 ${
                   on ? "border-accent bg-gradient-to-b from-accent to-accent-deep text-on-accent shadow-lg shadow-accent/20" : "border-line bg-card-2 text-muted"
                 }`}
               >
@@ -72,10 +72,14 @@ export default function HydrationTab({ date }: { date: string }) {
         </div>
       </Card>
 
+      <button type="button" className="btn btn-primary min-h-14 w-full text-lg" data-testid="add-serving-oz" onClick={() => addOz(s.servingOz)}>
+        +{s.servingOz} oz
+      </button>
+
       <Card title="Custom amount">
         <div className="flex flex-wrap gap-2">
-          {[4, 12, 16, 20, 32].map((oz) => (
-            <button key={oz} className="btn btn-ghost !px-3 !py-1.5 text-sm" onClick={() => addOz(oz)}>
+          {[4, 12, 16, 20, 32].filter((oz) => oz !== s.servingOz).map((oz) => (
+            <button key={oz} className="btn btn-ghost min-h-12 !px-4" onClick={() => addOz(oz)}>
               +{oz} oz
             </button>
           ))}

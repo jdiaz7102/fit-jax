@@ -1,9 +1,10 @@
 /* FIT JAX service worker: offline app shell + notifications. No data leaves the device. */
-const VERSION = "fitjax-v6";
+const VERSION = "fitjax-v7";
 // Works at the domain root or under a sub-path (e.g. GitHub Pages /fit-jax/):
 // the base comes from the scope the app registered this worker with.
 const BASE = new URL(self.registration.scope).pathname.replace(/\/+$/, "");
-const SHELL = ["/", "/day/", "/workouts/", "/progress/", "/settings/", "/more/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/apple-touch-icon.png", "/icons/logo.svg"].map((p) => BASE + p);
+// Progress photos and the goal physique photo live in IndexedDB, not at a URL, so they are never cached here.
+const SHELL = ["/", "/day/", "/workouts/", "/progress/", "/settings/", "/more/", "/measures/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/apple-touch-icon.png", "/icons/logo.svg"].map((p) => BASE + p);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { useAppData, getState, update } from "@/lib/store";
 import { todayKey } from "@/lib/dates";
-import { dueReminders, laserReminderDue, PEPTIDE_REMINDER_TEXT, peptideReminderDue, peptideReminderOn } from "@/lib/reminders";
+import { dueReminders, laserReminderDue, PEPTIDE_REMINDER_TEXT, peptideReminderDue, peptideReminderOn, reminderNotifyText } from "@/lib/reminders";
 import { DumbbellIcon, HomeIcon, MenuIcon } from "./Icons";
 import { LogoMark } from "./Logo";
 import { asset } from "@/lib/paths";
@@ -42,7 +42,7 @@ function useReminderLoop(enabled: boolean) {
       const date = todayKey(now);
       const min = now.getHours() * 60 + now.getMinutes();
       const prev = last.current && last.current.date === date ? last.current.min : min; // no backlog storm on open
-      for (const r of dueReminders(data, date, prev, min)) void notify("FIT JAX", r.label, r.id + date);
+      for (const r of dueReminders(data, date, prev, min)) void notify("FIT JAX", reminderNotifyText(r), r.id + date);
       for (const group of ["morning", "night"] as const) {
         if (!peptideReminderDue(data, date, min, group)) continue;
         const key = group === "night" ? "peptideReminderLastFiredNight" : "peptideReminderLastFired";

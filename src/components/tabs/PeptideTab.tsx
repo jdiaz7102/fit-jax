@@ -4,8 +4,9 @@ import { update, updateDay, useAppData } from "@/lib/store";
 import { shortDate, uid } from "@/lib/dates";
 import { parseTable } from "@/lib/csv";
 import type { PeptideEntry, PeptideGroup } from "@/lib/types";
-import { groupCompounds, groupProgress, peptideLogged } from "@/lib/peptides";
+import { applyGroupLog, groupCompounds, groupProgress, peptideLogged } from "@/lib/peptides";
 import { Card, CheckBox, Toggle } from "../ui";
+import LogSwitch from "../LogSwitch";
 import { PEPTIDE_REMINDER_TEXT, peptideReminderTime } from "@/lib/reminders";
 import { LockIcon, TrashIcon } from "../Icons";
 
@@ -34,6 +35,7 @@ export default function PeptideTab({ date }: { date: string }) {
 
   return (
     <div className="space-y-4">
+      <LogSwitch date={date} current="peptides" />
       <div className="flex items-start gap-2 rounded-2xl border border-line bg-card-2 p-3 text-xs text-muted" data-testid="peptide-disclaimer">
         <LockIcon size={16} className="mt-0.5 shrink-0" />
         <p>Private personal log stored only on this device. It records what you enter; it is not medical advice and does not calculate or recommend doses.</p>
@@ -344,7 +346,7 @@ function PeptideGroupsCard({ date }: { date: string }) {
                         <span className="font-medium">{c}</span>
                       </label>
                     )}
-                    <button className="px-1 text-xs text-muted" onClick={() => (setEditing(c), setDraft(c))} aria-label={`Rename ${c}`}>
+                    <button className="min-h-12 min-w-12 px-3 text-sm text-muted" onClick={() => (setEditing(c), setDraft(c))} aria-label={`Rename ${c}`}>
                       Rename
                     </button>
                     <button
@@ -374,6 +376,34 @@ function PeptideGroupsCard({ date }: { date: string }) {
               })}
               {!list.length && <li className="text-sm text-muted">No peptides in this group yet.</li>}
             </ul>
+            {list.length > 0 && (
+              <div className="mt-3">
+                {prog.done === prog.total ? (
+                  <div className="flex gap-2">
+                    <p className="flex min-h-12 flex-1 items-center justify-center rounded-2xl border border-accent/50 bg-accent/10 text-sm font-semibold text-accent-ink" data-testid={`pep-all-taken-${g.id}`}>
+                      All taken
+                    </p>
+                    <button
+                      type="button"
+                      className="btn btn-ghost min-h-12 flex-1"
+                      data-testid={`pep-undo-all-${g.id}`}
+                      onClick={() => updateDay(date, (dl, all) => void (dl.peptideChecks = applyGroupLog(all, dl, g.id, false)))}
+                    >
+                      Undo all
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-primary min-h-12 w-full"
+                    data-testid={`pep-log-all-${g.id}`}
+                    onClick={() => updateDay(date, (dl, all) => void (dl.peptideChecks = applyGroupLog(all, dl, g.id, true)))}
+                  >
+                    Log all taken
+                  </button>
+                )}
+              </div>
+            )}
             <div className="mt-3 flex gap-2">
               <input
                 className="field"

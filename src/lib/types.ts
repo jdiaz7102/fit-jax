@@ -42,12 +42,19 @@ export interface Settings {
   laserDay: number;
   laserReminderEnabled: boolean;
   laserReminderTime: string;
+  /** Display-only units for monthly/weekly measurement logs (stored as lb and inches). */
+  measureWeightUnit: "lb" | "kg";
+  measureLengthUnit: "in" | "cm";
+  /** Weight goal range, stored in pounds. */
+  weightGoalLowLb: number;
+  weightGoalHighLb: number;
   weekStartsOn: 0 | 1;
 }
 
 export interface Habit {
   id: string;
   label: string;
+  note?: string;
   active: boolean;
 }
 
@@ -58,10 +65,50 @@ export interface GoalDef {
   active: boolean;
 }
 
+export type MeasureKind = "monthly" | "weekly";
+
+/** One dated measurements log. Monthly = full set (partial OK). Weekly = quick body fat / BMI / optional weight. */
+export interface MeasureEntry {
+  id: string;
+  kind: MeasureKind;
+  date: string;
+  weightLb?: number | null;
+  waistIn?: number | null;
+  hipsIn?: number | null;
+  chestIn?: number | null;
+  armsIn?: number | null;
+  thighsIn?: number | null;
+  /** Body fat %, typed from her scale — never calculated. */
+  bodyFat?: number | null;
+  /** BMI, typed from her scale — never calculated from height. */
+  bmi?: number | null;
+  custom?: Record<string, number | null>;
+}
+
+export interface CustomMeasureDef {
+  id: string;
+  name: string;
+  unit: string;
+}
+
+export type TrackerKind = "check" | "count" | "number";
+
+/** Home-screen Daily Goals (check / count / number). Separate from the older fitness Goals tab. */
+export interface TrackerDef {
+  id: string;
+  label: string;
+  kind: TrackerKind;
+  /** Target for count and number goals; null means no target yet. */
+  target: number | null;
+  active: boolean;
+}
+
 export interface Supplement {
   id: string;
   name: string;
   slot: Slot;
+  /** Morning or night stack (afternoon/evening slots migrate to night). */
+  group: "morning" | "night";
   note: string;
   active: boolean;
 }
@@ -157,6 +204,8 @@ export interface DayLog {
   peptideChecks?: Record<string, boolean>;
   weighInDone?: boolean;
   bodyFatDone?: boolean;
+  /** Home Daily Goals values for this date (id → boolean for check, number for count/number). */
+  trackers?: Record<string, number | boolean>;
   /** Daily Life checklist, item id → done */
   life?: Record<string, boolean>;
   /** Running: ran this day */
@@ -205,11 +254,19 @@ export interface AppData {
   peptideGroups: Record<string, PeptideGroup>;
   /** body fat % by date (weekly weigh-in) */
   bodyFat: Record<string, number>;
+  /** Home Daily Goals definitions (values live on each day). */
+  trackers: TrackerDef[];
   /** Daily Life checklist items (home screen) */
   lifeItems: LifeItem[];
   /** Laser facial done, "YYYY-MM" → date checked */
   laserDone: Record<string, string>;
   laserReminderLastFired?: string;
+  /** Monthly + weekly measurement logs (separate from the weekly weigh-in and Body Progress measurements). */
+  measureEntries: MeasureEntry[];
+  /** Custom measurement definitions (name + unit she typed). */
+  customMeasureDefs: CustomMeasureDef[];
+  /** When set, a goal physique photo exists in IndexedDB under this id (not in JSON by default). */
+  goalPhotoId?: string;
   /** data migration revision */
   rev?: number;
   scheduleRefs: ScheduleRef[];
@@ -224,4 +281,6 @@ export interface LifeItem {
   label: string;
   note?: string;
   active: boolean;
+  /** When true, label/note and per-day checks are left out of exports unless she opts in. */
+  private?: boolean;
 }

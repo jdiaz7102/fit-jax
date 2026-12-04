@@ -1,4 +1,5 @@
 import { normalizeData } from "./normalize";
+import { preservePrivate, rawBackupIncludesPrivate, stripPrivate } from "./privacy";
 import type { AppData } from "./types";
 
 export interface BackupFile {
@@ -8,13 +9,17 @@ export interface BackupFile {
   data: AppData;
   /** photo id → data URL (only when exported with photos) */
   photos?: Record<string, string>;
+  /** When false, private Daily Life items (Self image) were left out of `data`. */
+  includesPrivate?: boolean;
 }
 
-export function buildBackup(data: AppData, photos?: Record<string, string>): BackupFile {
-  return { app: "FIT JAX", format: 1, exportedAt: new Date().toISOString(), data, ...(photos ? { photos } : {}) };
+export function buildBackup(data: AppData, photos?: Record<string, string>, opts: { includePrivate?: boolean } = {}): BackupFile {
+  const includePrivate = opts.includePrivate === true;
+  const payload = includePrivate ? data : stripPrivate(data);
+  return { app: "FIT JAX", format: 1, exportedAt: new Date().toISOString(), data: payload, includesPrivate: includePrivate, ...(photos ? { photos } : {}) };
 }
 
-export function parseBackup(text: string): { data: AppData; photos: Record<string, string> } {
+export function parseBackup(text: string, current?: AppData | null): { data: AppData; photos: Record<string, string>; includesPrivate: boolean } {
   let obj: unknown;
   try {
     obj = JSON.parse(text);
@@ -27,7 +32,10 @@ export function parseBackup(text: string): { data: AppData; photos: Record<strin
   if (b.photos && typeof b.photos === "object") {
     for (const [k, v] of Object.entries(b.photos)) if (typeof v === "string" && v.startsWith("data:image/")) photos[k] = v;
   }
-  return { data: normalizeData(b.data), photos };
+  let data = normalizeData(b.data);
+  const includesPrivate = rawBackupIncludesPrivate(obj);
+  if (!includesPrivate && current) data = preservePrivate(data, current);
+  return { data, photos, includesPrivate };
 }
 
 export function blobToDataUrl(blob: Blob): Promise<string> {

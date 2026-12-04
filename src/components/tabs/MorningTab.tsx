@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { updateDay, useAppData } from "@/lib/store";
 import { morningItemDone } from "@/lib/completion";
-import { groupCompounds, groupProgress } from "@/lib/peptides";
+import { applyGroupLog, groupCompounds, groupProgress } from "@/lib/peptides";
 import { Card, CheckRow, ProgressBar } from "../ui";
 import { ChevronRight } from "../Icons";
 
@@ -12,14 +12,13 @@ export default function MorningTab({ date }: { date: string }) {
   const habits = data.morningHabits.filter((h) => h.active);
   const done = habits.filter((h) => morningItemDone(data, day, date, h.id)).length;
   const pep = groupProgress(data, day, date, "morning");
+  const allPep = pep.total > 0 && pep.done === pep.total;
 
-  // Peptides item = the morning group's checklist: ticking it ticks every morning peptide (and vice versa).
-  const setPeptides = (v: boolean) =>
+  const logAllMorning = () => updateDay(date, (d, all) => void (d.peptideChecks = applyGroupLog(all, d, "morning", true)));
+  const undoAllMorning = () =>
     updateDay(date, (d, all) => {
-      const morning = groupCompounds(all, "morning");
-      if (!morning.length) d.morning["m-peptides"] = v;
-      d.peptideChecks = { ...(d.peptideChecks ?? {}) };
-      for (const c of morning) d.peptideChecks[c] = v;
+      if (!groupCompounds(all, "morning").length) d.morning["m-peptides"] = false;
+      d.peptideChecks = applyGroupLog(all, d, "morning", false);
     });
 
   return (
@@ -30,25 +29,36 @@ export default function MorningTab({ date }: { date: string }) {
           {habits.map((h) => {
             if (h.id === "m-peptides") {
               return (
-                <CheckRow
-                  key={h.id}
-                  testId={`morning-${h.id}`}
-                  checked={morningItemDone(data, day, date, h.id)}
-                  onChange={setPeptides}
-                  label={h.label}
-                  sub={pep.total ? `${pep.done} of ${pep.total} morning peptides logged` : undefined}
-                  right={
-                    <Link
-                      href={`/day/?d=${date}&tab=peptides`}
-                      onClick={(e) => e.stopPropagation()}
-                      aria-label="Open Peptide Log"
-                      data-testid="morning-peptides-link"
-                      className="text-muted"
-                    >
-                      <ChevronRight size={20} />
-                    </Link>
-                  }
-                />
+                <div key={h.id} className="space-y-2">
+                  <CheckRow
+                    testId={`morning-${h.id}`}
+                    checked={morningItemDone(data, day, date, h.id)}
+                    onChange={(v) => {
+                      // Tick logs all morning peptides. Untick is ignored when items are logged —
+                      // use Undo all so a single tap can't wipe individual ticks by accident.
+                      if (v) logAllMorning();
+                      else if (pep.total === 0) updateDay(date, (d) => void (d.morning["m-peptides"] = false));
+                    }}
+                    label={h.label}
+                    sub={pep.total ? `${pep.done} of ${pep.total} morning peptides logged` : undefined}
+                    right={
+                      <Link
+                        href={`/day/?d=${date}&tab=peptides`}
+                        onClick={(e) => e.stopPropagation()}
+                        aria-label="Open Peptide Log"
+                        data-testid="morning-peptides-link"
+                        className="text-muted"
+                      >
+                        <ChevronRight size={20} />
+                      </Link>
+                    }
+                  />
+                  {allPep && (
+                    <button type="button" className="btn btn-ghost min-h-12 w-full text-sm" data-testid="morning-pep-undo" onClick={undoAllMorning}>
+                      Undo all
+                    </button>
+                  )}
+                </div>
               );
             }
             const row = (
@@ -58,6 +68,7 @@ export default function MorningTab({ date }: { date: string }) {
                 checked={!!day?.morning[h.id]}
                 onChange={(v) => updateDay(date, (d) => void (d.morning[h.id] = v))}
                 label={h.label}
+                sub={h.note}
               />
             );
             if (h.id !== "m-selfimage") return row;

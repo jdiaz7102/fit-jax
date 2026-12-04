@@ -2,59 +2,77 @@
 import { useState } from "react";
 import { update, updateDay, useAppData } from "@/lib/store";
 import { uid } from "@/lib/dates";
-import { formatTime } from "@/lib/reminders";
-import type { Slot } from "@/lib/types";
-import { Card, CheckRow, ProgressBar } from "../ui";
+import { applySuppGroupLog, groupSuppProgress, groupSupplements, supplementTaken, type SuppGroup } from "@/lib/supplements";
+import { Card, CheckBox } from "../ui";
+import LogSwitch from "../LogSwitch";
 
-const SLOTS: { id: Slot; label: string }[] = [
+const GROUPS: { id: SuppGroup; label: string }[] = [
   { id: "morning", label: "Morning" },
-  { id: "afternoon", label: "Afternoon" },
-  { id: "evening", label: "Evening" },
+  { id: "night", label: "Night" },
 ];
 
 export default function SupplementsTab({ date }: { date: string }) {
   const data = useAppData()!;
   const day = data.days[date];
-  const active = data.supplements.filter((s) => s.active);
-  const done = active.filter((s) => day?.supplements[s.id]).length;
   const [name, setName] = useState("");
-  const [slot, setSlot] = useState<Slot>("morning");
-
-  const history = Object.keys(data.days)
-    .filter((d) => d < date)
-    .sort()
-    .reverse()
-    .slice(0, 7);
+  const [group, setGroup] = useState<SuppGroup>("morning");
 
   return (
     <div className="space-y-4">
-      <Card title="Supplements" action={<span className="text-sm text-muted">{done}/{active.length}</span>}>
-        <ProgressBar value={done} max={active.length || 1} label="Supplements progress" />
-      </Card>
-      {SLOTS.map((sl) => {
-        const list = active.filter((s) => s.slot === sl.id);
-        const r = data.reminders.find((x) => x.id === `r-supp-${sl.id}`);
+      <LogSwitch date={date} current="supplements" />
+      {GROUPS.map((g) => {
+        const list = groupSupplements(data, g.id);
+        const prog = groupSuppProgress(data, day, g.id);
         return (
-          <Card
-            key={sl.id}
-            title={sl.label}
-            action={r && <span className={`text-xs ${r.enabled && data.settings.supplementRemindersEnabled ? "text-accent-ink" : "text-muted"}`}>⏰ {formatTime(r.time)}{r.enabled ? "" : " (off)"}</span>}
-          >
-            {list.length ? (
-              <div className="space-y-2">
-                {list.map((s) => (
-                  <CheckRow
-                    key={s.id}
-                    testId={`supp-${s.id}`}
-                    checked={!!day?.supplements[s.id]}
-                    onChange={(v) => updateDay(date, (d) => void (d.supplements[s.id] = v))}
-                    label={s.name}
-                    sub={s.note || undefined}
-                  />
-                ))}
+          <Card key={g.id} title={g.label} action={<span className="text-xs text-muted" data-testid={`supp-progress-${g.id}`}>{prog.done}/{prog.total} taken</span>}>
+            <ul className="space-y-2" data-testid={`supp-group-${g.id}`}>
+              {list.map((s) => {
+                const done = supplementTaken(day, s.id);
+                return (
+                  <li key={s.id}>
+                    <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border px-3 py-2 ${done ? "border-accent/50 bg-accent/10" : "border-line bg-card-2"}`}>
+                      <input
+                        type="checkbox"
+                        className="peer sr-only"
+                        checked={done}
+                        data-testid={`supp-${s.id}`}
+                        onChange={(e) => updateDay(date, (d) => void (d.supplements[s.id] = e.target.checked))}
+                      />
+                      <CheckBox checked={done} />
+                      <span className="font-medium">{s.name}</span>
+                    </label>
+                  </li>
+                );
+              })}
+              {!list.length && <li className="text-sm text-muted">No supplements in this group yet.</li>}
+            </ul>
+            {list.length > 0 && (
+              <div className="mt-3">
+                {prog.done === prog.total ? (
+                  <div className="flex gap-2">
+                    <p className="flex min-h-12 flex-1 items-center justify-center rounded-2xl border border-accent/50 bg-accent/10 text-sm font-semibold text-accent-ink" data-testid={`supp-all-taken-${g.id}`}>
+                      All taken
+                    </p>
+                    <button
+                      type="button"
+                      className="btn btn-ghost min-h-12 flex-1"
+                      data-testid={`supp-undo-all-${g.id}`}
+                      onClick={() => updateDay(date, (d, all) => void (d.supplements = applySuppGroupLog(all, d, g.id, false)))}
+                    >
+                      Undo all
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-primary min-h-12 w-full"
+                    data-testid={`supp-log-all-${g.id}`}
+                    onClick={() => updateDay(date, (d, all) => void (d.supplements = applySuppGroupLog(all, d, g.id, true)))}
+                  >
+                    Log all taken
+                  </button>
+                )}
               </div>
-            ) : (
-              <p className="text-sm text-muted">Nothing scheduled.</p>
             )}
           </Card>
         );
@@ -62,46 +80,23 @@ export default function SupplementsTab({ date }: { date: string }) {
       <Card title="Add a supplement">
         <div className="flex gap-2">
           <input className="field" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} data-testid="new-supp-name" />
-          <select className="field !w-auto" value={slot} onChange={(e) => setSlot(e.target.value as Slot)} aria-label="Time of day">
-            {SLOTS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
+          <select className="field !w-auto" value={group} onChange={(e) => setGroup(e.target.value as SuppGroup)} aria-label="Group">
+            <option value="morning">Morning</option>
+            <option value="night">Night</option>
           </select>
         </div>
         <button
-          className="btn btn-primary mt-2 w-full"
+          className="btn btn-primary mt-2 min-h-12 w-full"
           data-testid="add-supp"
           onClick={() => {
             const n = name.trim();
             if (!n) return;
-            update((d) => void d.supplements.push({ id: uid(), name: n.slice(0, 60), slot, note: "", active: true }));
+            update((d) => void d.supplements.push({ id: uid(), name: n.slice(0, 60), slot: group === "night" ? "evening" : "morning", group, note: "", active: true }));
             setName("");
           }}
         >
           Add
         </button>
-        <p className="mt-2 text-xs text-muted">Rename, move or archive supplements in Settings → Supplements.</p>
-      </Card>
-      <Card title="Recent history">
-        {history.length ? (
-          <ul className="space-y-1 text-sm">
-            {history.map((d) => {
-              const n = active.filter((s) => data.days[d].supplements[s.id]).length;
-              return (
-                <li key={d} className="flex justify-between">
-                  <span className="text-muted">{d}</span>
-                  <span className={n === active.length && n ? "text-accent-ink" : ""}>
-                    {n}/{active.length}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted">History builds up automatically each day.</p>
-        )}
       </Card>
     </div>
   );

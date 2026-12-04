@@ -27,7 +27,7 @@ describe("completion %", () => {
   });
   it("partial day is amber with a percentage between 0 and 100", () => {
     const d = emptyDay();
-    d.servings = Array(5).fill(true); // 40/80 oz
+    d.servings = Array(4).fill(true); // 40/80 oz at 10 oz per serving
     const s = summarizeDay(data, d, "2026-01-01");
     expect(s.status).toBe("partial");
     expect(s.sections.hydration).toBe(0.5);
