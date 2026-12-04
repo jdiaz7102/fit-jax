@@ -56,7 +56,7 @@ export default function DayView() {
             <ChevronLeft size={18} />
           </button>
           <div className="min-w-0 flex-1 text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-teal-ink">{isToday ? "Today" : "Daily dashboard"}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-accent-ink">{isToday ? "Today" : "Daily dashboard"}</p>
             <h1 className="truncate font-display text-xl font-bold" data-testid="day-title">
               {prettyDate(date)}
             </h1>
@@ -82,12 +82,12 @@ export default function DayView() {
                 data-tab={t.id}
                 onClick={() => go(date, t.id)}
                 className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-                  active ? "border-teal bg-teal text-white" : "border-line bg-card text-muted"
+                  active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-muted"
                 }`}
               >
                 {t.label}
                 {v !== undefined && (
-                  <span className={`h-1.5 w-1.5 rounded-full ${v >= 1 ? (active ? "bg-white" : "bg-teal") : v > 0 ? "bg-amber" : "bg-line"}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${v >= 1 ? (active ? "bg-on-accent" : "bg-accent") : v > 0 ? "bg-hot" : "bg-line"}`} />
                 )}
               </button>
             );
@@ -98,7 +98,7 @@ export default function DayView() {
         <Comp date={date} />
       </div>
       <p className="mt-6 text-center text-xs text-muted">
-        <Link href="/" className="text-teal-ink">
+        <Link href="/" className="text-accent-ink">
           ← Back to calendar
         </Link>
       </p>

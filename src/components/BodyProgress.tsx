@@ -92,7 +92,7 @@ function Stat({ label, value, accent, testId }: { label: string; value: string; 
   return (
     <div>
       <p className="text-[11px] uppercase tracking-widest text-muted">{label}</p>
-      <p className={`font-display text-3xl font-extrabold ${accent ? "text-teal-ink" : ""}`} data-testid={testId}>
+      <p className={`font-display text-3xl font-extrabold ${accent ? "text-accent-ink" : ""}`} data-testid={testId}>
         {value}
       </p>
       <p className="text-[10px] text-muted">lb</p>
@@ -119,8 +119,8 @@ function WeightChart() {
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Weight history graph" data-testid="weight-chart">
       <defs>
         <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="var(--teal)" stopOpacity="0.35" />
-          <stop offset="1" stopColor="var(--teal)" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--accent-strong)" stopOpacity="0.35" />
+          <stop offset="1" stopColor="var(--accent-strong)" stopOpacity="0" />
         </linearGradient>
       </defs>
       {[max, Math.round((max + min) / 2), min].map((v) => (
@@ -131,14 +131,14 @@ function WeightChart() {
           </text>
         </g>
       ))}
-      <line x1={P} x2={W - 4} y1={y(goal)} y2={y(goal)} stroke="var(--amber)" strokeDasharray="5 4" />
-      <text x={W - 6} y={y(goal) - 4} fontSize="10" textAnchor="end" fill="var(--amber)">
+      <line x1={P} x2={W - 4} y1={y(goal)} y2={y(goal)} stroke="var(--hot)" strokeDasharray="5 4" />
+      <text x={W - 6} y={y(goal) - 4} fontSize="10" textAnchor="end" fill="var(--hot)">
         goal {goal}
       </text>
       <path d={area} fill="url(#wg)" />
-      <path d={path} fill="none" stroke="var(--teal)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={path} fill="none" stroke="var(--accent-strong)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {series.map((p, i) => (
-        <circle key={p.date} cx={x(i)} cy={y(p.lb)} r="2.5" fill="var(--teal)" />
+        <circle key={p.date} cx={x(i)} cy={y(p.lb)} r="2.5" fill="var(--accent-strong)" />
       ))}
       <text x={P} y={H - 4} fontSize="10" fill="var(--muted)">
         {shortDate(series[0].date)}
@@ -253,7 +253,7 @@ function Photos({ date }: { date: string }) {
           <>
             <div className="mb-3 flex gap-1 rounded-full bg-card-2 p-1">
               {ANGLES.map((x) => (
-                <button key={x} onClick={() => setAngle(x)} className={`flex-1 rounded-full py-1.5 text-sm font-semibold capitalize ${angle === x ? "bg-teal text-white" : "text-muted"}`}>
+                <button key={x} onClick={() => setAngle(x)} className={`flex-1 rounded-full py-1.5 text-sm font-semibold capitalize ${angle === x ? "bg-accent text-on-accent" : "text-muted"}`}>
                   {x}
                 </button>
               ))}
@@ -295,7 +295,7 @@ function Summaries() {
       action={
         <div className="flex gap-1 rounded-full bg-card-2 p-1 text-xs">
           {(["week", "month"] as const).map((m) => (
-            <button key={m} onClick={() => setMode(m)} className={`rounded-full px-3 py-1 font-semibold ${mode === m ? "bg-teal text-white" : "text-muted"}`}>
+            <button key={m} onClick={() => setMode(m)} className={`rounded-full px-3 py-1 font-semibold ${mode === m ? "bg-accent text-on-accent" : "text-muted"}`}>
               {m === "week" ? "Weekly" : "Monthly"}
             </button>
           ))}
@@ -310,7 +310,7 @@ function Summaries() {
               <span>
                 {r.avg != null ? `${r.avg} lb avg` : <span className="text-muted">no weigh-ins</span>}
                 {r.change != null && (
-                  <span className={`ml-2 text-xs font-semibold ${r.change <= 0 ? "text-teal-ink" : "text-amber"}`}>
+                  <span className={`ml-2 text-xs font-semibold ${r.change <= 0 ? "text-accent-ink" : "text-hot"}`}>
                     {r.change > 0 ? "+" : ""}
                     {r.change}
                   </span>

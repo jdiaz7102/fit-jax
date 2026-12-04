@@ -30,7 +30,7 @@ export default function VideoDemo({ workoutId, ex }: { workoutId: string; ex: Ex
         {!ex.videoUrl && !editing && (
           <div className="flex items-center justify-between gap-2">
             <span className="text-muted">Demo video not added yet.</span>
-            <button className="font-semibold text-teal-ink" onClick={() => setEditing(true)}>
+            <button className="font-semibold text-accent-ink" onClick={() => setEditing(true)}>
               Add video link
             </button>
           </div>
@@ -78,7 +78,7 @@ export default function VideoDemo({ workoutId, ex }: { workoutId: string; ex: Ex
   return (
     <div className="mt-2">
       <div className="flex items-center gap-3 text-xs">
-        <button className="flex items-center gap-1 font-semibold text-teal-ink" onClick={() => setOpen((o) => !o)} data-testid={`video-toggle-${ex.id}`}>
+        <button className="flex items-center gap-1 font-semibold text-accent-ink" onClick={() => setOpen((o) => !o)} data-testid={`video-toggle-${ex.id}`}>
           <PlayIcon size={16} /> {open ? "Hide demo" : "Watch demo"}
         </button>
         <button className="text-muted" onClick={() => setEditing(true)}>

@@ -35,7 +35,7 @@ export default function HydrationTab({ date }: { date: string }) {
               <span className="text-xl text-muted"> / {goal} oz</span>
             </p>
           </div>
-          {met ? <Pill tone="teal">Goal reached</Pill> : <Pill tone="amber">{Math.max(0, goal - total)} oz to go</Pill>}
+          {met ? <Pill tone="accent">Goal reached</Pill> : <Pill tone="hot">{Math.max(0, goal - total)} oz to go</Pill>}
         </div>
         <div className="mt-3">
           <ProgressBar value={total} max={goal} label="Hydration progress" />
@@ -61,7 +61,7 @@ export default function HydrationTab({ date }: { date: string }) {
                   })
                 }
                 className={`flex aspect-square flex-col items-center justify-center rounded-2xl border text-xs font-bold transition-all active:scale-95 ${
-                  on ? "border-teal bg-gradient-to-b from-teal to-teal-deep text-white shadow-lg shadow-teal/20" : "border-line bg-card-2 text-muted"
+                  on ? "border-accent bg-gradient-to-b from-accent to-accent-deep text-on-accent shadow-lg shadow-accent/20" : "border-line bg-card-2 text-muted"
                 }`}
               >
                 <DropIcon size={20} />
@@ -126,10 +126,10 @@ export default function HydrationTab({ date }: { date: string }) {
       </Card>
 
       <Card title="Reminders" action={<BellIcon className="text-muted" size={18} />}>
-        {met && <p className="mb-2 rounded-xl bg-teal/10 p-2 text-sm text-teal-ink">Goal reached: water reminders are paused for the rest of today.</p>}
+        {met && <p className="mb-2 rounded-xl bg-accent/10 p-2 text-sm text-accent-ink">Goal reached: water reminders are paused for the rest of today.</p>}
         {!s.notificationsEnabled && (
           <p className="mb-2 text-sm text-muted">
-            Notifications are off. <Link href="/settings/#notifications" className="text-teal-ink underline">Turn them on in Settings</Link>.
+            Notifications are off. <Link href="/settings/#notifications" className="text-accent-ink underline">Turn them on in Settings</Link>.
           </p>
         )}
         <ul className="flex flex-wrap gap-2">
@@ -137,7 +137,7 @@ export default function HydrationTab({ date }: { date: string }) {
             <li key={r.id}>
               <button
                 onClick={() => update((d) => void (d.reminders.find((x) => x.id === r.id)!.enabled = !r.enabled))}
-                className={`rounded-full border px-3 py-1 text-sm ${r.enabled && !met ? "border-teal/50 bg-teal/10 text-fg" : "border-line text-muted line-through decoration-1"}`}
+                className={`rounded-full border px-3 py-1 text-sm ${r.enabled && !met ? "border-accent/50 bg-accent/10 text-fg" : "border-line text-muted line-through decoration-1"}`}
               >
                 {formatTime(r.time)}
               </button>

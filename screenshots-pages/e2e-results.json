@@ -1,6 +1,6 @@
 {
  "base": "http://127.0.0.1:3102/fit-jax",
- "ranAt": "Thu Dec 03 2026 19:45:20 GMT-0500 (Eastern Standard Time)",
+ "ranAt": "Thu Dec 03 2026 19:49:12 GMT-0500 (Eastern Standard Time)",
  "results": [
   {
    "name": "calendar renders",
@@ -158,7 +158,7 @@
    "extra": "Notifications are blocked for FIT JAX. Turn them on in iPhone Settings → Notific"
   },
   {
-   "name": "calendar shows teal/amber/gray states (demo data)",
+   "name": "calendar shows complete/partial/rest states (demo data)",
    "pass": true,
    "extra": "empty,complete,partial,rest"
   },

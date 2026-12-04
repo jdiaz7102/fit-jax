@@ -10,8 +10,8 @@ import { LogoMark, Wordmark } from "@/components/Logo";
 import { Card, Ring } from "@/components/ui";
 
 const STATUS_CLASS: Record<DayStatus, string> = {
-  complete: "bg-teal/90 text-white border-teal",
-  partial: "bg-amber/20 text-fg border-amber/70",
+  complete: "bg-accent text-on-accent border-accent",
+  partial: "bg-hot/20 text-fg border-hot/70",
   rest: "bg-rest/35 text-fg border-rest",
   empty: "bg-card-2 text-fg border-line",
 };
@@ -66,7 +66,7 @@ export default function CalendarPage() {
         <Card className="flex items-center gap-4 bg-gradient-to-br from-card to-card-2">
           <Ring pct={todaySummary.pct} size={72} />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-widest text-teal-ink">Today</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-accent-ink">Today</p>
             <p className="truncate font-display text-xl font-bold">
               {todayWorkout?.kind === "rest" ? "Rest day" : shown ? `${shown.name}: ${shown.focus}` : "No workouts set"}
             </p>
@@ -87,7 +87,7 @@ export default function CalendarPage() {
             <h2 className="font-display text-xl font-bold uppercase tracking-wider" data-testid="month-label">
               {monthLabel(ym.y, ym.m)}
             </h2>
-            <button className="text-xs font-semibold text-teal-ink" onClick={() => setYm({ y: t.getFullYear(), m: t.getMonth() })}>
+            <button className="text-xs font-semibold text-accent-ink" onClick={() => setYm({ y: t.getFullYear(), m: t.getMonth() })}>
               Jump to today
             </button>
           </div>
@@ -116,20 +116,20 @@ export default function CalendarPage() {
                 aria-current={isToday ? "date" : undefined}
                 className={`relative flex aspect-[0.86] flex-col items-center justify-center rounded-xl border text-sm font-bold transition-transform active:scale-95 ${
                   STATUS_CLASS[s.status]
-                } ${future && s.status === "empty" ? "opacity-50" : ""} ${isToday ? "ring-2 ring-teal ring-offset-2 ring-offset-card" : ""}`}
+                } ${future && s.status === "empty" ? "opacity-50" : ""} ${isToday ? "ring-2 ring-accent ring-offset-2 ring-offset-card" : ""}`}
               >
-                <span className={isToday ? "text-teal-ink" : ""} style={isToday && s.status === "complete" ? { color: "#fff" } : undefined}>
+                <span className={isToday ? "text-accent-ink" : ""} style={isToday && s.status === "complete" ? { color: "var(--on-accent)" } : undefined}>
                   {fromKey(k).getDate()}
                 </span>
                 {s.status !== "empty" && <span className="text-[9px] font-semibold opacity-85">{s.pct}%</span>}
-                {isToday && <span className="absolute -top-1.5 rounded-full bg-teal px-1 text-[8px] font-bold uppercase text-white">Today</span>}
+                {isToday && <span className="absolute -top-1.5 rounded-full bg-accent px-1 text-[8px] font-bold uppercase text-on-accent">Today</span>}
               </Link>
             );
           })}
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted">
-          <Legend className="bg-teal" label="Goals complete" />
-          <Legend className="bg-amber" label="Partial" />
+          <Legend className="bg-accent" label="Goals complete" />
+          <Legend className="bg-hot" label="Partial" />
           <Legend className="bg-rest" label="Rest day" />
         </div>
       </Card>
@@ -137,7 +137,7 @@ export default function CalendarPage() {
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Card>
           <p className="text-xs uppercase tracking-widest text-muted">Days complete</p>
-          <p className="font-display text-3xl font-extrabold text-teal-ink">{monthStats.complete}</p>
+          <p className="font-display text-3xl font-extrabold text-accent-ink">{monthStats.complete}</p>
         </Card>
         <Card>
           <p className="text-xs uppercase tracking-widest text-muted">Avg logged day</p>
@@ -151,8 +151,8 @@ export default function CalendarPage() {
             {shown.exercises
               .filter((e) => e.priority)
               .map((e) => (
-                <li key={e.id} className="flex items-center gap-1 rounded-full border border-teal/40 bg-teal/10 px-3 py-1 text-sm">
-                  <StarIcon size={13} className="text-teal" /> {e.name}
+                <li key={e.id} className="flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-sm">
+                  <StarIcon size={13} className="text-accent-ink" /> {e.name}
                 </li>
               ))}
             {!shown.exercises.some((e) => e.priority) && <li className="text-sm text-muted">No priority lifts today.</li>}

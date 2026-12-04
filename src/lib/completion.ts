@@ -107,7 +107,7 @@ export interface DaySummary {
  * morning routine, hydration, nutrition (breakfast/lunch/dinner P/C/F, snack optional),
  * workout (rest day counts as done), supplements, daily goals.
  *
- * Calendar colour: teal = 100%, gray = rest day (not 100%), amber = partial, none = nothing logged.
+ * Calendar colour: accent = 100%, gray = rest day (not 100%), hot = partial, none = nothing logged.
  */
 export function summarizeDay(data: AppData, day: DayLog | undefined): DaySummary {
   const sections: Record<string, number> = {};

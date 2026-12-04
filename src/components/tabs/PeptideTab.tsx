@@ -94,7 +94,7 @@ export default function PeptideTab({ date }: { date: string }) {
       <Card
         title="Log"
         action={
-          <button className="text-xs font-semibold text-teal-ink" onClick={() => setShowAll((s) => !s)}>
+          <button className="text-xs font-semibold text-accent-ink" onClick={() => setShowAll((s) => !s)}>
             {showAll ? "This day only" : "Show all"}
           </button>
         }
@@ -277,9 +277,9 @@ function PeptideReminderCard() {
           <Toggle key={c} label={c} checked={on.includes(c)} onChange={(v) => void toggle(c, v)} testId={`pep-reminder-${c}`} />
         ))}
       </div>
-      {perm === "denied" && !msg && <p className="mt-2 text-xs text-amber">Notifications are blocked for FIT JAX in your device settings, so reminders can&apos;t show.</p>}
+      {perm === "denied" && !msg && <p className="mt-2 text-xs text-hot">Notifications are blocked for FIT JAX in your device settings, so reminders can&apos;t show.</p>}
       {msg && (
-        <p className="mt-2 text-xs text-amber" data-testid="pep-reminder-msg">
+        <p className="mt-2 text-xs text-hot" data-testid="pep-reminder-msg">
           {msg}
         </p>
       )}

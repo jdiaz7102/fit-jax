@@ -10,7 +10,7 @@ export function LogoMark({ size = 36 }: { size?: number }) {
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`font-display text-2xl font-extrabold italic tracking-wide ${className}`}>
-      FIT <span className="text-teal">JAX</span>
+      FIT <span className="text-accent-ink">JAX</span>
     </span>
   );
 }

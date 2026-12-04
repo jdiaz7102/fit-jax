@@ -49,7 +49,7 @@ export default function NutritionTab({ date }: { date: string }) {
             action={
               <span className="flex items-center gap-2">
                 {m.optional && <Pill>Optional</Pill>}
-                {r && <span className={`text-xs ${r.enabled && s.mealRemindersEnabled ? "text-teal-ink" : "text-muted"}`}>⏰ {formatTime(r.time)}</span>}
+                {r && <span className={`text-xs ${r.enabled && s.mealRemindersEnabled ? "text-accent-ink" : "text-muted"}`}>⏰ {formatTime(r.time)}</span>}
               </span>
             }
           >
@@ -60,7 +60,7 @@ export default function NutritionTab({ date }: { date: string }) {
                   <label
                     key={x.id}
                     data-testid={`meal-${m.id}-${x.id}`}
-                    className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border p-3 text-sm font-semibold ${on ? "border-teal/50 bg-teal/10" : "border-line bg-card-2 text-muted"}`}
+                    className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border p-3 text-sm font-semibold ${on ? "border-accent/50 bg-accent/10" : "border-line bg-card-2 text-muted"}`}
                   >
                     <input
                       type="checkbox"

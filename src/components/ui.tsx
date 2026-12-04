@@ -16,13 +16,13 @@ export function Card({ children, className = "", title, action }: { children: Re
   );
 }
 
-export function ProgressBar({ value, max = 1, color = "teal", label }: { value: number; max?: number; color?: "teal" | "amber"; label?: string }) {
+export function ProgressBar({ value, max = 1, color = "accent", label }: { value: number; max?: number; color?: "accent" | "hot"; label?: string }) {
   const pct = Math.max(0, Math.min(100, max ? (value / max) * 100 : 0));
   return (
     <div className="w-full" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={label}>
       <div className="h-2.5 w-full overflow-hidden rounded-full bg-card-2">
         <div
-          className={`h-full rounded-full transition-[width] duration-500 ${color === "teal" ? "bg-gradient-to-r from-teal-deep to-teal" : "bg-amber"}`}
+          className={`h-full rounded-full transition-[width] duration-500 ${color === "accent" ? "bg-gradient-to-r from-hot to-hot-deep" : "bg-hot"}`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -33,7 +33,7 @@ export function ProgressBar({ value, max = 1, color = "teal", label }: { value: 
 export function Ring({ pct, size = 64, stroke = 7, children }: { pct: number; size?: number; stroke?: number; children?: ReactNode }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const color = pct >= 100 ? "var(--teal)" : pct > 0 ? "var(--amber)" : "var(--line)";
+  const color = pct >= 100 ? "var(--accent-strong)" : pct > 0 ? "var(--hot)" : "var(--line)";
   return (
     <div className="relative inline-grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
@@ -74,7 +74,7 @@ export function CheckRow({
     <label
       data-testid={testId}
       className={`flex cursor-pointer select-none items-center gap-3 rounded-2xl border px-3 py-3 transition-colors ${
-        checked ? "border-teal/50 bg-teal/10" : "border-line bg-card-2"
+        checked ? "border-accent/50 bg-accent/10" : "border-line bg-card-2"
       }`}
     >
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
@@ -93,8 +93,8 @@ export function CheckBox({ checked, small }: { checked: boolean; small?: boolean
   return (
     <span
       aria-hidden
-      className={`grid ${s} shrink-0 place-items-center rounded-lg border-2 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-teal ${
-        checked ? "border-teal bg-teal text-white" : "border-line bg-transparent text-transparent"
+      className={`grid ${s} shrink-0 place-items-center rounded-lg border-2 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-accent ${
+        checked ? "border-accent bg-accent text-on-accent" : "border-line bg-transparent text-transparent"
       }`}
     >
       <CheckIcon size={small ? 14 : 16} />
@@ -107,7 +107,7 @@ export function Toggle({ checked, onChange, label, testId }: { checked: boolean;
     <label className="flex cursor-pointer items-center justify-between gap-3 py-2" data-testid={testId}>
       <span className="text-sm">{label}</span>
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? "bg-teal" : "bg-card-2 border border-line"}`}>
+      <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? "bg-accent" : "bg-card-2 border border-line"}`}>
         <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`} />
       </span>
     </label>
@@ -149,8 +149,8 @@ export function NumberField({
   );
 }
 
-export function Pill({ children, tone = "muted" }: { children: ReactNode; tone?: "teal" | "amber" | "muted" }) {
-  const t = tone === "teal" ? "bg-teal/15 text-teal-ink border-teal/30" : tone === "amber" ? "bg-amber/15 text-amber border-amber/30" : "bg-card-2 text-muted border-line";
+export function Pill({ children, tone = "muted" }: { children: ReactNode; tone?: "accent" | "hot" | "muted" }) {
+  const t = tone === "accent" ? "bg-accent/15 text-accent-ink border-accent/30" : tone === "hot" ? "bg-hot/15 text-hot border-hot/30" : "bg-card-2 text-muted border-line";
   return <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${t}`}>{children}</span>;
 }
 

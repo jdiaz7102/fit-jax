@@ -38,7 +38,7 @@ export default function SupplementsTab({ date }: { date: string }) {
           <Card
             key={sl.id}
             title={sl.label}
-            action={r && <span className={`text-xs ${r.enabled && data.settings.supplementRemindersEnabled ? "text-teal-ink" : "text-muted"}`}>⏰ {formatTime(r.time)}{r.enabled ? "" : " (off)"}</span>}
+            action={r && <span className={`text-xs ${r.enabled && data.settings.supplementRemindersEnabled ? "text-accent-ink" : "text-muted"}`}>⏰ {formatTime(r.time)}{r.enabled ? "" : " (off)"}</span>}
           >
             {list.length ? (
               <div className="space-y-2">
@@ -92,7 +92,7 @@ export default function SupplementsTab({ date }: { date: string }) {
               return (
                 <li key={d} className="flex justify-between">
                   <span className="text-muted">{d}</span>
-                  <span className={n === active.length && n ? "text-teal-ink" : ""}>
+                  <span className={n === active.length && n ? "text-accent-ink" : ""}>
                     {n}/{active.length}
                   </span>
                 </li>

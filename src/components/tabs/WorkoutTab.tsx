@@ -41,7 +41,7 @@ export default function WorkoutTab({ date }: { date: string }) {
     return (
       <div className="space-y-4">
         <Card className="bg-gradient-to-br from-card to-card-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-teal-ink">Suggested next in rotation</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-accent-ink">Suggested next in rotation</p>
           {suggested ? (
             <>
               <h2 className="font-display text-3xl font-extrabold" data-testid="suggested-workout">
@@ -116,7 +116,7 @@ function ProgramPreview({ workout }: { workout: Workout }) {
         {workout.exercises.map((e) => (
           <li key={e.id} className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5">
-              {e.priority && <StarIcon size={13} className="text-teal" />}
+              {e.priority && <StarIcon size={13} className="text-accent-ink" />}
               {e.name}
             </span>
             <span className="text-muted">{e.sets > 1 ? `${e.sets}×${e.reps}` : e.reps}</span>
@@ -147,13 +147,13 @@ function ActiveWorkout({ date, workout, day, order }: { date: string; workout: W
       <Card className="bg-gradient-to-br from-card to-card-2">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-teal-ink">{completed ? "Completed" : "In progress"}</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-accent-ink">{completed ? "Completed" : "In progress"}</p>
             <h2 className="font-display text-3xl font-extrabold" data-testid="active-workout">
               {workout.name}
             </h2>
             <p className="text-muted">{workout.focus}</p>
           </div>
-          {completed ? <Pill tone="teal">Done</Pill> : <Pill tone="amber">{prog.done}/{prog.total} sets</Pill>}
+          {completed ? <Pill tone="accent">Done</Pill> : <Pill tone="hot">{prog.done}/{prog.total} sets</Pill>}
         </div>
         <div className="mt-3">
           <ProgressBar value={completed ? 1 : prog.done} max={completed ? 1 : prog.total || 1} label="Workout progress" />
@@ -250,16 +250,16 @@ function ExerciseCard({
     : "";
 
   return (
-    <Card className={`!p-3.5 ${ex.priority ? "border-teal/50" : ""} ${chosen ? "ring-1 ring-teal" : ""}`}>
+    <Card className={`!p-3.5 ${ex.priority ? "border-accent/50" : ""} ${chosen ? "ring-1 ring-accent" : ""}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 font-semibold">
-            {ex.priority && <StarIcon size={14} className="shrink-0 text-teal" aria-label="Priority exercise" />}
+            {ex.priority && <StarIcon size={14} className="shrink-0 text-accent-ink" aria-label="Priority exercise" />}
             {ex.name}
           </p>
           <p className="text-sm text-muted">{ex.sets > 1 ? `${ex.sets} × ${ex.reps}` : ex.reps}</p>
         </div>
-        {ex.priority && <Pill tone="teal">Priority</Pill>}
+        {ex.priority && <Pill tone="accent">Priority</Pill>}
         {ex.section === "cardio" && (
           <button className={`btn !px-3 !py-1 text-xs ${chosen ? "btn-primary" : "btn-ghost"}`} onClick={onChoose}>
             {chosen ? "Chosen" : "Choose"}

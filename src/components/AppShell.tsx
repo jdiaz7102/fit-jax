@@ -100,7 +100,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <li key={href}>
                 <Link
                   href={to}
-                  className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold ${active ? "text-teal" : "text-muted"}`}
+                  className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold ${active ? "text-accent-ink" : "text-muted"}`}
                   aria-current={active ? "page" : undefined}
                 >
                   <Icon size={22} />

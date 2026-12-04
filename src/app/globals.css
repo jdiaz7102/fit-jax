@@ -10,10 +10,14 @@
   --line: #2a2f33;
   --fg: #ffffff;
   --muted: #9aa3a9;
-  --teal: #14b8a6;
-  --teal-deep: #0b6b64;
-  --teal-ink: #5eead4;
-  --amber: #f5a524;
+  /* Energetic athletic palette */
+  --accent: #c6ff00; /* electric lime: highlights + completed states */
+  --accent-deep: #9ad000;
+  --accent-ink: #c6ff00; /* lime text/links on dark */
+  --accent-strong: #c6ff00; /* lime strokes (rings, charts) */
+  --on-accent: #0b1000; /* dark text on lime */
+  --hot: #ff5a1f; /* hot orange: progress bars, primary buttons, partial days */
+  --hot-deep: #ff3b30;
   --rest: #5b6369;
   color-scheme: dark;
 }
@@ -25,10 +29,13 @@
   --line: #d9dfe0;
   --fg: #0c0f10;
   --muted: #5d676c;
-  --teal: #0d9488;
-  --teal-deep: #0b6b64;
-  --teal-ink: #0b6b64;
-  --amber: #d68910;
+  --accent: #b6f500;
+  --accent-deep: #8ccc00;
+  --accent-ink: #3f6b00; /* dark olive: readable lime-family text on light */
+  --accent-strong: #5f9e00;
+  --on-accent: #0b1000;
+  --hot: #f2541b;
+  --hot-deep: #e5352b;
   --rest: #8a9399;
   color-scheme: light;
 }
@@ -41,10 +48,13 @@
   --color-line: var(--line);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
-  --color-teal: var(--teal);
-  --color-teal-deep: var(--teal-deep);
-  --color-teal-ink: var(--teal-ink);
-  --color-amber: var(--amber);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-strong: var(--accent-strong);
+  --color-on-accent: var(--on-accent);
+  --color-hot: var(--hot);
+  --color-hot-deep: var(--hot-deep);
   --color-rest: var(--rest);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "SF Pro Text", sans-serif;
   --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -95,8 +105,8 @@ input[type="number"]::-webkit-inner-spin-button {
   outline: none;
 }
 .field:focus {
-  border-color: var(--teal);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 25%, transparent);
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .btn {
   display: inline-flex;
@@ -112,7 +122,7 @@ input[type="number"]::-webkit-inner-spin-button {
   transform: scale(0.97);
 }
 .btn-primary {
-  background: linear-gradient(135deg, var(--teal), var(--teal-deep));
+  background: linear-gradient(135deg, var(--hot), var(--hot-deep));
   color: #fff;
 }
 .btn-ghost {

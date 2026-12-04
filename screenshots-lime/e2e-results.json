@@ -1,0 +1,176 @@
+{
+ "base": "http://127.0.0.1:3101",
+ "ranAt": "Thu Dec 03 2026 19:48:31 GMT-0500 (Eastern Standard Time)",
+ "results": [
+  {
+   "name": "calendar renders",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "logo and nav links use the base path",
+   "pass": true,
+   "extra": "{\"logo\":\"/icons/logo.svg\",\"nav\":[\"/\",\"/day/?d=2026-12-03\",\"/workouts/\",\"/progress/\",\"/settings/\"]}"
+  },
+  {
+   "name": "today is highlighted",
+   "pass": true,
+   "extra": "href=/day/?d=2026-12-03"
+  },
+  {
+   "name": "month label is current month",
+   "pass": true,
+   "extra": "DECEMBER 2026"
+  },
+  {
+   "name": "month navigation works",
+   "pass": true,
+   "extra": "NOVEMBER 2026 | DECEMBER 2026 | JANUARY 2027"
+  },
+  {
+   "name": "tapping a date opens its dashboard",
+   "pass": true,
+   "extra": "http://127.0.0.1:3101/day/?d=2026-12-03"
+  },
+  {
+   "name": "morning count updates",
+   "pass": true,
+   "extra": "3/6"
+  },
+  {
+   "name": "morning routine survives reload",
+   "pass": true,
+   "extra": "coffee=true creatine=true weight=158.6"
+  },
+  {
+   "name": "10 × 8 oz servings shown",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "hydration total = 3×8 + 12 = 36 oz",
+   "pass": true,
+   "extra": "36 / 80 oz"
+  },
+  {
+   "name": "hydration survives reload",
+   "pass": true,
+   "extra": "36 / 80 oz"
+  },
+  {
+   "name": "goal reached pauses water reminders",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "first suggestion is Day 1",
+   "pass": true,
+   "extra": "Day 1"
+  },
+  {
+   "name": "demo video embeds in-app",
+   "pass": true,
+   "extra": "https://www.youtube-nocookie.com/embed/pUdIL5x0fWg?playsinline=1&rel=0&modestbranding=1"
+  },
+  {
+   "name": "peptide log shows not-medical-advice note",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "peptide entry saved",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "peptide reminder toggle fires a neutral notification",
+   "pass": true,
+   "extra": "[{\"title\":\"FIT JAX\",\"body\":\"Time to log your peptide entry\",\"icon\":\"/icons/icon-192.png\",\"url\":\"/day/?d=2026-12-03&tab=peptides\"}]"
+  },
+  {
+   "name": "peptide reminder settings persist and fire once per day",
+   "pass": true,
+   "extra": "notes=1 on=true time=00:00"
+  },
+  {
+   "name": "schedule imported as reference",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "day completion % reflects logging",
+   "pass": true,
+   "extra": "79%"
+  },
+  {
+   "name": "rotation advances to Day 2 after completing Day 1",
+   "pass": true,
+   "extra": "Day 2: Back + Shoulders + Waist"
+  },
+  {
+   "name": "progress shows current weight",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "JSON backup export contains data",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "light mode persists across reload",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "service worker registers and activates",
+   "pass": true,
+   "extra": "{\"scope\":\"http://127.0.0.1:3101/\",\"active\":true,\"state\":\"activated\"}"
+  },
+  {
+   "name": "page is controlled by the service worker",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "iOS/PWA head tags present",
+   "pass": true,
+   "extra": "{\"manifest\":\"/manifest.webmanifest\",\"apple\":\"/apple-touch-icon.png\",\"capable\":\"yes\",\"status\":\"black-translucent\",\"viewport\":\"width=device-width, initial-scale=1, viewport-fit=cover\"}"
+  },
+  {
+   "name": "manifest valid (name, start_url /, scope /, standalone, 192/512/maskable)",
+   "pass": true,
+   "extra": "application/manifest+json; charset=utf-8"
+  },
+  {
+   "name": "manifest icons resolve at declared sizes",
+   "pass": true,
+   "extra": "/icons/icon-192.png:200:192x192 /icons/icon-512.png:200:512x512 /icons/maskable-192.png:200:192x192 /icons/maskable-512.png:200:512x512 /icons/apple-touch-icon.png:200:180x180"
+  },
+  {
+   "name": "works offline (served by service worker, data intact: 10×8 + 12 oz)",
+   "pass": true,
+   "extra": "92 / 80 oz"
+  },
+  {
+   "name": "denied permission shows a clear message and keeps the toggle off",
+   "pass": true,
+   "extra": "Notifications are blocked for FIT JAX. Turn them on in iPhone Settings → Notific"
+  },
+  {
+   "name": "demo calendar highlights (fake) today",
+   "pass": true,
+   "extra": ""
+  },
+  {
+   "name": "calendar shows complete/partial/rest states (demo data)",
+   "pass": true,
+   "extra": "complete,empty,partial,rest"
+  },
+  {
+   "name": "no page/console errors",
+   "pass": true,
+   "extra": ""
+  }
+ ]
+}

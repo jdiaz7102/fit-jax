@@ -24,7 +24,7 @@ export default function SettingsPage() {
       <Card title="Appearance">
         <div className="flex gap-1 rounded-full bg-card-2 p-1" role="radiogroup" aria-label="Theme">
           {(["dark", "light"] as const).map((t) => (
-            <button key={t} role="radio" aria-checked={s.theme === t} data-testid={`theme-${t}`} onClick={() => set("theme", t)} className={`flex-1 rounded-full py-2 text-sm font-semibold capitalize ${s.theme === t ? "bg-teal text-white" : "text-muted"}`}>
+            <button key={t} role="radio" aria-checked={s.theme === t} data-testid={`theme-${t}`} onClick={() => set("theme", t)} className={`flex-1 rounded-full py-2 text-sm font-semibold capitalize ${s.theme === t ? "bg-accent text-on-accent" : "text-muted"}`}>
               {t} mode
             </button>
           ))}
@@ -144,7 +144,7 @@ function ReminderEditor({ kind, title }: { kind: ReminderKind; title: string }) 
               aria-label={`Enable ${r.label} at ${formatTime(r.time)}`}
               checked={r.enabled}
               onChange={(e) => update((d) => void (d.reminders.find((x) => x.id === r.id)!.enabled = e.target.checked))}
-              className="h-5 w-5 accent-[var(--teal)]"
+              className="h-5 w-5 accent-[var(--accent)]"
             />
             <input type="time" className="field !w-32 !py-1.5" value={r.time} onChange={(e) => e.target.value && update((d) => void (d.reminders.find((x) => x.id === r.id)!.time = e.target.value))} aria-label="Time" />
             <input className="field !py-1.5 text-sm" value={r.label} onChange={(e) => update((d) => void (d.reminders.find((x) => x.id === r.id)!.label = e.target.value))} aria-label="Label" />
@@ -186,7 +186,7 @@ function HabitsEditor() {
       <ul className="space-y-2">
         {data.morningHabits.map((h) => (
           <li key={h.id} className="flex items-center gap-2">
-            <input type="checkbox" className="h-5 w-5 accent-[var(--teal)]" aria-label={`Show ${h.label}`} checked={h.active} onChange={(e) => update((d) => void (d.morningHabits.find((x) => x.id === h.id)!.active = e.target.checked))} />
+            <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" aria-label={`Show ${h.label}`} checked={h.active} onChange={(e) => update((d) => void (d.morningHabits.find((x) => x.id === h.id)!.active = e.target.checked))} />
             <input className="field !py-1.5" value={h.label} onChange={(e) => update((d) => void (d.morningHabits.find((x) => x.id === h.id)!.label = e.target.value))} aria-label="Habit name" />
           </li>
         ))}
@@ -217,7 +217,7 @@ function GoalsEditor() {
       <ul className="space-y-2">
         {data.goalDefs.map((g) => (
           <li key={g.id} className="flex items-center gap-2">
-            <input type="checkbox" className="h-5 w-5 accent-[var(--teal)]" aria-label={`Track ${g.label}`} checked={g.active} onChange={(e) => update((d) => void (d.goalDefs.find((x) => x.id === g.id)!.active = e.target.checked))} />
+            <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" aria-label={`Track ${g.label}`} checked={g.active} onChange={(e) => update((d) => void (d.goalDefs.find((x) => x.id === g.id)!.active = e.target.checked))} />
             <input className="field !py-1.5" value={g.label} onChange={(e) => update((d) => void (d.goalDefs.find((x) => x.id === g.id)!.label = e.target.value))} aria-label="Goal name" />
             <span className="text-[10px] uppercase text-muted">{g.kind === "custom" ? "manual" : "auto"}</span>
           </li>
@@ -247,7 +247,7 @@ function SupplementsEditor() {
       <ul className="space-y-2">
         {data.supplements.map((s) => (
           <li key={s.id} className="flex items-center gap-2">
-            <input type="checkbox" className="h-5 w-5 accent-[var(--teal)]" aria-label={`Active ${s.name}`} checked={s.active} onChange={(e) => update((d) => void (d.supplements.find((x) => x.id === s.id)!.active = e.target.checked))} />
+            <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" aria-label={`Active ${s.name}`} checked={s.active} onChange={(e) => update((d) => void (d.supplements.find((x) => x.id === s.id)!.active = e.target.checked))} />
             <input className="field !py-1.5" value={s.name} onChange={(e) => update((d) => void (d.supplements.find((x) => x.id === s.id)!.name = e.target.value))} aria-label="Supplement name" />
             <select className="field !w-auto !py-1.5 !px-2 text-sm" value={s.slot} onChange={(e) => update((d) => void (d.supplements.find((x) => x.id === s.id)!.slot = e.target.value as Slot))} aria-label="Time of day">
               <option value="morning">AM</option>
@@ -316,7 +316,7 @@ function Backup() {
         </label>
       </div>
       {msg && (
-        <p className="mt-2 text-sm text-teal-ink" data-testid="backup-msg">
+        <p className="mt-2 text-sm text-accent-ink" data-testid="backup-msg">
           {msg}
         </p>
       )}

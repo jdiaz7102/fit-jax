@@ -267,11 +267,15 @@ await denied.close();
 
 // 9. Demo month for a calendar screenshot with all colours (clearly demo data, separate context)
 const demo = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+// DEMO_TODAY=YYYY-MM-DD fakes the clock so the demo month and "today" share one calendar view.
+const DEMO_TODAY = process.env.DEMO_TODAY;
+if (DEMO_TODAY) await demo.clock.setFixedTime(new Date(DEMO_TODAY + "T10:00:00"));
+const demoToday = DEMO_TODAY || today;
 const dp = await demo.newPage();
 await dp.goto(BASE + "/", { waitUntil: "networkidle" });
 await dp.getByTestId("calendar-grid").waitFor();
 const seeded = await dp.evaluate(() => localStorage.getItem("fitjax:data:v1"));
-await dp.addInitScript(([today, seeded]) => {
+await dp.addInitScript(([today, seeded, useCurrent]) => {
   if (sessionStorage.getItem("demo-seeded")) return;
   sessionStorage.setItem("demo-seeded", "1");
   const d = JSON.parse(seeded);
@@ -286,7 +290,9 @@ await dp.addInitScript(([today, seeded]) => {
   });
   const plan = ["w1", "w2", "rest", "w3", "w4", "partial", "w5", "rest-partial", "w1", "partial", "w2"];
   plan.forEach((p, i) => {
-    const dt = new Date(base.getFullYear(), base.getMonth() - 1, 4 + i * 2); // spread across last month
+    const dt = useCurrent
+      ? new Date(base.getFullYear(), base.getMonth(), [1, 2, 4, 5, 7, 8, 10, 12, 14, 16, 18][i]) // this month, before demo "today"
+      : new Date(base.getFullYear(), base.getMonth() - 1, 4 + i * 2); // spread across last month
     const k = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
     if (p === "partial") { const x = full("w1"); x.servings = Array(5).fill(true); x.workout = undefined; x.steps = 6000; d.days[k] = x; }
     else if (p === "rest-partial") { const x = full("rest"); x.servings = Array(4).fill(true); x.steps = 3000; d.days[k] = x; }
@@ -294,12 +300,13 @@ await dp.addInitScript(([today, seeded]) => {
     d.weights[k] = +(160 - i * 0.4).toFixed(1);
   });
   localStorage.setItem("fitjax:data:v1", JSON.stringify(d));
-}, [today, seeded]);
+}, [demoToday, seeded, !!DEMO_TODAY]);
 await dp.reload({ waitUntil: "networkidle" });
 await dp.getByTestId("calendar-grid").waitFor();
-await dp.getByTestId("prev-month").click();
+if (!DEMO_TODAY) await dp.getByTestId("prev-month").click();
 const statuses = await dp.locator("[data-status]").evaluateAll((els) => els.map((e) => e.getAttribute("data-status")));
-ok("calendar shows teal/amber/gray states (demo data)", ["complete", "partial", "rest"].every((s) => statuses.includes(s)), [...new Set(statuses)].join(","));
+if (DEMO_TODAY) ok("demo calendar highlights (fake) today", (await dp.getByTestId("day-today").getAttribute("href")).includes(DEMO_TODAY));
+ok("calendar shows complete/partial/rest states (demo data)", ["complete", "partial", "rest"].every((s) => statuses.includes(s)), [...new Set(statuses)].join(","));
 await dp.waitForTimeout(250);
 await dp.screenshot({ path: `${OUT}/17-calendar-demo-month.png`, fullPage: false });
 await dp.goto(BASE + "/progress/", { waitUntil: "networkidle" });

@@ -9,6 +9,10 @@
 - Everything goes through `src/lib/storage.ts` (`StorageAdapter`), so a synced backend can be added later as another adapter without touching UI code.
 - JSON backup export/import (optionally including photos) in Settings.
 
+## Design
+
+Charcoal/near-black backgrounds, white text, Inter + Barlow Condensed. Electric lime `#C6FF00` (light mode `#B6F500`, with dark olive `#3F6B00` for text) marks highlights and completed states. Hot orange `#FF5A1F` → red `#FF3B30` is used for progress bars, primary buttons and partial days, and gray for rest days. All colors are CSS variables in `src/app/globals.css`.
+
 ## Features
 
 | Area | What's there |

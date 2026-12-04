@@ -38,7 +38,7 @@ export default function WorkoutsPage() {
         }
       />
       <Card className="mb-4 bg-gradient-to-br from-card to-card-2">
-        <p className="text-xs font-semibold uppercase tracking-widest text-teal-ink">{todays ? "Up next after today" : "Up next"}</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-accent-ink">{todays ? "Up next after today" : "Up next"}</p>
         <p className="font-display text-2xl font-extrabold" data-testid="next-workout">
           {(todays ? next : suggestWorkout(data.workouts, data.days, today))?.name ?? "—"}:{" "}
           {(todays ? next : suggestWorkout(data.workouts, data.days, today))?.focus ?? ""}
@@ -116,7 +116,7 @@ function WorkoutDetail({ w }: { w: Workout }) {
         <li key={e.id} className="rounded-2xl border border-line bg-card-2 p-3">
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="flex items-center gap-1.5 font-medium">
-              {e.priority && <StarIcon size={13} className="text-teal" />}
+              {e.priority && <StarIcon size={13} className="text-accent-ink" />}
               {e.name}
             </span>
             <span className="text-muted">{e.sets > 1 ? `${e.sets}×${e.reps}` : e.reps}</span>

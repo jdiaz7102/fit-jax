@@ -30,31 +30,31 @@ export default function GoalsTab({ date }: { date: string }) {
             );
           else if (g.kind === "water")
             detail = (
-              <Link href={`/day/?d=${date}&tab=hydration`} className="text-sm text-teal-ink">
+              <Link href={`/day/?d=${date}&tab=hydration`} className="text-sm text-accent-ink">
                 {waterOz(day, s.servingOz)} oz →
               </Link>
             );
           else if (g.kind === "protein")
             detail = (
-              <Link href={`/day/?d=${date}&tab=nutrition`} className="text-sm text-teal-ink">
+              <Link href={`/day/?d=${date}&tab=nutrition`} className="text-sm text-accent-ink">
                 Meals →
               </Link>
             );
           else if (g.kind === "creatine")
             detail = (
-              <Link href={`/day/?d=${date}&tab=supplements`} className="text-sm text-teal-ink">
+              <Link href={`/day/?d=${date}&tab=supplements`} className="text-sm text-accent-ink">
                 Supplements →
               </Link>
             );
           else if (g.kind === "workout")
             detail = (
-              <Link href={`/day/?d=${date}&tab=workouts`} className="text-sm text-teal-ink">
+              <Link href={`/day/?d=${date}&tab=workouts`} className="text-sm text-accent-ink">
                 {day?.workout?.kind === "rest" ? "Rest day" : day?.workout?.status === "completed" ? "Done" : "Workout →"}
               </Link>
             );
           const custom = g.kind === "custom";
           return (
-            <label key={g.id} className={`flex items-center gap-3 rounded-2xl border px-3 py-3 ${ok ? "border-teal/50 bg-teal/10" : "border-line bg-card"}`} data-testid={`goal-${g.id}`}>
+            <label key={g.id} className={`flex items-center gap-3 rounded-2xl border px-3 py-3 ${ok ? "border-accent/50 bg-accent/10" : "border-line bg-card"}`} data-testid={`goal-${g.id}`}>
               {custom ? (
                 <input type="checkbox" className="peer sr-only" checked={!!day?.goals[g.id]} onChange={(e) => updateDay(date, (d) => void (d.goals[g.id] = e.target.checked))} />
               ) : null}
