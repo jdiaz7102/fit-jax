@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
-import { update, useAppData } from "@/lib/store";
+import { update, updateDay, useAppData } from "@/lib/store";
 import { shortDate, uid } from "@/lib/dates";
 import { parseTable } from "@/lib/csv";
-import type { PeptideEntry } from "@/lib/types";
-import { Card, Toggle } from "../ui";
-import { formatTime, PEPTIDE_REMINDER_TEXT } from "@/lib/reminders";
+import type { PeptideEntry, PeptideGroup } from "@/lib/types";
+import { groupCompounds, groupProgress, peptideLogged } from "@/lib/peptides";
+import { Card, CheckBox, Toggle } from "../ui";
+import { PEPTIDE_REMINDER_TEXT, peptideReminderTime } from "@/lib/reminders";
 import { LockIcon, TrashIcon } from "../Icons";
 
 const UNITS = ["mg", "mcg", "IU", "mL", "units", "other"];
@@ -24,7 +25,6 @@ export default function PeptideTab({ date }: { date: string }) {
   const [form, setForm] = useState(blank);
   const [paste, setPaste] = useState("");
   const [title, setTitle] = useState("");
-  const [newCompound, setNewCompound] = useState("");
   const [showAll, setShowAll] = useState(false);
   const entries = [...data.peptideEntries]
     .filter((e) => showAll || e.date === date)
@@ -128,30 +128,9 @@ export default function PeptideTab({ date }: { date: string }) {
         )}
       </Card>
 
-      <PeptideReminderCard />
+      <PeptideGroupsCard date={date} />
 
-      <Card title="Compounds">
-        <ul className="flex flex-wrap gap-2">
-          {data.peptideCompounds.map((c) => (
-            <li key={c} className="rounded-full border border-line bg-card-2 px-3 py-1 text-sm">
-              {c}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-3 flex gap-2">
-          <input className="field" placeholder="Add a compound name" value={newCompound} onChange={(e) => setNewCompound(e.target.value)} />
-          <button
-            className="btn btn-ghost shrink-0"
-            onClick={() => {
-              const n = newCompound.trim().slice(0, 40);
-              if (n && !data.peptideCompounds.includes(n)) update((d) => void d.peptideCompounds.push(n));
-              setNewCompound("");
-            }}
-          >
-            Add
-          </button>
-        </div>
-      </Card>
+      <PeptideReminderCard />
 
       <Card title="My schedule (reference)">
         <p className="mb-2 text-xs text-muted">
@@ -258,25 +237,36 @@ function PeptideReminderCard() {
   };
 
   return (
-    <Card title="Log reminder" action={<span className="text-xs text-muted">{on.length ? `On · ${formatTime(data.settings.peptideReminderTime)}` : "Off"}</span>}>
+    <Card title="Log reminders" action={<span className="text-xs text-muted">{on.length ? "On" : "Off"}</span>}>
       <p className="mb-2 text-xs text-muted">
-        Optional daily nudge to log. The notification only says &ldquo;{PEPTIDE_REMINDER_TEXT}&rdquo;, with no names or amounts. It fires once a day while FIT JAX is open.
+        Optional daily nudge to log, one per group. The notification only says &ldquo;{PEPTIDE_REMINDER_TEXT}&rdquo;, with no names or amounts. It fires once a day while FIT JAX is open.
       </p>
-      <label className="flex items-center justify-between gap-3 py-2 text-sm">
-        Reminder time
-        <input
-          type="time"
-          className="field !w-36 !py-1.5"
-          data-testid="pep-reminder-time"
-          value={data.settings.peptideReminderTime}
-          onChange={(e) => e.target.value && update((d) => void (d.settings.peptideReminderTime = e.target.value))}
-        />
-      </label>
-      <div className="divide-y divide-line">
-        {data.peptideCompounds.map((c) => (
-          <Toggle key={c} label={c} checked={on.includes(c)} onChange={(v) => void toggle(c, v)} testId={`pep-reminder-${c}`} />
-        ))}
-      </div>
+      {GROUPS.map((g) => (
+        <div key={g.id} className="mt-2 rounded-2xl border border-line bg-card-2 p-3" data-testid={`pep-reminder-group-${g.id}`}>
+          <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+            {g.label} reminder
+            <input
+              type="time"
+              className="field !w-36 !py-1.5"
+              data-testid={g.id === "morning" ? "pep-reminder-time" : "pep-reminder-time-night"}
+              value={peptideReminderTime(data, g.id)}
+              onChange={(e) =>
+                e.target.value &&
+                update((d) => {
+                  if (g.id === "night") d.settings.nightPeptideReminderTime = e.target.value;
+                  else d.settings.peptideReminderTime = e.target.value;
+                })
+              }
+            />
+          </label>
+          <div className="mt-1 divide-y divide-line">
+            {groupCompounds(data, g.id).map((c) => (
+              <Toggle key={c} label={c} checked={on.includes(c)} onChange={(v) => void toggle(c, v)} testId={`pep-reminder-${c}`} />
+            ))}
+            {!groupCompounds(data, g.id).length && <p className="py-2 text-xs text-muted">No peptides in this group.</p>}
+          </div>
+        </div>
+      ))}
       {perm === "denied" && !msg && <p className="mt-2 text-xs text-hot">Notifications are blocked for FIT JAX in your device settings, so reminders can&apos;t show.</p>}
       {msg && (
         <p className="mt-2 text-xs text-hot" data-testid="pep-reminder-msg">
@@ -284,5 +274,132 @@ function PeptideReminderCard() {
         </p>
       )}
     </Card>
+  );
+}
+
+const GROUPS: { id: PeptideGroup; label: string }[] = [
+  { id: "morning", label: "Morning peptides" },
+  { id: "night", label: "Night peptides" },
+];
+
+/** Morning / Night groups: daily checklist + add, rename, move and remove compounds. */
+function PeptideGroupsCard({ date }: { date: string }) {
+  const data = useAppData()!;
+  const day = data.days[date];
+  const [adding, setAdding] = useState<Record<PeptideGroup, string>>({ morning: "", night: "" });
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+
+  const rename = (from: string, to: string) => {
+    const n = to.trim().slice(0, 40);
+    setEditing(null);
+    if (!n || n === from || data.peptideCompounds.includes(n)) return;
+    update((d) => {
+      d.peptideCompounds = d.peptideCompounds.map((c) => (c === from ? n : c));
+      d.peptideGroups[n] = d.peptideGroups[from] ?? "morning";
+      delete d.peptideGroups[from];
+      d.peptideReminderCompounds = d.peptideReminderCompounds.map((c) => (c === from ? n : c));
+      // Past log entries keep the name they were saved with; today's checklist follows the rename.
+      for (const dl of Object.values(d.days)) {
+        if (dl.peptideChecks && from in dl.peptideChecks) {
+          dl.peptideChecks[n] = dl.peptideChecks[from];
+          delete dl.peptideChecks[from];
+        }
+      }
+    });
+  };
+
+  return (
+    <>
+      {GROUPS.map((g) => {
+        const list = groupCompounds(data, g.id);
+        const prog = groupProgress(data, day, date, g.id);
+        return (
+          <Card key={g.id} title={g.label} action={<span className="text-xs text-muted" data-testid={`pep-group-progress-${g.id}`}>{prog.done}/{prog.total} logged</span>}>
+            <ul className="space-y-2" data-testid={`pep-group-${g.id}`}>
+              {list.map((c) => {
+                const done = peptideLogged(data, day, date, c);
+                return (
+                  <li key={c} className={`flex items-center gap-2 rounded-2xl border px-3 py-2 ${done ? "border-accent/50 bg-accent/10" : "border-line bg-card-2"}`}>
+                    {editing === c ? (
+                      <input
+                        autoFocus
+                        className="field !py-1.5"
+                        value={draft}
+                        aria-label={`Rename ${c}`}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onBlur={() => rename(c, draft)}
+                        onKeyDown={(e) => e.key === "Enter" && rename(c, draft)}
+                      />
+                    ) : (
+                      <label className="flex flex-1 cursor-pointer items-center gap-3">
+                        <input
+                          type="checkbox"
+                          className="peer sr-only"
+                          checked={done}
+                          data-testid={`pep-check-${c}`}
+                          onChange={(e) => updateDay(date, (dl) => void (dl.peptideChecks = { ...(dl.peptideChecks ?? {}), [c]: e.target.checked }))}
+                        />
+                        <CheckBox checked={done} />
+                        <span className="font-medium">{c}</span>
+                      </label>
+                    )}
+                    <button className="px-1 text-xs text-muted" onClick={() => (setEditing(c), setDraft(c))} aria-label={`Rename ${c}`}>
+                      Rename
+                    </button>
+                    <button
+                      className="px-1 text-xs text-accent-ink"
+                      data-testid={`pep-move-${c}`}
+                      onClick={() => update((d) => void (d.peptideGroups[c] = g.id === "morning" ? "night" : "morning"))}
+                      aria-label={`Move ${c} to ${g.id === "morning" ? "night" : "morning"}`}
+                    >
+                      {g.id === "morning" ? "→ Night" : "→ Morning"}
+                    </button>
+                    <button
+                      className="text-muted"
+                      aria-label={`Remove ${c}`}
+                      onClick={() =>
+                        confirm(`Remove ${c}? Past log entries are kept.`) &&
+                        update((d) => {
+                          d.peptideCompounds = d.peptideCompounds.filter((x) => x !== c);
+                          delete d.peptideGroups[c];
+                          d.peptideReminderCompounds = d.peptideReminderCompounds.filter((x) => x !== c);
+                        })
+                      }
+                    >
+                      <TrashIcon size={16} />
+                    </button>
+                  </li>
+                );
+              })}
+              {!list.length && <li className="text-sm text-muted">No peptides in this group yet.</li>}
+            </ul>
+            <div className="mt-3 flex gap-2">
+              <input
+                className="field"
+                placeholder="Add a peptide"
+                data-testid={`pep-add-${g.id}`}
+                value={adding[g.id]}
+                onChange={(e) => setAdding((a) => ({ ...a, [g.id]: e.target.value }))}
+              />
+              <button
+                className="btn btn-ghost shrink-0"
+                onClick={() => {
+                  const n = adding[g.id].trim().slice(0, 40);
+                  if (n && !data.peptideCompounds.includes(n))
+                    update((d) => {
+                      d.peptideCompounds.push(n);
+                      d.peptideGroups[n] = g.id;
+                    });
+                  setAdding((a) => ({ ...a, [g.id]: "" }));
+                }}
+              >
+                Add
+              </button>
+            </div>
+          </Card>
+        );
+      })}
+    </>
   );
 }

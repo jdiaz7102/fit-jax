@@ -6,6 +6,7 @@ import type { AppData, DayLog } from "@/lib/types";
 function fullDay(data: AppData): DayLog {
   const d = emptyDay();
   data.morningHabits.forEach((h) => (d.morning[h.id] = true));
+  d.peptideChecks = Object.fromEntries(data.peptideCompounds.map((c) => [c, true]));
   d.servings = Array(10).fill(true);
   for (const m of ["breakfast", "lunch", "dinner"] as const) d.meals[m] = { protein: true, carbs: true, fats: true };
   d.workout = { kind: "workout", workoutId: "w1", status: "completed", sets: {} };
@@ -18,16 +19,16 @@ function fullDay(data: AppData): DayLog {
 describe("completion %", () => {
   const data = createDefaultData();
   it("empty day is 0% / empty", () => {
-    expect(summarizeDay(data, undefined)).toMatchObject({ pct: 0, status: "empty" });
-    expect(summarizeDay(data, emptyDay())).toMatchObject({ pct: 0, status: "empty" });
+    expect(summarizeDay(data, undefined, "2026-01-01")).toMatchObject({ pct: 0, status: "empty" });
+    expect(summarizeDay(data, emptyDay(), "2026-01-01")).toMatchObject({ pct: 0, status: "empty" });
   });
   it("everything done is 100% / complete (teal)", () => {
-    expect(summarizeDay(data, fullDay(data))).toMatchObject({ pct: 100, status: "complete" });
+    expect(summarizeDay(data, fullDay(data), "2026-01-01")).toMatchObject({ pct: 100, status: "complete" });
   });
   it("partial day is amber with a percentage between 0 and 100", () => {
     const d = emptyDay();
     d.servings = Array(5).fill(true); // 40/80 oz
-    const s = summarizeDay(data, d);
+    const s = summarizeDay(data, d, "2026-01-01");
     expect(s.status).toBe("partial");
     expect(s.sections.hydration).toBe(0.5);
     expect(s.pct).toBeGreaterThan(0);
@@ -36,17 +37,17 @@ describe("completion %", () => {
   it("rest day that isn't fully complete shows gray (rest)", () => {
     const d = emptyDay();
     d.workout = { kind: "rest", status: "completed", sets: {} };
-    expect(summarizeDay(data, d).status).toBe("rest");
+    expect(summarizeDay(data, d, "2026-01-01").status).toBe("rest");
   });
   it("rest day with every goal done is teal", () => {
     const d = fullDay(data);
     d.workout = { kind: "rest", status: "completed", sets: {} };
-    expect(summarizeDay(data, d)).toMatchObject({ pct: 100, status: "complete" });
+    expect(summarizeDay(data, d, "2026-01-01")).toMatchObject({ pct: 100, status: "complete" });
   });
   it("snack is optional and does not reduce nutrition", () => {
     const d = fullDay(data);
     d.meals.snack = { protein: false, carbs: false, fats: false };
-    expect(summarizeDay(data, d).sections.nutrition).toBe(1);
+    expect(summarizeDay(data, d, "2026-01-01").sections.nutrition).toBe(1);
   });
   it("water: custom quantities add up and goal snapshot is respected", () => {
     const d = emptyDay();
@@ -74,7 +75,7 @@ describe("completion %", () => {
     d.meals.dinner.protein = true;
     expect(goalMet(data, d, g("protein"))).toBe(true);
     expect(goalMet(data, d, g("creatine"))).toBe(false);
-    d.morning["m-creatine"] = true;
+    d.supplements["s-creatine"] = true;
     expect(goalMet(data, d, g("creatine"))).toBe(true);
   });
   it("workout set progress counts one chosen cardio on Day 3", () => {

@@ -4,6 +4,8 @@ export type Meal = "breakfast" | "lunch" | "dinner" | "snack";
 export type Slot = "morning" | "afternoon" | "evening";
 export type ExerciseSection = "warmup" | "main" | "cardio" | "core" | "finish";
 export type PhotoAngle = "front" | "side" | "back";
+export type PeptideGroup = "morning" | "night";
+export type MeasurementMode = "weekly" | "daily";
 export type ReminderKind = "hydration" | "meal" | "supplement" | "custom";
 export type GoalKind = "steps" | "water" | "protein" | "creatine" | "sleep" | "workout" | "custom";
 
@@ -25,6 +27,14 @@ export interface Settings {
   supplementRemindersEnabled: boolean;
   /** "HH:MM" local time for the optional peptide log reminder */
   peptideReminderTime: string;
+  /** "HH:MM" for the night-group peptide log reminder */
+  nightPeptideReminderTime: string;
+  /** 0 = Sunday … 6 = Saturday. Weekly weigh-in + body fat day (default Monday). */
+  weighInWeekday: number;
+  /** Measurements logged on the weigh-in day (weekly) or any day (daily) */
+  measurementMode: MeasurementMode;
+  /** Extra measurement names the owner added */
+  customMeasurements: string[];
   weekStartsOn: 0 | 1;
 }
 
@@ -134,6 +144,12 @@ export interface DayLog {
   steps: number | null;
   sleepHours: number | null;
   notes: string;
+  /** Optional short self-image reflection (Morning Routine) */
+  selfImageNote?: string;
+  /** Daily peptide checklist (Peptide Log), compound name → taken/logged */
+  peptideChecks?: Record<string, boolean>;
+  weighInDone?: boolean;
+  bodyFatDone?: boolean;
   updatedAt?: string;
 }
 
@@ -142,6 +158,11 @@ export interface Measurements {
   hips: number | null;
   thigh: number | null;
   arm: number | null;
+  chest?: number | null;
+  neck?: number | null;
+  shoulders?: number | null;
+  calf?: number | null;
+  custom?: Record<string, number | null>;
 }
 
 export interface PhotoMeta {
@@ -166,6 +187,13 @@ export interface AppData {
   peptideReminderCompounds: string[];
   /** Local date (YYYY-MM-DD) the peptide log reminder last fired; once-per-day dedupe */
   peptideReminderLastFired?: string;
+  peptideReminderLastFiredNight?: string;
+  /** compound name → group (missing = morning) */
+  peptideGroups: Record<string, PeptideGroup>;
+  /** body fat % by date (weekly weigh-in) */
+  bodyFat: Record<string, number>;
+  /** data migration revision */
+  rev?: number;
   scheduleRefs: ScheduleRef[];
   days: Record<string, DayLog>;
   weights: Record<string, number>;

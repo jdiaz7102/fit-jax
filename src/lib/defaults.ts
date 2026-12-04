@@ -129,9 +129,40 @@ export const DEFAULT_WORKOUTS: Workout[] = [
       ex("w5-finish", "Ski Machine", "finish", 1, "15+ min", { video: "Ski Machine" }),
     ],
   },
+  {
+    id: "w6",
+    position: 6,
+    name: "Day 6",
+    focus: "Strongman",
+    active: true,
+    exercises: [
+      ex("w6-warm", "Row Machine or Incline Walk", "warmup", 1, "10 min", { video: "Row Machine" }),
+      ex("w6-sledpush", "Sled Push (heavy)", "main", 5, "40 ft"),
+      ex("w6-tire", "Tire Flips", "main", 4, "6"),
+      ex("w6-farmer", "Farmer's Carry", "main", 4, "60 ft"),
+      ex("w6-sandbag", "Sandbag Carry or Sandbag Over-the-Shoulder", "main", 4, "10 ft / 8 reps"),
+      ex("w6-sleddrag", "Sled Drag (backward)", "main", 3, "60 ft"),
+      ex("w6-deadlift", "Deadlift or Trap Bar Deadlift", "main", 4, "6", { priority: true }),
+      ex("w6-ropes", "Battle Ropes", "main", 4, "30 sec"),
+      ex("w6-suitcase", "Suitcase Carry", "core", 3, "40 ft each side"),
+      ex("w6-plank", "Plank", "core", 3, "60 sec", { video: "Plank" }),
+      ex("w6-finish", "Stretching or Easy Walk", "finish", 1, "10 min"),
+    ],
+  },
 ];
 
 export const HYDRATION_TIMES = ["07:30", "09:00", "10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:00", "20:00"];
+
+/** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
+/** 3 = Day 6 (Strongman) added to the workout rotation. */
+export const DATA_REV = 3;
+export const MORNING_HABITS = [
+  { id: "m-breakfast", label: "Protein cake or breakfast", active: true },
+  { id: "m-selfimage", label: "Self-image", active: true },
+  { id: "m-peptides", label: "Peptides", active: true },
+];
+/** Old Morning Routine items (rev 1). Kept in storage (inactive) so history and exports stay intact. */
+export const RETIRED_MORNING_IDS = ["m-weighin", "m-coffee", "m-creatine", "m-aminos", "m-supps"];
 
 export const DEFAULT_PEPTIDES = ["Retatrutide", "BPC-157", "GHK-Cu", "TB-500", "MOTS-C", "Ipamorelin", "CJC-1295"];
 
@@ -155,16 +186,13 @@ export function createDefaultData(): AppData {
       mealRemindersEnabled: true,
       supplementRemindersEnabled: true,
       peptideReminderTime: "08:00",
+      nightPeptideReminderTime: "21:00",
+      weighInWeekday: 1,
+      measurementMode: "weekly",
+      customMeasurements: [],
       weekStartsOn: 0,
     },
-    morningHabits: [
-      { id: "m-weighin", label: "Morning weigh-in", active: true },
-      { id: "m-coffee", label: "Coffee", active: true },
-      { id: "m-breakfast", label: "Protein cake or breakfast", active: true },
-      { id: "m-creatine", label: "Creatine", active: true },
-      { id: "m-aminos", label: "Amino acids", active: true },
-      { id: "m-supps", label: "Morning supplements", active: true },
-    ],
+    morningHabits: [...MORNING_HABITS.map((h) => ({ ...h }))],
     goalDefs: [
       { id: "g-steps", label: "10,000+ steps", kind: "steps", active: true },
       { id: "g-water", label: "80 oz of water", kind: "water", active: true },
@@ -190,6 +218,9 @@ export function createDefaultData(): AppData {
     peptideCompounds: [...DEFAULT_PEPTIDES],
     peptideEntries: [],
     peptideReminderCompounds: [],
+    peptideGroups: Object.fromEntries(DEFAULT_PEPTIDES.map((p) => [p, "morning" as const])),
+    bodyFat: {},
+    rev: DATA_REV,
     scheduleRefs: [],
     days: {},
     weights: {},

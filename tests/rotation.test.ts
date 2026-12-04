@@ -31,8 +31,13 @@ describe("workout rotation", () => {
     };
     expect(suggestWorkout(W, days, "2026-12-03")?.id).toBe("w2");
   });
-  it("wraps from Day 5 back to Day 1", () => {
-    expect(suggestWorkout(W, { "2026-12-01": done("w5") }, "2026-12-02")?.id).toBe("w1");
+  it("completing Day 5 suggests Day 6 (Strongman)", () => {
+    const next = suggestWorkout(W, { "2026-12-01": done("w5") }, "2026-12-02");
+    expect(next?.id).toBe("w6");
+    expect(next?.focus).toBe("Strongman");
+  });
+  it("completing Day 6 wraps back to Day 1", () => {
+    expect(suggestWorkout(W, { "2026-12-01": done("w6") }, "2026-12-02")?.id).toBe("w1");
   });
   it("follows a manually selected different workout", () => {
     expect(suggestWorkout(W, { "2026-12-01": done("w1"), "2026-12-02": done("w4") }, "2026-12-03")?.id).toBe("w5");

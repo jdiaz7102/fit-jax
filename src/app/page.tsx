@@ -23,7 +23,7 @@ export default function CalendarPage() {
   const [ym, setYm] = useState({ y: t.getFullYear(), m: t.getMonth() });
   const cells = useMemo(() => monthGrid(ym.y, ym.m, data.settings.weekStartsOn), [ym, data.settings.weekStartsOn]);
   const weekdays = data.settings.weekStartsOn === 1 ? ["M", "T", "W", "T", "F", "S", "S"] : ["S", "M", "T", "W", "T", "F", "S"];
-  const todaySummary = summarizeDay(data, data.days[today]);
+  const todaySummary = summarizeDay(data, data.days[today], today);
   const todayWorkout = data.days[today]?.workout;
   const suggestion = suggestWorkout(data.workouts, data.days, today);
   const shown = todayWorkout?.kind === "rest" ? null : data.workouts.find((w) => w.id === todayWorkout?.workoutId) ?? suggestion;
@@ -40,7 +40,7 @@ export default function CalendarPage() {
       total = 0;
     for (const k of cells) {
       if (!k || k > today) continue;
-      const s = summarizeDay(data, data.days[k]);
+      const s = summarizeDay(data, data.days[k], k);
       if (s.status !== "empty") {
         logged++;
         total += s.pct;
@@ -103,7 +103,7 @@ export default function CalendarPage() {
         <div className="mt-1.5 grid grid-cols-7 gap-1.5" data-testid="calendar-grid">
           {cells.map((k, i) => {
             if (!k) return <div key={i} />;
-            const s = summarizeDay(data, data.days[k]);
+            const s = summarizeDay(data, data.days[k], k);
             const isToday = k === today;
             const future = k > today;
             return (

@@ -122,7 +122,9 @@ export function NumberField({
   className = "",
   label,
   testId,
+  disabled,
 }: {
+  disabled?: boolean;
   value: number | null | undefined;
   onChange: (v: number | null) => void;
   placeholder?: string;
@@ -135,7 +137,8 @@ export function NumberField({
     <input
       aria-label={label ?? placeholder}
       data-testid={testId}
-      className={`field ${className}`}
+      disabled={disabled}
+      className={`field ${className} disabled:opacity-50`}
       type="number"
       inputMode="decimal"
       step={step}

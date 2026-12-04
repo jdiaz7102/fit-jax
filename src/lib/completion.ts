@@ -1,4 +1,6 @@
 import type { AppData, DayLog, GoalDef, Meal, Workout } from "./types";
+import { morningPeptidesDone } from "./peptides";
+import { bodyFatDone, isWeighInDay, weightDone } from "./weighin";
 
 export const MAIN_MEALS: Meal[] = ["breakfast", "lunch", "dinner"];
 export type DayStatus = "complete" | "partial" | "rest" | "empty";
@@ -109,11 +111,19 @@ export interface DaySummary {
  *
  * Calendar colour: accent = 100%, gray = rest day (not 100%), hot = partial, none = nothing logged.
  */
-export function summarizeDay(data: AppData, day: DayLog | undefined): DaySummary {
+/** Is a Morning Routine item done? Peptides mirrors the morning peptide checklist. */
+export function morningItemDone(data: AppData, day: DayLog | undefined, date: string, habitId: string): boolean {
+  if (habitId === "m-peptides") return morningPeptidesDone(data, day, date);
+  return !!day?.morning[habitId];
+}
+
+export function summarizeDay(data: AppData, day: DayLog | undefined, date: string): DaySummary {
   const sections: Record<string, number> = {};
   if (!day) return { pct: 0, status: "empty", sections };
   const habits = data.morningHabits.filter((h) => h.active);
-  if (habits.length) sections.morning = habits.filter((h) => day.morning[h.id]).length / habits.length;
+  if (habits.length) sections.morning = habits.filter((h) => morningItemDone(data, day, date, h.id)).length / habits.length;
+  // Weekly weigh-in + body fat count only on the weigh-in weekday.
+  if (date && isWeighInDay(data, date)) sections.weighin = (Number(weightDone(data, day, date)) + Number(bodyFatDone(data, day, date))) / 2;
   const goalOz = waterGoal(data, day);
   if (goalOz > 0) sections.hydration = Math.min(1, waterOz(day, data.settings.servingOz) / goalOz);
   let meals = 0;

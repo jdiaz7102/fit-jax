@@ -1,5 +1,6 @@
 import { hydrationGoalMet } from "./completion";
-import type { AppData, Reminder } from "./types";
+import type { AppData, PeptideGroup, Reminder } from "./types";
+import { peptideGroup } from "./peptides";
 
 export function minutesOf(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
@@ -50,17 +51,22 @@ export function nextReminder(data: AppData, date: string, nowMin: number): Remin
 /** Neutral text: no compound names, amounts or schedules. */
 export const PEPTIDE_REMINDER_TEXT = "Time to log your peptide entry";
 
-export function peptideReminderOn(data: AppData): boolean {
-  return data.peptideReminderCompounds.some((c) => data.peptideCompounds.includes(c));
+export function peptideReminderOn(data: AppData, group?: PeptideGroup): boolean {
+  return data.peptideReminderCompounds.some((c) => data.peptideCompounds.includes(c) && (!group || peptideGroup(data, c) === group));
+}
+
+export function peptideReminderTime(data: AppData, group: PeptideGroup): string {
+  return group === "night" ? data.settings.nightPeptideReminderTime : data.settings.peptideReminderTime;
 }
 
 /**
- * The optional peptide log reminder is due once per day: at or after the chosen time,
- * if at least one compound has it switched on and it hasn't fired yet today.
+ * Each peptide group (morning / night) has an optional log reminder, due once per day
+ * at or after its time, if at least one peptide in that group has it switched on.
  * It's a nudge to log, never a dosing schedule.
  */
-export function peptideReminderDue(data: AppData, date: string, nowMin: number): boolean {
-  if (!peptideReminderOn(data)) return false;
-  if (data.peptideReminderLastFired === date) return false;
-  return nowMin >= minutesOf(data.settings.peptideReminderTime);
+export function peptideReminderDue(data: AppData, date: string, nowMin: number, group: PeptideGroup = "morning"): boolean {
+  if (!peptideReminderOn(data, group)) return false;
+  const last = group === "night" ? data.peptideReminderLastFiredNight : data.peptideReminderLastFired;
+  if (last === date) return false;
+  return nowMin >= minutesOf(peptideReminderTime(data, group));
 }

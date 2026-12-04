@@ -25,7 +25,7 @@ export const TABS = [
   { id: "supplements", label: "Supplements", section: "supplements", C: SupplementsTab },
   { id: "peptides", label: "Peptide Log", section: null, C: PeptideTab },
   { id: "goals", label: "Daily Goals", section: "goals", C: GoalsTab },
-  { id: "body", label: "Body Progress", section: null, C: BodyTab },
+  { id: "body", label: "Body Progress", section: "weighin", C: BodyTab },
   { id: "notes", label: "Notes", section: null, C: NotesTab },
 ] as const;
 
@@ -37,7 +37,7 @@ export default function DayView() {
   const date = isDateKey(raw) ? raw : todayKey();
   const tabId = params.get("tab") ?? "morning";
   const tab = TABS.find((t) => t.id === tabId) ?? TABS[0];
-  const summary = summarizeDay(data, data.days[date]);
+  const summary = summarizeDay(data, data.days[date], date);
   const stripRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

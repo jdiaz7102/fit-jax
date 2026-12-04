@@ -1,90 +1,244 @@
 "use client";
 import { useMemo, useState } from "react";
-import { update, useAppData } from "@/lib/store";
+import { update, updateDay, useAppData } from "@/lib/store";
 import { goalProgress, latestWeight, monthlySummaries, weeklySummaries, weightSeries } from "@/lib/body";
 import { shortDate, todayKey, uid, weekStart } from "@/lib/dates";
 import { compressImage, usePhotoUrl } from "@/lib/photos";
 import { getAdapter } from "@/lib/storage";
-import type { Measurements, PhotoAngle, PhotoMeta } from "@/lib/types";
-import { Card, NumberField, ProgressBar } from "./ui";
+import type { AppData, Measurements, PhotoAngle, PhotoMeta } from "@/lib/types";
+import { bodyFatDone, isWeighInDay, measurementsEditable, weighInDayName, weightDone, WEEKDAYS } from "@/lib/weighin";
+import { Card, CheckBox, NumberField, ProgressBar } from "./ui";
 import { LockIcon, TrashIcon } from "./Icons";
 
 const ANGLES: PhotoAngle[] = ["front", "side", "back"];
-const MEAS: (keyof Measurements)[] = ["waist", "hips", "thigh", "arm"];
 
+const MEAS: { key: keyof Omit<Measurements, "custom">; label: string }[] = [
+  { key: "waist", label: "Waist" },
+  { key: "hips", label: "Hips" },
+  { key: "chest", label: "Chest" },
+  { key: "arm", label: "Arms" },
+  { key: "thigh", label: "Thighs" },
+  { key: "neck", label: "Neck" },
+  { key: "shoulders", label: "Shoulders" },
+  { key: "calf", label: "Calves" },
+];
+const EMPTY: Measurements = { waist: null, hips: null, thigh: null, arm: null };
+
+/**
+ * Body Progress: (1) Morning Weighing (weekly), (2) Measurements, (3) Weight History.
+ * Progress photos live on the Progress page (see ProgressPhotos).
+ */
 export default function BodyProgress({ date }: { date: string }) {
-  const data = useAppData()!;
-  const s = data.settings;
-  const current = latestWeight(data, date);
-  const gp = goalProgress(s.startWeightLb, s.goalWeightLb, current);
-  const meas = data.measurements[date] ?? { waist: null, hips: null, thigh: null, arm: null };
-
   return (
     <div className="space-y-4">
-      <Card className="bg-gradient-to-br from-card to-card-2">
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <Stat label="Start" value={`${s.startWeightLb}`} />
-          <Stat label="Current" value={current != null ? `${current}` : "—"} accent testId="current-weight" />
-          <Stat label="Goal" value={`${s.goalWeightLb}`} />
-        </div>
-        <div className="mt-3">
-          <ProgressBar value={gp.pct} max={100} label="Progress to goal weight" />
-          <p className="mt-1.5 flex justify-between text-xs text-muted">
-            <span>{gp.lost > 0 ? `${gp.lost} lb down` : "Let's go"}</span>
-            <span>{current != null ? `${Math.max(0, gp.toGo)} lb to goal · ${gp.pct}%` : "Log a weigh-in"}</span>
-          </p>
-        </div>
-      </Card>
+      <MorningWeighing date={date} />
+      <MeasurementsCard date={date} />
+      <WeightHistory />
+    </div>
+  );
+}
 
-      <Card title="Morning weigh-in">
-        <div className="flex items-center gap-2">
-          <NumberField
-            testId="body-weight-input"
-            label={`Weight for ${date}`}
-            value={data.weights[date] ?? null}
-            placeholder="Weight"
-            onChange={(v) =>
-              update((d) => {
-                if (v == null || !(v > 0)) delete d.weights[date];
-                else d.weights[date] = v;
-              })
-            }
-          />
-          <span className="text-muted">lb</span>
-        </div>
-      </Card>
+function WeekdayPicker({ testId }: { testId?: string }) {
+  const data = useAppData()!;
+  return (
+    <select
+      className="field !w-auto !py-1.5 text-sm"
+      aria-label="Weigh-in day"
+      data-testid={testId}
+      value={data.settings.weighInWeekday}
+      onChange={(e) => update((d) => void (d.settings.weighInWeekday = Number(e.target.value)))}
+    >
+      {WEEKDAYS.map((w, i) => (
+        <option key={w} value={i}>
+          {w}
+        </option>
+      ))}
+    </select>
+  );
+}
 
-      <Card title="Weight history">
-        <WeightChart />
-      </Card>
+function MorningWeighing({ date }: { date: string }) {
+  const data = useAppData()!;
+  const s = data.settings;
+  const day = data.days[date];
+  const active = isWeighInDay(data, date);
+  const current = latestWeight(data, date);
+  const gp = goalProgress(s.startWeightLb, s.goalWeightLb, current);
+  const wDone = weightDone(data, day, date);
+  const bfDone = bodyFatDone(data, day, date);
+  const setNum = (field: "weights" | "bodyFat", v: number | null) =>
+    update((d) => {
+      if (v == null || !(v > 0)) delete d[field][date];
+      else d[field][date] = v;
+    });
 
-      <Card title="Measurements" action={<span className="text-xs text-muted">inches · {shortDate(date)}</span>}>
-        <div className="grid grid-cols-2 gap-2">
-          {MEAS.map((k) => (
-            <label key={k} className="text-xs capitalize text-muted">
-              {k}
+  return (
+    <Card title="Morning Weighing" action={<WeekdayPicker testId="weighin-day-body" />}>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <Stat label="Start" value={`${s.startWeightLb}`} />
+        <Stat label="Current" value={current != null ? `${current}` : "—"} accent testId="current-weight" />
+        <Stat label="Goal" value={`${s.goalWeightLb}`} />
+      </div>
+      <div className="mt-3">
+        <ProgressBar value={gp.pct} max={100} label="Progress to goal weight" />
+        <p className="mt-1.5 flex justify-between text-xs text-muted">
+          <span>{gp.lost > 0 ? `${gp.lost} lb down` : "Let's go"}</span>
+          <span>{current != null ? `${Math.max(0, gp.toGo)} lb to goal · ${gp.pct}%` : "Log a weigh-in"}</span>
+        </p>
+      </div>
+      {!active && (
+        <p className="mt-3 rounded-xl bg-card-2 p-2 text-xs text-muted" data-testid="weighin-note">
+          Weigh-in day: {weighInDayName(data)}
+        </p>
+      )}
+      <fieldset disabled={!active} className={`mt-3 space-y-2 ${active ? "" : "opacity-50"}`} data-testid="weighin-fields" data-active={active}>
+        {[
+          { key: "weights" as const, label: "Morning weigh-in", unit: "lb", done: wDone, flag: "weighInDone" as const, testId: "body-weight" },
+          { key: "bodyFat" as const, label: "Body Fat", unit: "%", done: bfDone, flag: "bodyFatDone" as const, testId: "body-fat" },
+        ].map((r) => (
+          <label key={r.key} className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 ${r.done ? "border-accent/50 bg-accent/10" : "border-line bg-card-2"}`}>
+            <input type="checkbox" className="peer sr-only" checked={r.done} data-testid={`${r.testId}-check`} onChange={(e) => updateDay(date, (d) => void (d[r.flag] = e.target.checked))} />
+            <CheckBox checked={r.done} />
+            <span className="flex-1 font-medium">{r.label}</span>
+            <span className="w-24" onClick={(e) => e.preventDefault()}>
               <NumberField
-                testId={`meas-${k}`}
-                className="mt-1"
-                value={meas[k]}
-                placeholder="in"
-                onChange={(v) =>
-                  update((d) => {
-                    const m = d.measurements[date] ?? { waist: null, hips: null, thigh: null, arm: null };
-                    m[k] = v;
-                    if (MEAS.every((x) => m[x] == null)) delete d.measurements[date];
-                    else d.measurements[date] = m;
-                  })
-                }
+                testId={`${r.testId}-input`}
+                label={`${r.label} (${r.unit})`}
+                placeholder={r.unit}
+                value={data[r.key][date] ?? null}
+                onChange={(v) => setNum(r.key, v)}
+                className="!py-1.5 text-right"
               />
-            </label>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+    </Card>
+  );
+}
+
+function lastTwo(data: AppData, upTo: string, get: (m: Measurements) => number | null | undefined) {
+  const vals = Object.keys(data.measurements)
+    .filter((d) => d <= upTo)
+    .sort()
+    .map((d) => ({ d, v: get(data.measurements[d]) }))
+    .filter((x): x is { d: string; v: number } => typeof x.v === "number");
+  return { last: vals[vals.length - 1], prev: vals[vals.length - 2] };
+}
+
+function MeasurementsCard({ date }: { date: string }) {
+  const data = useAppData()!;
+  const s = data.settings;
+  const editable = measurementsEditable(data, date);
+  const meas = data.measurements[date] ?? EMPTY;
+  const [newField, setNewField] = useState("");
+  const setVal = (k: string, v: number | null, custom = false) =>
+    update((d) => {
+      const m: Measurements = { ...(d.measurements[date] ?? EMPTY) };
+      if (custom) m.custom = { ...(m.custom ?? {}), [k]: v };
+      else (m as unknown as Record<string, number | null>)[k] = v;
+      const any = MEAS.some((x) => m[x.key] != null) || Object.values(m.custom ?? {}).some((x) => x != null);
+      if (any) d.measurements[date] = m;
+      else delete d.measurements[date];
+    });
+  const rows = [
+    ...MEAS.map((x) => ({ id: x.key as string, label: x.label, custom: false, value: meas[x.key] ?? null, get: (m: Measurements) => m[x.key] })),
+    ...s.customMeasurements.map((c) => ({ id: c, label: c, custom: true, value: meas.custom?.[c] ?? null, get: (m: Measurements) => m.custom?.[c] })),
+  ];
+  return (
+    <Card
+      title="Measurements"
+      action={
+        <div className="flex gap-1 rounded-full bg-card-2 p-1 text-xs" role="radiogroup" aria-label="Measurement frequency">
+          {(["daily", "weekly"] as const).map((m) => (
+            <button key={m} role="radio" aria-checked={s.measurementMode === m} data-testid={`meas-mode-${m}`} onClick={() => update((d) => void (d.settings.measurementMode = m))} className={`rounded-full px-3 py-1 font-semibold ${s.measurementMode === m ? "bg-accent text-on-accent" : "text-muted"}`}>
+              {m === "daily" ? "Daily" : "Weekly"}
+            </button>
           ))}
         </div>
-      </Card>
+      }
+    >
+      <p className="mb-2 text-xs text-muted">inches · {shortDate(date)}{!editable ? ` · Weigh-in day: ${weighInDayName(data)}` : ""}</p>
+      <div className="grid grid-cols-2 gap-2">
+        {rows.map((r) => {
+          const { last, prev } = lastTwo(data, date, r.get);
+          const change = last && prev ? +(last.v - prev.v).toFixed(2) : null;
+          return (
+            <label key={r.id} className="text-xs text-muted">
+              {r.label}
+              <NumberField testId={`meas-${r.id}`} className="mt-1" value={r.value} placeholder="in" onChange={(v) => setVal(r.id, v, r.custom)} disabled={!editable} />
+              <span className="mt-0.5 block text-[11px]">
+                {last ? `Last ${last.v}" (${shortDate(last.d)})` : "No entry yet"}
+                {change != null && <span className={change <= 0 ? "text-accent-ink" : "text-hot"}> · {change > 0 ? "+" : ""}{change}</span>}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      <div className="mt-3 flex gap-2">
+        <input className="field" placeholder="Add a custom measurement" value={newField} onChange={(e) => setNewField(e.target.value)} />
+        <button
+          className="btn btn-ghost shrink-0"
+          onClick={() => {
+            const n = newField.trim().slice(0, 24);
+            if (n && !s.customMeasurements.includes(n) && !MEAS.some((m) => m.label.toLowerCase() === n.toLowerCase())) update((d) => void d.settings.customMeasurements.push(n));
+            setNewField("");
+          }}
+        >
+          Add
+        </button>
+      </div>
+    </Card>
+  );
+}
 
-      <Photos date={date} />
+function WeightHistory() {
+  const data = useAppData()!;
+  const series = weightSeries(data).slice().reverse();
+  return (
+    <Card title="Weight History">
+      <WeightChart />
+      <BodyFatChart />
+      <ul className="mt-3 max-h-64 divide-y divide-line overflow-y-auto text-sm" data-testid="weight-log">
+        {series.length ? (
+          series.map((p) => (
+            <li key={p.date} className="flex justify-between py-1.5">
+              <span className="text-muted">{shortDate(p.date)}</span>
+              <span>
+                {p.lb} lb{data.bodyFat[p.date] ? <span className="text-muted"> · {data.bodyFat[p.date]}%</span> : null}
+              </span>
+            </li>
+          ))
+        ) : (
+          <li className="py-1.5 text-muted">No weigh-ins yet.</li>
+        )}
+      </ul>
       <Summaries />
-    </div>
+    </Card>
+  );
+}
+
+function BodyFatChart() {
+  const data = useAppData()!;
+  const pts = Object.entries(data.bodyFat)
+    .filter(([, v]) => v > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-52);
+  if (pts.length < 2) return null;
+  const W = 340, H = 70, P = 26;
+  const vs = pts.map(([, v]) => v);
+  const min = Math.floor(Math.min(...vs) - 1), max = Math.ceil(Math.max(...vs) + 1);
+  const x = (i: number) => P + (i * (W - P - 8)) / (pts.length - 1);
+  const y = (v: number) => 6 + ((max - v) * (H - 16)) / (max - min || 1);
+  const d = pts.map(([, v], i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" role="img" aria-label="Body fat history graph" data-testid="bodyfat-chart">
+      <text x={2} y={12} fontSize="10" fill="var(--muted)">BF %</text>
+      <path d={d} fill="none" stroke="var(--hot)" strokeWidth="2" strokeLinejoin="round" />
+      {pts.map(([k, v], i) => (
+        <circle key={k} cx={x(i)} cy={y(v)} r="2.5" fill="var(--hot)" />
+      ))}
+    </svg>
   );
 }
 
@@ -173,7 +327,8 @@ function PhotoThumb({ meta, onDelete }: { meta?: PhotoMeta; onDelete?: () => voi
   );
 }
 
-function Photos({ date }: { date: string }) {
+/** Weekly progress photos + side-by-side compare (shown on the Progress page). */
+export function ProgressPhotos({ date }: { date: string }) {
   const data = useAppData()!;
   const week = weekStart(date);
   const [busy, setBusy] = useState(false);
@@ -290,9 +445,9 @@ function Summaries() {
   const today = todayKey();
   const rows = mode === "week" ? weeklySummaries(data, 8, today) : monthlySummaries(data, 6, today);
   return (
-    <Card
-      title="Summaries"
-      action={
+    <div className="mt-4">
+      <div className="mb-1 flex items-center justify-between">
+        <span className="font-display text-sm font-bold uppercase tracking-wider">Summaries</span>
         <div className="flex gap-1 rounded-full bg-card-2 p-1 text-xs">
           {(["week", "month"] as const).map((m) => (
             <button key={m} onClick={() => setMode(m)} className={`rounded-full px-3 py-1 font-semibold ${mode === m ? "bg-accent text-on-accent" : "text-muted"}`}>
@@ -300,8 +455,7 @@ function Summaries() {
             </button>
           ))}
         </div>
-      }
-    >
+      </div>
       <ul className="divide-y divide-line text-sm" data-testid="summaries">
         {rows.map((r) => (
           <li key={r.key} className="py-2">
@@ -319,14 +473,14 @@ function Summaries() {
             </div>
             {r.measurements && (
               <p className="text-xs text-muted">
-                {MEAS.filter((k) => r.measurements![k] != null)
-                  .map((k) => `${k} ${r.measurements![k]}"`)
+                {MEAS.filter((m) => r.measurements![m.key] != null)
+                  .map((m) => `${m.label.toLowerCase()} ${r.measurements![m.key]}"`)
                   .join(" · ")}
               </p>
             )}
           </li>
         ))}
       </ul>
-    </Card>
+    </div>
   );
 }

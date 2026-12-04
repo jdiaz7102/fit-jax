@@ -30,7 +30,7 @@ export default function WorkoutsPage() {
     <div>
       <PageHeader
         title="Workouts"
-        sub="5-day rotation · not tied to weekdays"
+        sub={`${rotationOrder(data.workouts).length}-day rotation · not tied to weekdays`}
         right={
           <button className={`btn !py-1.5 text-sm ${editing ? "btn-primary" : "btn-ghost"}`} onClick={() => setEditing((e) => !e)} data-testid="edit-program">
             {editing ? "Done" : "Edit"}

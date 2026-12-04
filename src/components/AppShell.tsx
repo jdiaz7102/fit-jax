@@ -43,11 +43,13 @@ function useReminderLoop(enabled: boolean) {
       const min = now.getHours() * 60 + now.getMinutes();
       const prev = last.current && last.current.date === date ? last.current.min : min; // no backlog storm on open
       for (const r of dueReminders(data, date, prev, min)) void notify("FIT JAX", r.label, r.id + date);
-      if (peptideReminderDue(data, date, min)) {
-        // Mark first so a slow notification can't double-fire; once per day.
-        update((d) => void (d.peptideReminderLastFired = date));
-        void notify("FIT JAX", PEPTIDE_REMINDER_TEXT, `peptide-log-${date}`, asset(`/day/?d=${date}&tab=peptides`)).then((shown) => {
-          if (!shown) update((d) => void (d.peptideReminderLastFired === date && delete d.peptideReminderLastFired));
+      for (const group of ["morning", "night"] as const) {
+        if (!peptideReminderDue(data, date, min, group)) continue;
+        const key = group === "night" ? "peptideReminderLastFiredNight" : "peptideReminderLastFired";
+        // Mark first so a slow notification can't double-fire; once per day per group.
+        update((d) => void (d[key] = date));
+        void notify("FIT JAX", PEPTIDE_REMINDER_TEXT, `peptide-log-${group}-${date}`, asset(`/day/?d=${date}&tab=peptides`)).then((shown) => {
+          if (!shown) update((d) => void (d[key] === date && delete d[key]));
         });
       }
       last.current = { date, min };

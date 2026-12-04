@@ -1,6 +1,6 @@
-import { createDefaultData } from "./defaults";
+import { createDefaultData, DATA_REV, MORNING_HABITS, RETIRED_MORNING_IDS } from "./defaults";
 import { emptyDay } from "./completion";
-import type { AppData, DayLog } from "./types";
+import type { AppData, DayLog, Habit, PeptideGroup, Workout } from "./types";
 
 function isObj(x: unknown): x is Record<string, unknown> {
   return !!x && typeof x === "object" && !Array.isArray(x);
@@ -36,15 +36,27 @@ export function normalizeData(input: unknown): AppData {
     settings: (() => {
       const st = { ...def.settings, ...(isObj(d.settings) ? d.settings : {}) };
       if (typeof st.peptideReminderTime !== "string" || !/^\d{2}:\d{2}$/.test(st.peptideReminderTime)) st.peptideReminderTime = def.settings.peptideReminderTime;
+      if (typeof st.nightPeptideReminderTime !== "string" || !/^\d{2}:\d{2}$/.test(st.nightPeptideReminderTime)) st.nightPeptideReminderTime = def.settings.nightPeptideReminderTime;
+      if (!Number.isInteger(st.weighInWeekday) || st.weighInWeekday < 0 || st.weighInWeekday > 6) st.weighInWeekday = def.settings.weighInWeekday;
+      if (st.measurementMode !== "daily" && st.measurementMode !== "weekly") st.measurementMode = def.settings.measurementMode;
+      st.customMeasurements = Array.isArray(st.customMeasurements) ? st.customMeasurements.filter((x): x is string => typeof x === "string").slice(0, 10) : [];
       return st;
     })(),
-    morningHabits: arr(d.morningHabits, def.morningHabits),
+    morningHabits: migrateMorning(d),
     goalDefs: arr(d.goalDefs, def.goalDefs),
     supplements: arr(d.supplements, def.supplements),
-    workouts: arr(d.workouts, def.workouts),
+    workouts: migrateWorkouts(d, def.workouts),
     reminders: arr(d.reminders, def.reminders),
     peptideCompounds: arr(d.peptideCompounds, def.peptideCompounds),
     peptideEntries: arr(d.peptideEntries, []),
+    peptideGroups: (() => {
+      const names = arr<unknown>(d.peptideCompounds, def.peptideCompounds).filter((x): x is string => typeof x === "string");
+      const src = isObj(d.peptideGroups) ? (d.peptideGroups as Record<string, unknown>) : {};
+      // Every existing peptide defaults to the Morning group.
+      return Object.fromEntries(names.map((n) => [n, (src[n] === "night" ? "night" : "morning") as PeptideGroup]));
+    })(),
+    bodyFat: isObj(d.bodyFat) ? (Object.fromEntries(Object.entries(d.bodyFat).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "number" && v > 0)) as Record<string, number>) : {},
+    rev: DATA_REV,
     peptideReminderCompounds: arr<unknown>(d.peptideReminderCompounds, []).filter((x): x is string => typeof x === "string"),
     ...(typeof d.peptideReminderLastFired === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.peptideReminderLastFired)
       ? { peptideReminderLastFired: d.peptideReminderLastFired }
@@ -55,4 +67,31 @@ export function normalizeData(input: unknown): AppData {
     measurements: isObj(d.measurements) ? (d.measurements as AppData["measurements"]) : {},
     photos: arr(d.photos, []),
   };
+}
+
+/**
+ * Morning Routine migration (rev 1 → 2): the routine becomes Breakfast / Self-image / Peptides.
+ * Retired items (weigh-in, coffee, creatine, amino acids, morning supplements) are kept but set
+ * inactive, so saved checks stay in storage/exports and simply stop showing or counting.
+ */
+function migrateMorning(d: Partial<AppData>): Habit[] {
+  const list = Array.isArray(d.morningHabits) ? (d.morningHabits as Habit[]).filter((h) => h && typeof h.id === "string") : null;
+  if (!list) return MORNING_HABITS.map((h) => ({ ...h }));
+  if ((d.rev ?? 1) >= DATA_REV) return list;
+  const kept = list.map((h) => (RETIRED_MORNING_IDS.includes(h.id) ? { ...h, active: false } : h));
+  const first = MORNING_HABITS.map((m) => {
+    const existing = kept.find((h) => h.id === m.id);
+    return existing ? { ...existing, active: true } : { ...m };
+  });
+  return [...first, ...kept.filter((h) => !MORNING_HABITS.some((m) => m.id === h.id))];
+}
+
+/** Rev 3: add Day 6 (w6) to stored workouts if missing; edited workouts are left exactly as they are. */
+function migrateWorkouts(d: Partial<AppData>, defaults: Workout[]): Workout[] {
+  if (!Array.isArray(d.workouts)) return defaults;
+  const list = d.workouts as Workout[];
+  if ((d.rev ?? 1) >= 3 || list.some((w) => w && w.id === "w6")) return list;
+  const w6 = defaults.find((w) => w.id === "w6")!;
+  const pos = Math.max(0, ...list.map((w) => (typeof w?.position === "number" ? w.position : 0))) + 1;
+  return [...list, { ...w6, position: Math.max(6, pos) }];
 }
