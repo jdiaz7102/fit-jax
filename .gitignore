@@ -8,3 +8,10 @@ coverage
 .vercel
 next-env.d.ts
 tsconfig.tsbuildinfo
+
+# e2e / local screenshots — never commit these
+screenshots-*/
+screenshots-fitjax/
+screenshots-lime/
+screenshots-pages/
+screenshots-simple/

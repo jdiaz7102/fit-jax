@@ -45,7 +45,7 @@ npx serve out -l 3101  # serve the static build
 npm run e2e            # Playwright (playwright-core + local Chrome) against http://127.0.0.1:3101
 ```
 
-`npm run e2e` uses `/usr/bin/google-chrome` (set `CHROME=/path/to/chrome` to change it). It writes 390 px screenshots and `e2e-results.json` to `screenshots-fitjax/`.
+`npm run e2e` uses `/usr/bin/google-chrome` (set `CHROME=/path/to/chrome` to change it). It writes 390 px screenshots and `e2e-results.json` to `screenshots-fitjax/` (gitignored; override with `SHOTS_DIR=`). Tests do not read committed screenshot files.
 
 ## Deploy (static, any host; Vercel recommended)
 
