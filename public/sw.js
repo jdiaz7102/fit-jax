@@ -1,6 +1,9 @@
 /* FIT JAX service worker: offline app shell + notifications. No data leaves the device. */
-const VERSION = "fitjax-v1";
-const SHELL = ["/", "/day/", "/workouts/", "/progress/", "/settings/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/apple-touch-icon.png", "/icons/logo.svg"];
+const VERSION = "fitjax-v2";
+// Works at the domain root or under a sub-path (e.g. GitHub Pages /fit-jax/):
+// the base comes from the scope the app registered this worker with.
+const BASE = new URL(self.registration.scope).pathname.replace(/\/+$/, "");
+const SHELL = ["/", "/day/", "/workouts/", "/progress/", "/settings/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/apple-touch-icon.png", "/icons/logo.svg"].map((p) => BASE + p);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -35,11 +38,11 @@ self.addEventListener("fetch", (event) => {
           caches.open(VERSION).then((c) => c.put(req, copy));
           return res;
         })
-        .catch(async () => (await caches.match(req, { ignoreSearch: true })) || (await caches.match("/"))),
+        .catch(async () => (await caches.match(req, { ignoreSearch: true })) || (await caches.match(BASE + "/"))),
     );
     return;
   }
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  if (url.pathname.startsWith(BASE + "/_next/static/") || url.pathname.startsWith(BASE + "/icons/")) {
     // Immutable build assets: cache first.
     event.respondWith(
       caches.match(req).then(
@@ -70,17 +73,17 @@ self.addEventListener("message", (event) => {
   if (msg.type === "notify") {
     self.registration.showNotification(msg.title || "FIT JAX", {
       body: msg.body || "",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: BASE + "/icons/icon-192.png",
+      badge: BASE + "/icons/icon-192.png",
       tag: msg.tag,
-      data: { url: msg.url || "/" },
+      data: { url: msg.url || BASE + "/" },
     });
   }
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/";
+  const url = (event.notification.data && event.notification.data.url) || BASE + "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const c of list) {

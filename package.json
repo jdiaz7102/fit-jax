@@ -11,7 +11,10 @@
     "test": "vitest run",
     "icons": "node scripts/gen-icons.mjs",
     "e2e": "node scripts/e2e.mjs",
-    "verify": "npm run lint && npm run typecheck && npm test && npm run build"
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build",
+    "postbuild": "node scripts/postbuild.mjs",
+    "build:pages": "NEXT_PUBLIC_BASE_PATH=/fit-jax npm run build",
+    "serve:pages": "node scripts/serve-subpath.mjs 3102 /fit-jax"
   },
   "dependencies": {
     "next": "^16.5.0",

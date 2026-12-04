@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Barlow_Condensed } from "next/font/google";
 import AppShell from "@/components/AppShell";
 import "./globals.css";
+import { asset } from "@/lib/paths";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const display = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-barlow", display: "swap" });
@@ -10,13 +11,13 @@ export const metadata: Metadata = {
   title: "FIT JAX",
   description: "Everything fitness. One place.",
   applicationName: "FIT JAX",
-  manifest: "/manifest.webmanifest",
+  manifest: asset("/manifest.webmanifest"),
   icons: {
     icon: [
-      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: asset("/favicon-32.png"), sizes: "32x32", type: "image/png" },
+      { url: asset("/icons/icon-192.png"), sizes: "192x192", type: "image/png" },
     ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+    apple: [{ url: asset("/apple-touch-icon.png"), sizes: "180x180" }],
   },
   appleWebApp: { capable: true, title: "FIT JAX", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },

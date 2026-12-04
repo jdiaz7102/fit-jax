@@ -59,6 +59,22 @@ Vercel steps (done by the owner):
    - Or skip Git: `npm run build && npx vercel deploy out --prod` from a logged-in Vercel CLI.
 4. Optional: add a custom domain. HTTPS is required for the service worker and notifications; Vercel provides it.
 
+## GitHub Pages (sub-path hosting)
+
+The app can be served from a sub-path such as `https://<user>.github.io/fit-jax/`:
+
+```bash
+npm run build:pages        # = NEXT_PUBLIC_BASE_PATH=/fit-jax npm run build (output: out/)
+npm run serve:pages        # local check at http://127.0.0.1:3102/fit-jax/ (mimics GitHub Pages)
+BASE_URL=http://127.0.0.1:3102 BASE_PATH=/fit-jax npm run e2e
+```
+
+- `NEXT_PUBLIC_BASE_PATH` sets Next's `basePath`/`assetPrefix`. Unset means a root build (Vercel / custom domain).
+- `src/lib/paths.ts` `asset()` prefixes raw URLs (logo, metadata icons, manifest link, SW registration, notification icons). `<Link>`/router URLs are prefixed by Next automatically.
+- `scripts/postbuild.mjs` runs after every `npm run build`. It rewrites `out/manifest.webmanifest` (id, start_url, scope, icons) for the base path and writes `out/.nojekyll` so Pages serves `_next/`.
+- `public/sw.js` reads its base path from its registration scope, so the same file works at the root or under `/fit-jax/`.
+- GitHub Pages can't set custom headers. `sw.js` and the manifest get Pages' default `Cache-Control: max-age=600`, so a new deploy can take about 10 minutes to reach installed apps (the SW cache name is bumped on changes).
+
 ## Install on iPhone
 
 1. Open the deployed URL in **Safari**.

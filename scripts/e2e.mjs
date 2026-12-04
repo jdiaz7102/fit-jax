@@ -4,8 +4,11 @@ import { chromium } from "playwright-core";
 import { mkdirSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 
-const BASE = process.env.BASE_URL || "http://127.0.0.1:3101";
-const OUT = "screenshots-fitjax";
+// BASE_URL = origin; BASE_PATH = sub-path the build was made for (e.g. /fit-jax), default root.
+const ORIGIN = (process.env.BASE_URL || "http://127.0.0.1:3101").replace(/\/+$/, "");
+const PREFIX = (process.env.BASE_PATH || "").replace(/\/+$/, "");
+const BASE = ORIGIN + PREFIX;
+const OUT = process.env.SHOTS_DIR || "screenshots-fitjax";
 mkdirSync(OUT, { recursive: true });
 const results = [];
 const ok = (name, cond, extra = "") => {
@@ -34,7 +37,12 @@ await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await page.getByTestId("calendar-grid").waitFor();
 const todayCell = page.getByTestId("day-today");
 ok("calendar renders", await page.getByTestId("calendar-grid").isVisible());
-ok("today is highlighted", (await todayCell.getAttribute("aria-current")) === "date" && (await todayCell.getAttribute("href")).includes(today), `href=${await todayCell.getAttribute("href")}`);
+const raw = await page.evaluate(() => ({
+  logo: document.querySelector('img[alt="FIT JAX"]')?.getAttribute("src"),
+  nav: [...document.querySelectorAll("nav a")].map((a) => a.getAttribute("href")),
+}));
+ok("logo and nav links use the base path", raw.logo === PREFIX + "/icons/logo.svg" && raw.nav.every((h) => h.startsWith(PREFIX + "/")), JSON.stringify(raw));
+ok("today is highlighted", (await todayCell.getAttribute("aria-current")) === "date" && (await todayCell.getAttribute("href")).startsWith(PREFIX + "/day/") && (await todayCell.getAttribute("href")).includes(today), `href=${await todayCell.getAttribute("href")}`);
 const monthNow = await page.getByTestId("month-label").innerText();
 ok("month label is current month", monthNow.includes(String(now.getFullYear())), monthNow);
 await shot("01-calendar-empty", false);
@@ -193,20 +201,21 @@ const head = await page.evaluate(() => ({
   status: document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.getAttribute("content"),
   viewport: document.querySelector('meta[name="viewport"]')?.getAttribute("content"),
 }));
-ok("iOS/PWA head tags present", head.manifest === "/manifest.webmanifest" && head.apple && head.capable === "yes" && head.viewport.includes("viewport-fit=cover"), JSON.stringify(head));
+ok("iOS/PWA head tags present", head.manifest === PREFIX + "/manifest.webmanifest" && head.apple === PREFIX + "/apple-touch-icon.png" && head.apple && head.capable === "yes" && head.viewport.includes("viewport-fit=cover"), JSON.stringify(head));
 const mres = await page.request.get(BASE + "/manifest.webmanifest");
 const man = await mres.json();
-const manOk = man.name === "FIT JAX" && man.start_url === "/" && man.scope === "/" && man.display === "standalone" && man.icons.some((i) => i.sizes === "192x192") && man.icons.some((i) => i.sizes === "512x512") && man.icons.some((i) => i.purpose === "maskable");
+const manOk = man.name === "FIT JAX" && man.start_url === PREFIX + "/" && man.scope === PREFIX + "/" && man.display === "standalone" && man.icons.some((i) => i.sizes === "192x192") && man.icons.some((i) => i.sizes === "512x512") && man.icons.some((i) => i.purpose === "maskable");
 let iconsOk = true;
 const iconNotes = [];
 for (const i of man.icons) {
-  const r = await page.request.get(BASE + i.src);
+  const r = await page.request.get(ORIGIN + i.src);
+  iconsOk &&= i.src.startsWith(PREFIX + "/");
   const meta = await sharp(await r.body()).metadata();
   const good = r.status() === 200 && `${meta.width}x${meta.height}` === i.sizes;
   iconsOk &&= good;
   iconNotes.push(`${i.src}:${r.status()}:${meta.width}x${meta.height}`);
 }
-ok("manifest valid (name, start_url /, scope /, standalone, 192/512/maskable)", manOk && mres.headers()["content-type"].includes("manifest+json"), mres.headers()["content-type"]);
+ok(`manifest valid (name, start_url ${PREFIX}/, scope ${PREFIX}/, standalone, 192/512/maskable)`, manOk && mres.headers()["content-type"].includes("manifest+json"), mres.headers()["content-type"]);
 ok("manifest icons resolve at declared sizes", iconsOk, iconNotes.join(" "));
 await ctx.setOffline(true);
 await page.goto(BASE + `/day/?d=${today}&tab=hydration`).catch(() => {});

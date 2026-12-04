@@ -10,6 +10,7 @@ import type { GoalKind, ReminderKind, Settings, Slot } from "@/lib/types";
 import { Card, NumberField, PageHeader, Toggle } from "@/components/ui";
 import { TrashIcon } from "@/components/Icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
+import { asset } from "@/lib/paths";
 
 export default function SettingsPage() {
   const data = useAppData()!;
@@ -55,7 +56,7 @@ export default function SettingsPage() {
 
       <Card title="Workouts & exercises">
         <p className="text-sm text-muted">Edit workout days, exercises, sets, reps, priority lifts and demo videos on the Workouts tab (tap Edit).</p>
-        <a href="/workouts/" className="btn btn-ghost mt-2 w-full">
+        <a href={asset("/workouts/")} className="btn btn-ghost mt-2 w-full">
           Open workout editor
         </a>
       </Card>
@@ -102,8 +103,8 @@ function Notifications() {
   };
   const test = async () => {
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) await reg.showNotification("FIT JAX", { body: "Notifications are working 💧", icon: "/icons/icon-192.png" });
-    else new Notification("FIT JAX", { body: "Notifications are working 💧" });
+    if (reg) await reg.showNotification("FIT JAX", { body: "Notifications are working 💧", icon: asset("/icons/icon-192.png") });
+    else new Notification("FIT JAX", { body: "Notifications are working 💧", icon: asset("/icons/icon-192.png") });
   };
 
   return (

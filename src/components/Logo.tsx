@@ -1,7 +1,9 @@
+import { asset } from "@/lib/paths";
+
 export function LogoMark({ size = 36 }: { size?: number }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/icons/logo.svg" width={size} height={size} alt="FIT JAX" className="rounded-[22%] shadow-lg shadow-black/40" />
+    <img src={asset("/icons/logo.svg")} width={size} height={size} alt="FIT JAX" className="rounded-[22%] shadow-lg shadow-black/40" />
   );
 }
 

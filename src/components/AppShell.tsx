@@ -7,6 +7,7 @@ import { todayKey } from "@/lib/dates";
 import { dueReminders } from "@/lib/reminders";
 import { CalendarIcon, ChartIcon, DumbbellIcon, GearIcon, TodayIcon } from "./Icons";
 import { LogoMark } from "./Logo";
+import { asset } from "@/lib/paths";
 
 const NAV = [
   { href: "/", label: "Calendar", Icon: CalendarIcon },
@@ -20,8 +21,8 @@ async function notify(title: string, body: string, tag: string) {
   try {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) await reg.showNotification(title, { body, tag, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", data: { url: "/day/" } });
-    else new Notification(title, { body, tag, icon: "/icons/icon-192.png" });
+    if (reg) await reg.showNotification(title, { body, tag, icon: asset("/icons/icon-192.png"), badge: asset("/icons/icon-192.png"), data: { url: asset("/day/") } });
+    else new Notification(title, { body, tag, icon: asset("/icons/icon-192.png") });
   } catch {
     /* notifications are best-effort */
   }
@@ -58,7 +59,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+      navigator.serviceWorker.register(asset("/sw.js"), { scope: asset("/") }).catch(() => {});
     }
   }, []);
 
