@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+:root {
+  --bg: #050606;
+  --bg-2: #0d0f10;
+  --card: #15181a;
+  --card-2: #1d2124;
+  --line: #2a2f33;
+  --fg: #ffffff;
+  --muted: #9aa3a9;
+  --teal: #14b8a6;
+  --teal-deep: #0b6b64;
+  --teal-ink: #5eead4;
+  --amber: #f5a524;
+  --rest: #5b6369;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg: #f3f5f5;
+  --bg-2: #e9eded;
+  --card: #ffffff;
+  --card-2: #f1f4f4;
+  --line: #d9dfe0;
+  --fg: #0c0f10;
+  --muted: #5d676c;
+  --teal: #0d9488;
+  --teal-deep: #0b6b64;
+  --teal-ink: #0b6b64;
+  --amber: #d68910;
+  --rest: #8a9399;
+  color-scheme: light;
+}
+
+@theme {
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-teal: var(--teal);
+  --color-teal-deep: var(--teal-deep);
+  --color-teal-ink: var(--teal-ink);
+  --color-amber: var(--amber);
+  --color-rest: var(--rest);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "SF Pro Text", sans-serif;
+  --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+body {
+  min-height: 100dvh;
+  font-feature-settings: "ss01", "cv11";
+}
+
+.safe-top {
+  padding-top: max(env(safe-area-inset-top), 0.75rem);
+}
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+.pb-nav {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+input,
+select,
+textarea {
+  font-size: 16px; /* stops iOS zoom-on-focus */
+}
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+.field {
+  width: 100%;
+  border-radius: 0.75rem;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  padding: 0.6rem 0.75rem;
+  color: var(--fg);
+  outline: none;
+}
+.field:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 25%, transparent);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.85rem;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  transition: transform 0.08s ease, background 0.15s ease;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--teal), var(--teal-deep));
+  color: #fff;
+}
+.btn-ghost {
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  color: var(--fg);
+}
+.btn-danger {
+  background: color-mix(in srgb, #ef4444 15%, var(--card-2));
+  color: #f87171;
+  border: 1px solid color-mix(in srgb, #ef4444 35%, transparent);
+}
