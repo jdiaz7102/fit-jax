@@ -69,7 +69,7 @@ export const WEEKDAY_MORNING_MON_THU = [
 
 /** Timed Friday morning on the Weekly schedule (display only; no alarms). */
 export const FRIDAY_MORNING = [
-  "6:00 AM Wake up, pray, pray for others, drink water (no food)",
+  "6:00 AM Wake up, pray, pray for others, morning drink: water with lime + creatine (aminos optional), no food",
   "6:10 AM Get dressed and ready",
   "6:30 AM Leave for the run (about a 30 min drive)",
   "7:00 AM Sunrise run (Friday run spot: Key Biscayne or Miami Beach, your pick)",
