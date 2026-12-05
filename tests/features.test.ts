@@ -7,7 +7,7 @@ import { emptyDay } from "@/lib/completion";
 import { applySuppGroupLog, groupSuppProgress } from "@/lib/supplements";
 import { reminderNotifyText, WATER_BREAK_LABEL, WATER_BREAK_TEXT } from "@/lib/reminders";
 import { isPhotoFile, PHOTO_ACCEPT } from "@/lib/photos";
-import { HYDRATION_TIMES } from "@/lib/defaults";
+import { HYDRATION_TIMES, waterCheckLabel } from "@/lib/defaults";
 import { servingCount, waterOz } from "@/lib/completion";
 import { HYDRATION_TRACKER_ID, isHydrationTracker, trackerDone, trackerTarget, trackerValue, trackersProgress } from "@/lib/trackers";
 import {
@@ -201,11 +201,11 @@ describe("measurements", () => {
 });
 
 describe("water reminders 10 oz and hydration-backed Daily Goals", () => {
-  it("defaults: 10 oz serving, 10 oz reminder labels, unchanged times, goal still 80", () => {
+  it("defaults: 10 oz serving, 10 oz reminder labels, new checklist times, goal still 80", () => {
     const d = createDefaultData();
     expect(d.settings.servingOz).toBe(10);
     expect(d.settings.waterGoalOz).toBe(80);
-    expect(HYDRATION_TIMES).toEqual(["07:30", "09:00", "10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:00", "20:00"]);
+    expect(HYDRATION_TIMES).toEqual(["07:00", "08:15", "09:30", "10:45", "12:00", "13:15", "14:30", "15:45", "17:00", "18:30"]);
     const water = d.reminders.filter((r) => r.kind === "hydration");
     expect(water).toHaveLength(10);
     expect(water.map((r) => r.time)).toEqual(HYDRATION_TIMES);
@@ -237,6 +237,56 @@ describe("water reminders 10 oz and hydration-backed Daily Goals", () => {
     expect(c.settings.waterGoalOz).toBe(90);
     expect(c.reminders.find((r) => r.id === "r-water-1")?.label).toBe("My bottle — 16 oz");
     expect(reminderNotifyText(c.reminders.find((r) => r.id === "r-water-1")!)).toBe("My bottle — 16 oz");
+  });
+
+  it("checklist labels use the spoken times and 10 oz", () => {
+    expect(HYDRATION_TIMES.map((t) => waterCheckLabel(t))).toEqual([
+      "7 AM — 10 oz water",
+      "8:15 AM — 10 oz water",
+      "9:30 AM — 10 oz water",
+      "10:45 AM — 10 oz water",
+      "Noon — 10 oz water",
+      "1:15 PM — 10 oz water",
+      "2:30 PM — 10 oz water",
+      "3:45 PM — 10 oz water",
+      "5 PM — 10 oz water",
+      "6:30 PM — 10 oz water",
+    ]);
+  });
+
+  it("migrates stock hydration times to the new slots, keeps custom times, and leaves servings and the reset start alone", () => {
+    const d = createDefaultData();
+    d.rev = 14;
+    d.settings.resetStart = "2026-12-07";
+    d.reminders = createDefaultData().reminders.map((r) => {
+      const oldTimes = ["07:30", "09:00", "10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:00", "20:00"];
+      if (r.kind === "hydration") {
+        const i = Number(r.id.replace("r-water-", "")) - 1;
+        return { ...r, time: r.id === "r-water-2" ? "09:15" : oldTimes[i] };
+      }
+      return r;
+    });
+    const day = emptyDay();
+    day.servings = [true, true, true];
+    day.waterExtras = [{ id: "x1", oz: 16, at: "2026-12-04T12:00:00.000Z" }];
+    d.days["2026-12-04"] = day;
+    const n = normalizeData(d);
+    expect(n.rev).toBe(15);
+    expect(n.settings.resetStart).toBe("2026-12-07");
+    const water = n.reminders.filter((r) => r.kind === "hydration");
+    expect(water.map((r) => r.time)).toEqual(["07:00", "09:15", "09:30", "10:45", "12:00", "13:15", "14:30", "15:45", "17:00", "18:30"]);
+    expect(n.days["2026-12-04"].servings).toEqual([true, true, true]);
+    expect(n.days["2026-12-04"].waterExtras).toEqual(day.waterExtras);
+    expect(waterOz(n.days["2026-12-04"], 10)).toBe(46);
+  });
+
+  it("checking a water slot adds 10 oz to the daily total", () => {
+    const day = emptyDay();
+    expect(waterOz(day, 10)).toBe(0);
+    day.servings[0] = true;
+    expect(waterOz(day, 10)).toBe(10);
+    day.servings[9] = true;
+    expect(waterOz(day, 10)).toBe(20);
   });
 
   it("Daily Goals Water reads Hydration servings, not a second counter", () => {

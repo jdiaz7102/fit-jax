@@ -150,12 +150,21 @@ export const DEFAULT_WORKOUTS: Workout[] = [
   },
 ];
 
-export const HYDRATION_TIMES = ["07:30", "09:00", "10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:00", "20:00"];
+export const HYDRATION_TIMES = ["07:00", "08:15", "09:30", "10:45", "12:00", "13:15", "14:30", "15:45", "17:00", "18:30"];
+
+/** Checklist label for a hydration slot, e.g. "7 AM — 10 oz water", "8:15 AM — 10 oz water", "Noon — 10 oz water". */
+export function waterCheckLabel(hhmm: string, oz = 10): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const ap = h >= 12 ? "PM" : "AM";
+  const hour12 = ((h + 11) % 12) + 1;
+  const time = h === 12 && m === 0 ? "Noon" : m === 0 ? `${hour12} ${ap}` : `${hour12}:${String(m).padStart(2, "0")} ${ap}`;
+  return `${time} — ${oz} oz water`;
+}
 
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
  *  5 = Breakfast rename, Self image + privacy, Weights, home Daily Goals, supplement stack, peptide/supplement calendar marks, monthly+weekly Measurements. */
-export const DATA_REV = 14;
+export const DATA_REV = 15;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -165,6 +174,7 @@ export const DATA_REV = 14;
 /** 12 = Quiet time is 30 min with the red light mask at night; l-dict becomes Dictionary word of the week; l-book wording. */
 /** 13 = l-neck label is Neck work; Day 3 workout no longer includes a Pickleball checklist exercise; l-payday is Pay self on Thursday only; quiet time label is Thirty minutes of quiet time / red light mask. */
 /** 14 = Monthly Laser facial is removed from Daily Life; the 6-week Face laser Sunday item is the only laser item. Stored laserDay / laserDone fields are left in place. */
+/** 15 = Timed Water checklist (10 × 10 oz). Stock hydration reminder times move to the new slots when they still match the prior defaults. Existing servings, extras, and the Dec 7 reset start are left in place. */
 
 /** Daily Life checklist, in Jax's order. Running (weekly goal) shows after Gym. */
 export const WEEKDAYS_MON_THU = [1, 2, 3, 4];

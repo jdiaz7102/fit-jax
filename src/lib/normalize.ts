@@ -1,4 +1,4 @@
-import { createDefaultData, DATA_REV, DEFAULT_SUPPLEMENTS, LIFE_ITEMS, MORNING_HABITS, RETIRED_MORNING_IDS } from "./defaults";
+import { createDefaultData, DATA_REV, DEFAULT_SUPPLEMENTS, HYDRATION_TIMES, LIFE_ITEMS, MORNING_HABITS, RETIRED_MORNING_IDS } from "./defaults";
 import { emptyDay } from "./completion";
 import { isDateKey } from "./dates";
 import type { AppData, CustomMeasureDef, DayLog, Habit, LifeItem, MeasureEntry, PeptideGroup, Reminder, Supplement, TrackerDef, WordOfWeek, Workout } from "./types";
@@ -301,10 +301,24 @@ function migrateCustomMeasureDefs(d: Partial<AppData>): CustomMeasureDef[] {
 
 const OLD_WATER_LABEL = "Water break — 8 oz";
 const NEW_WATER_LABEL = "Water break — 10 oz";
+/** Prior default hydration times (before DATA_REV 15). */
+const OLD_HYDRATION_TIMES = ["07:30", "09:00", "10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:00", "20:00"];
 
-/** Update stock hydration reminder labels only when they still equal the old 8 oz default. */
+/** Update stock hydration reminder labels and, for DATA_REV 15, stock times that still match the prior defaults. */
 function migrateHydrationReminders(list: Reminder[]): Reminder[] {
-  return list.map((r) => (r && r.kind === "hydration" && r.label === OLD_WATER_LABEL ? { ...r, label: NEW_WATER_LABEL } : r));
+  return list.map((r) => {
+    if (!r || r.kind !== "hydration") return r;
+    let next = r;
+    if (r.label === OLD_WATER_LABEL) next = { ...next, label: NEW_WATER_LABEL };
+    const m = /^r-water-(\d+)$/.exec(r.id);
+    if (m) {
+      const i = Number(m[1]) - 1;
+      if (i >= 0 && i < HYDRATION_TIMES.length && r.time === OLD_HYDRATION_TIMES[i]) {
+        next = { ...next, time: HYDRATION_TIMES[i] };
+      }
+    }
+    return next;
+  });
 }
 
 

@@ -10,7 +10,7 @@ describe("reminders", () => {
   it("defaults include the 10 hydration times", () => {
     const d = createDefaultData();
     expect(d.reminders.filter((r) => r.kind === "hydration").map((r) => formatTime(r.time))).toEqual([
-      "7:30 AM", "9:00 AM", "10:30 AM", "12:00 PM", "1:30 PM", "3:00 PM", "4:30 PM", "6:00 PM", "7:00 PM", "8:00 PM",
+      "7:00 AM", "8:15 AM", "9:30 AM", "10:45 AM", "12:00 PM", "1:15 PM", "2:30 PM", "3:45 PM", "5:00 PM", "6:30 PM",
     ]);
   });
   it("nothing fires while notifications are off", () => {
@@ -20,7 +20,7 @@ describe("reminders", () => {
   it("hydration reminders stop once the water goal is reached", () => {
     const d = createDefaultData();
     d.settings.notificationsEnabled = true;
-    const due = (x = d) => dueReminders(x, "2026-12-03", minutesOf("08:59"), minutesOf("09:00"));
+    const due = (x = d) => dueReminders(x, "2026-12-03", minutesOf("08:14"), minutesOf("08:15"));
     expect(due().map((r) => r.id)).toEqual(["r-water-2"]);
     const day = emptyDay();
     day.servings = Array(10).fill(true);

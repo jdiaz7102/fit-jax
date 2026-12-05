@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { update, updateDay, useAppData } from "@/lib/store";
-import { hydrationGoalMet, servingCount, waterGoal, waterOz } from "@/lib/completion";
+import { hydrationGoalMet, waterGoal, waterOz } from "@/lib/completion";
+import { WaterChecklist } from "../WaterSection";
 import { formatTime } from "@/lib/reminders";
 import { uid } from "@/lib/dates";
-import { DropIcon, TrashIcon, BellIcon } from "../Icons";
+import { TrashIcon, BellIcon } from "../Icons";
 import { Card, NumberField, Pill, ProgressBar } from "../ui";
 import { useToast } from "../Toast";
 
@@ -15,7 +16,6 @@ export default function HydrationTab({ date }: { date: string }) {
   const s = data.settings;
   const goal = waterGoal(data, day);
   const total = waterOz(day, s.servingOz);
-  const count = servingCount(goal, s.servingOz);
   const met = hydrationGoalMet(data, day);
   const [custom, setCustom] = useState<number | null>(null);
   const { showToast } = useToast();
@@ -28,34 +28,6 @@ export default function HydrationTab({ date }: { date: string }) {
     showToast(`Added ${oz} oz`, () => updateDay(date, (d) => void (d.waterExtras = d.waterExtras.filter((x) => x.id !== id))));
   };
 
-  const toggleServing = (i: number) => {
-    const turningOn = !day?.servings[i];
-    updateDay(date, (d) => {
-      const arr = [...d.servings];
-      while (arr.length < count) arr.push(false);
-      arr[i] = !arr[i];
-      d.servings = arr;
-    });
-    const oz = s.servingOz;
-    if (turningOn) {
-      showToast(`Added ${oz} oz`, () =>
-        updateDay(date, (d) => {
-          const arr = [...d.servings];
-          arr[i] = false;
-          d.servings = arr;
-        }),
-      );
-    } else {
-      showToast(`Removed ${oz} oz`, () =>
-        updateDay(date, (d) => {
-          const arr = [...d.servings];
-          while (arr.length < count) arr.push(false);
-          arr[i] = true;
-          d.servings = arr;
-        }),
-      );
-    }
-  };
 
   return (
     <div className="space-y-4">
@@ -75,28 +47,7 @@ export default function HydrationTab({ date }: { date: string }) {
         </div>
       </Card>
 
-      <Card title={`${count} × ${s.servingOz} oz servings`}>
-        <div className="grid grid-cols-5 gap-2" data-testid="servings">
-          {Array.from({ length: count }, (_, i) => {
-            const on = !!day?.servings[i];
-            return (
-              <button
-                key={i}
-                data-testid={`serving-${i + 1}`}
-                aria-pressed={on}
-                aria-label={`Serving ${i + 1}, ${s.servingOz} ounces${on ? ", done" : ""}`}
-                onClick={() => toggleServing(i)}
-                className={`flex min-h-12 min-w-12 aspect-square flex-col items-center justify-center rounded-2xl border text-sm font-bold transition-all active:scale-95 ${
-                  on ? "border-accent bg-gradient-to-b from-accent to-accent-deep text-on-accent shadow-lg shadow-accent/20" : "border-line bg-card-2 text-muted"
-                }`}
-              >
-                <DropIcon size={20} />
-                {i + 1}
-              </button>
-            );
-          })}
-        </div>
-      </Card>
+      <WaterChecklist date={date} />
 
       <button type="button" className="btn btn-primary min-h-14 w-full text-lg" data-testid="add-serving-oz" onClick={() => addOz(s.servingOz)}>
         +{s.servingOz} oz
