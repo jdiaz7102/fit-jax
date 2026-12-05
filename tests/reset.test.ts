@@ -205,7 +205,7 @@ describe("weekly schedule", () => {
   const d = createDefaultData();
   const day14 = "2026-12-20";
   const day15 = "2026-12-21";
-  it("Sleep-in weeks (Day 14) use the 7:30 timelines, including Thursday shower at 8:10 and Friday 1:15 payday", () => {
+  it("Sleep-in weeks (Day 14) use the 7:30 timelines, including Thursday shower at 8:10 and Friday beach breakfast and payday", () => {
     expect(morningPhase(d, day14).phase).toBe(1);
     const plan = weekPlan(d, day14);
     expect(plan[1].morning).toEqual(weekdayMorning(1, 1));
@@ -218,18 +218,18 @@ describe("weekly schedule", () => {
     expect(plan[4].morning).toContain("8:10 AM Shower");
     expect(plan[4].morning.some((s) => s.includes("Cold plunge"))).toBe(false);
     expect(plan[5].morning).toEqual(FRIDAY_MORNING_SLEEP);
-    expect(plan[5].morning).toContain("7:30 AM Wake up, pray, pray for others, morning drink: water with lime + creatine (aminos optional), no food");
-    expect(plan[5].morning).toContain("8:30 AM Run (Friday run spot: Key Biscayne or Miami Beach, your pick), done by 10:15 at the latest");
-    expect(plan[5].morning).toContain("10:15 AM Rinse off, back to the car, grab your stuff");
-    expect(plan[5].morning).toContain("10:30 AM Drive home");
+    expect(plan[5].morning).toContain("7:30 AM Wake up, pray, pray for others, morning drink: water with lemon or lime + creatine (aminos optional), no food");
+    expect(plan[5].morning).toContain("8:30 AM Run (Friday run spot: Key Biscayne or Miami Beach, your pick), done by 10:30 at the latest");
+    expect(plan[5].morning).toContain("After the run: Rinse off, back to the car, grab your stuff");
+    expect(plan[5].morning).toContain("Then: Sit-down breakfast outside near the beach (pray before I eat): coffee, a good meal, hang out, no time limit");
+    expect(plan[5].morning).toContain("Anytime Friday: Trading profits payday");
+    expect(plan[5].morning.some((s) => /Drive home|cold lunch|lunch only/i.test(s))).toBe(false);
     expect(plan[5].morning.some((s) => /\bsun\b|tanning|Beach block/i.test(s))).toBe(false);
-    expect(plan[5].morning).toContain("11:00 AM Home: get cold lunch ready");
-    expect(plan[5].morning).toContain("11:30 AM Cold lunch (pray before I eat). Fridays: lunch only, no breakfast");
-    expect(plan[5].morning).toContain("1:15 PM Trading profits payday");
+    
     expect(plan[5].morning.some((s) => s.includes("Cold plunge"))).toBe(false);
-    expect(plan[5].afternoon).toEqual([plan[5].afternoon[0], "Breakup Lounge work"]);
+    expect(plan[5].afternoon).toEqual(["Rest of the day: Breakup Lounge work"]);
   });
-  it("Early mornings (Day 15) use the 6:30 / 6:00 timelines, with Thursday shower at 7:55 and Friday 12:00 payday", () => {
+  it("Early mornings (Day 15) use the 6:30 / 6:00 timelines, with Thursday shower at 7:55 and Friday beach breakfast and payday", () => {
     const plan = weekPlan(d, day15);
     expect(morningPhase(d, day15).phase).toBe(2);
     expect(plan.map((p) => p.weekday)).toEqual([0, 1, 2, 3, 4, 5, 6]);
@@ -246,17 +246,14 @@ describe("weekly schedule", () => {
     expect(plan[4].afternoon.includes("Cold plunge")).toBe(false);
     expect(plan[5].morning).toEqual(FRIDAY_MORNING_EARLY);
     expect(plan[5].morning).toContain("6:00 AM Wake up, pray, pray for others, morning drink: water with lemon or lime + creatine (aminos optional), no food");
-    expect(plan[5].morning).toContain("7:00 AM Run (Friday run spot: Key Biscayne or Miami Beach, your pick), done by 9:00 at the latest");
-    expect(plan[5].morning).toContain("9:00 AM Rinse off, back to the car, grab your stuff");
-    expect(plan[5].morning).toContain("9:15 AM Drive home");
-    expect(plan[5].morning).toContain("9:45 AM Home: get cold lunch ready");
-    expect(plan[5].morning).toContain("10:15 AM Cold lunch (pray before I eat). Fridays: lunch only, no breakfast");
-    expect(plan[5].morning).toContain("12:00 PM Trading profits payday");
-    expect(plan[5].morning.some((s) => /\bsun\b|tanning|Beach block/i.test(s))).toBe(false);
-    expect(plan[5].morning.some((s) => /breakfast/i.test(s) && !s.includes("no breakfast"))).toBe(false);
+    expect(plan[5].morning).toContain("7:00 AM Run (Friday run spot: Key Biscayne or Miami Beach, your pick). Wrap between 7 and 8; 8 to 9 is optional. Done by 9:00 at the latest");
+    expect(plan[5].morning).toContain("After the run: Rinse off, back to the car, grab your stuff");
+    expect(plan[5].morning).toContain("Then: Sit-down breakfast outside near the beach (pray before I eat): coffee, a good meal, hang out, no time limit");
+    expect(plan[5].morning).toContain("Anytime Friday: Trading profits payday");
+    expect(plan[5].morning.some((s) => /Drive home|cold lunch|lunch only|\bsun\b|tanning|Beach block/i.test(s))).toBe(false);
     expect(plan[5].morning.some((s) => s.includes("Day trading"))).toBe(false);
     expect(plan[5].morning.some((s) => s.includes("Cold plunge"))).toBe(false);
-    expect(plan[5].afternoon).toEqual([plan[5].afternoon[0], "Breakup Lounge work"]);
+    expect(plan[5].afternoon).toEqual(["Rest of the day: Breakup Lounge work"]);
     expect(plan[5].afternoon.includes("Run")).toBe(false);
     expect(plan[5].evening).toEqual(["Free"]);
     expect(plan[6].morning).toEqual(["Grounding outdoors: nature", "7:55 AM Cold plunge"]);

@@ -112,19 +112,18 @@ export const WEEKDAY_MORNING_THU_EARLY = [
 ];
 
 /** Phase 2 Friday, 6:00 start. */
+export const FRIDAY_AFTER_RUN = [
+  "After the run: Rinse off, back to the car, grab your stuff",
+  "Then: Sit-down breakfast outside near the beach (pray before I eat): coffee, a good meal, hang out, no time limit",
+  "Anytime Friday: Trading profits payday",
+];
+
 export const FRIDAY_MORNING_EARLY = [
   "6:00 AM Wake up, pray, pray for others, morning drink: water with lemon or lime + creatine (aminos optional), no food",
   "6:10 AM Get dressed and ready",
   "6:30 AM Leave for the beach (about a 30 min drive)",
-  "7:00 AM Run (Friday run spot: Key Biscayne or Miami Beach, your pick), done by 9:00 at the latest",
-  "9:00 AM Rinse off, back to the car, grab your stuff",
-  "9:15 AM Drive home",
-  "9:45 AM Home: get cold lunch ready",
-  "10:15 AM Cold lunch (pray before I eat). Fridays: lunch only, no breakfast",
-  "10:45 AM 1 page of Bible, then 20 min quiet time",
-  "11:10 AM Stretching (30 min) and neck stretch",
-  "11:40 AM Red light therapy mask",
-  "12:00 PM Trading profits payday",
+  "7:00 AM Run (Friday run spot: Key Biscayne or Miami Beach, your pick). Wrap between 7 and 8; 8 to 9 is optional. Done by 9:00 at the latest",
+  ...FRIDAY_AFTER_RUN,
 ];
 
 /** Phase 1 (Sleep-in weeks) Monday-Wednesday, 7:30 start. */
@@ -156,18 +155,11 @@ export const WEEKDAY_MORNING_THU_SLEEP = [
 
 /** Phase 1 Friday, 7:30 start. */
 export const FRIDAY_MORNING_SLEEP = [
-  "7:30 AM Wake up, pray, pray for others, morning drink: water with lime + creatine (aminos optional), no food",
+  "7:30 AM Wake up, pray, pray for others, morning drink: water with lemon or lime + creatine (aminos optional), no food",
   "7:40 AM Get dressed and ready",
   "8:00 AM Leave for the beach (about a 30 min drive)",
-  "8:30 AM Run (Friday run spot: Key Biscayne or Miami Beach, your pick), done by 10:15 at the latest",
-  "10:15 AM Rinse off, back to the car, grab your stuff",
-  "10:30 AM Drive home",
-  "11:00 AM Home: get cold lunch ready",
-  "11:30 AM Cold lunch (pray before I eat). Fridays: lunch only, no breakfast",
-  "12:00 PM 1 page of Bible, then 20 min quiet time",
-  "12:25 PM Stretching (30 min) and neck stretch",
-  "12:55 PM Red light therapy mask",
-  "1:15 PM Trading profits payday",
+  "8:30 AM Run (Friday run spot: Key Biscayne or Miami Beach, your pick), done by 10:30 at the latest",
+  ...FRIDAY_AFTER_RUN,
 ];
 
 /** Weekday morning timeline for a phase. Monday gets the weigh-in shower note. */
@@ -208,12 +200,14 @@ export function dayPlan(data: AppData, weekday: number, next: Workout | null, st
   if ((weekday === 0 || weekday === 6) && weekday === data.settings.weighInWeekday) {
     morning.push("Weigh-in, body fat and BMI log");
   }
-  if (weekdayWork) afternoon.push(`Next workout in rotation${next ? `: ${next.name}, ${next.focus}` : ""}`);
+  // Friday has no gym slot: Breakup Lounge is the rest of the day.
+  if (weekday >= 1 && weekday <= 4) afternoon.push(`Next workout in rotation${next ? `: ${next.name}, ${next.focus}` : ""}`);
   if (weekday === 6) afternoon.push(`Optional: ${strongman ? `${strongman.name}, ${strongman.focus}` : "Day 6 Strongman"}`);
   if (weekday === 0) afternoon.push("Rest day");
-  // Friday's run lives on the morning beach block; Mon/Wed afternoon Run is unchanged. Friday still counts as a run day.
+  // Friday's run lives on the morning timeline; Mon/Wed afternoon Run is unchanged. Friday still counts as a run day.
   if (data.settings.runDays.includes(weekday) && weekday !== 5) afternoon.push("Run");
-  if (weekdayWork) afternoon.push("Breakup Lounge work");
+  if (weekday >= 1 && weekday <= 4) afternoon.push("Breakup Lounge work");
+  if (weekday === 5) afternoon.push("Rest of the day: Breakup Lounge work");
   if (weekday >= 1 && weekday <= 4) evening.push("Learn 1 new dictionary word");
   if (weekday === 0) evening.push("Weekly reflection (journal entry)");
   if (weekday === 5 || weekday === 6) evening.push("Free");
