@@ -90,8 +90,8 @@ describe("Daily Life", () => {
   });
   it("running counts only on scheduled run days (Mon/Wed/Fri)", () => {
     const thu = "2026-12-03", fri = "2026-12-04";
-    expect(lifeSummary(data, undefined, thu).total).toBe(10);
-    expect(lifeSummary(data, undefined, fri).total).toBe(10); // no Day trading on Friday; run still counts
+    expect(lifeSummary(data, undefined, thu).total).toBe(9); // 7 daily + trading + BUL; no cold on Thursday
+    expect(lifeSummary(data, undefined, fri).total).toBe(9); // no Day trading, no cold on Friday; run still counts
     const all = { ...emptyDay(), life: Object.fromEntries(LIFE_ITEMS.map((i) => [i.id, true])) };
     expect(lifeSummary(data, all, thu).status).toBe("complete");
     expect(lifeSummary(data, all, fri).status).toBe("partial");
@@ -115,7 +115,7 @@ describe("Daily Life", () => {
     expect(laserVisible(d, "2026-12-05")).toBe(true);
     expect(laserVisible(d, "2026-12-10")).toBe(false);
     expect(laserVisible(d, "2027-01-03")).toBe(true);
-    expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(10);
+    expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(9);
   });
   it("Neck stretch default note is 'Neck correction'", () => {
     expect(data.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("Neck correction");
@@ -167,6 +167,21 @@ describe("Daily Life", () => {
     });
     expect(custom.lifeItems.find((i) => i.id === "l-trading")?.days).toEqual([1, 3]);
   });
+  it("makes Cold plunge Mon/Tue/Wed/Sat when the stored item is still daily, and leaves a custom set alone", () => {
+    const base = createDefaultData();
+    const withOld = normalizeData({
+      ...base,
+      rev: 8,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-cold" ? { id: i.id, label: i.label, active: true } : i)),
+    });
+    expect(withOld.lifeItems.find((i) => i.id === "l-cold")?.days).toEqual([1, 2, 3, 6]);
+    const custom = normalizeData({
+      ...base,
+      rev: 8,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-cold" ? { ...i, days: [0, 5] } : i)),
+    });
+    expect(custom.lifeItems.find((i) => i.id === "l-cold")?.days).toEqual([0, 5]);
+  });
   it("drops Posture cue (l-posture) from stored checklists and stops counting it; old day flags stay put", () => {
     const base = createDefaultData();
     const stored = [
@@ -181,7 +196,7 @@ describe("Daily Life", () => {
     expect(n.lifeItems.some((i) => i.id === "l-posture")).toBe(false);
     expect(n.lifeItems.map((i) => i.id)).not.toContain("l-posture");
     expect(n.days["2026-12-03"].life?.["l-posture"]).toBe(true); // kept in the day log, unused
-    expect(lifeSummary(n, n.days["2026-12-03"], "2026-12-03")).toMatchObject({ done: 1, total: 10 });
+    expect(lifeSummary(n, n.days["2026-12-03"], "2026-12-03")).toMatchObject({ done: 1, total: 9 });
   });
   it("streak counts consecutive complete days", () => {
     const d = createDefaultData();

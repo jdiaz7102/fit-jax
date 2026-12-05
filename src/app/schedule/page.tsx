@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader, Card } from "@/components/ui";
 import { fromKey, shortDate, todayKey } from "@/lib/dates";
 import { useAppData } from "@/lib/store";
-import { resetStatus, weekPlan, weekdayName } from "@/lib/reset";
+import { morningPhase, resetStatus, weekPlan, weekdayName } from "@/lib/reset";
 
 /** Weekly Schedule: Sun to Sat from the 90 Day Reset. Workouts rotate by completion, so the gym slot is the next one in rotation. */
 export default function SchedulePage() {
@@ -12,6 +12,7 @@ export default function SchedulePage() {
   const rs = resetStatus(data, today);
   const todayWd = fromKey(today).getDay();
   const plan = weekPlan(data, today);
+  const phase = morningPhase(data, today);
   const sub =
     rs.state === "active"
       ? `Day ${rs.day} of ${rs.total}`
@@ -21,6 +22,9 @@ export default function SchedulePage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Weekly schedule" sub={sub} />
+      <p className="text-sm text-muted" data-testid="schedule-phase">
+        <span className="font-semibold">{phase.name}.</span> {phase.note}
+      </p>
       <div className="space-y-3" data-testid="week-schedule">
         {plan.map((p) => (
           <Card key={p.weekday} className={p.weekday === todayWd ? "ring-2 ring-accent" : ""}>
