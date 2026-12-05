@@ -62,6 +62,7 @@ const resetDaily = ["Pray for others", "Pray before I eat", "Read 1 page of the 
 const resetWeekday = (w) => ({ 1: ["Dictionary word of the week"], 2: ["Dictionary word of the week"], 3: ["Dictionary word of the week"], 4: ["Dictionary word of the week", "Pay self"], 5: [], 6: ["Grounding outdoors: nature"], 0: ["Church", "Weekly reflection (journal entry)"] })[w];
 const expectedFor = (w, date) => [...orig10.filter((l) => {
   if (l === "Day trading") return w >= 1 && w <= 4;
+  if (l === "Cold plunge") return [1, 2, 3, 6].includes(w);
   return true;
 }), ...(date >= RESET_START ? [...resetDaily, ...resetWeekday(w)] : [])];
 const EXPECT = expectedFor(wd, today);
@@ -332,7 +333,7 @@ await ctx.setOffline(true);
 await page.goto(BASE + "/").catch(() => {});
 await page.getByTestId("daily-life").waitFor({ timeout: 8000 }).catch(() => {});
 const offCount = await page.getByTestId("dl-count").innerText().catch(() => "");
-ok("works offline (service worker, data intact)", offCount.startsWith(`${4 + ([1, 3, 5].includes(wd) ? 1 : 0)} of`), offCount);
+ok("works offline (service worker, data intact)", offCount.startsWith(`${3 + ([1, 3, 5].includes(wd) ? 1 : 0)} of`), offCount);
 await ctx.setOffline(false);
 
 // 8b. Denied notification permission is handled clearly
@@ -406,7 +407,7 @@ await shot("15-home-reset");
 // Weekly schedule page
 await page.getByTestId("open-schedule").click();
 await page.getByTestId("week-schedule").waitFor();
-const days7 = await page.locator('[data-testid^="sched-"][aria-label]').count();
+const days7 = await page.locator('section[data-testid^="sched-"][aria-label]').count();
 const monMorning = await page.getByTestId("sched-1-morning").innerText();
 const monNight = await page.getByTestId("sched-1-night").innerText();
 const tueMorning = await page.getByTestId("sched-2-morning").innerText();
@@ -421,7 +422,7 @@ const sunNight = await page.getByTestId("sched-0-night").innerText();
 ok("Weekly schedule shows Sunday to Saturday as MORNING and NIGHT checklists", days7 === 7 && monMorning.includes("Wake up at 7") && monNight.includes("Sleep") && /Breakup Lounge work, rest of the day/.test(monMorning), monMorning.slice(0, 240));
 const opening = ["Wake up at 7", "Wash up", "Pray", "Take your supplements, with Adderall, Armour Thyroid, peptides, and creatine", "Read Bible verse for the day", "Mirroring"];
 ok("every day's morning opens with Wake up at 7, Wash, Pray, supplements, verse, and Mirroring", [monMorning, tueMorning, thuMorning, friMorning, satMorning, sunMorning].every((txt) => opening.every((line) => txt.includes(line))) && ![monMorning, tueMorning, thuMorning, friMorning, satMorning, sunMorning].some((txt) => /Superman|5 min minimum|pray for others|wake up naturally|alarm 8:00|from the heart/i.test(txt)), monMorning.slice(0, 240));
-ok("Mon-Thu mornings include trading, gym, dictionary word and Breakup Lounge; Pay self is Thursday only, after trading; Thu has no cold plunge", monMorning.includes("Cold plunge") && monMorning.includes("Shower (Monday: weigh-in, body fat and BMI log first)") && monMorning.includes("Sit down for charts and trade, hard stop") && !monMorning.includes("Pay self") && monMorning.includes("Dictionary word of the week (learn it; pick a fresh word Monday)") && monMorning.includes("Breakup Lounge work, rest of the day") && monMorning.includes("Work out, no rush") && !tueMorning.includes("Monday") && thuMorning.includes("Shower") && !thuMorning.includes("Cold plunge") && thuMorning.includes("Sit down for charts and trade, hard stop") && thuMorning.includes("Pay self") && !/payday/i.test(thuMorning));
+ok("Mon-Thu mornings include trading, gym, dictionary word and Breakup Lounge; Pay self is Thursday only, after trading; Thu has no cold plunge", monMorning.includes("Cold plunge") && monMorning.includes("Shower (Monday: weigh-in, body fat and BMI log first)") && monMorning.includes("Sit down for charts and trade, hard stop") && !monMorning.includes("Pay self") && monMorning.includes("Dictionary word of the week (learn it; pick a fresh word Monday)") && monMorning.includes("Breakup Lounge work, rest of the day") && monMorning.includes("Work out, no rush") && !tueMorning.includes("Shower (Monday") && thuMorning.includes("Shower") && !thuMorning.includes("Cold plunge") && thuMorning.includes("Sit down for charts and trade, hard stop") && thuMorning.includes("Pay self") && !/payday/i.test(thuMorning));
 ok("Mon and Thu nights are peptides, a physical book chapter, quiet time, and Sleep", monNight.includes("Take night peptides (empty stomach)") && monNight.includes("Read one chapter of a physical book") && monNight.includes("Thirty minutes of quiet time / red light mask") && !monNight.includes("on the couch") && !/quiet time with/i.test(monNight) && monNight.includes("Sleep") && thuNight.includes("Read one chapter of a physical book"));
 ok("Friday morning is the 12-item beach-run timeline with Breakfast date and Beach run, no Pay self or Day trading window", friMorning.includes("Lime or lemon water (aminos optional, no food)") && friMorning.includes("Beach run") && !friMorning.includes("Key Biscayne") && !friMorning.includes("Miami Beach") && friMorning.includes("Neck work (10 min)") && friMorning.includes("Exfoliate feet") && friMorning.includes("Breakfast date") && friMorning.includes("Breakup Lounge work, rest of the day") && !friMorning.includes("Pay self") && !/payday/i.test(friMorning) && !friMorning.includes("Get dressed and ready") && !friMorning.includes("Rinse off") && !friMorning.includes("Breakfast near the beach") && !friMorning.includes("Leave for the beach") && !friMorning.includes("Sit down for charts") && !/tanning|Beach block/i.test(friMorning));
 ok("Friday night is peptides, a physical book chapter, quiet time, and Sleep", friNight.includes("Take night peptides (empty stomach)") && friNight.includes("Read one chapter of a physical book") && friNight.includes("Thirty minutes of quiet time / red light mask") && friNight.includes("Sleep"));
