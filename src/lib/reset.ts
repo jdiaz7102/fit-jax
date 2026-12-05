@@ -71,18 +71,14 @@ export const WEEKDAY_MORNING_MON_THU = [
 export const FRIDAY_MORNING = [
   "6:00 AM Wake up, pray, pray for others, morning drink: water with lime + creatine (aminos optional), no food",
   "6:10 AM Get dressed and ready",
-  "6:30 AM Leave for the run (about a 30 min drive)",
-  "7:00 AM Sunrise run (Friday run spot: Key Biscayne or Miami Beach, your pick)",
-  "7:30 AM Drive home",
-  "8:00 AM Peptides and morning supplements",
-  "8:05 AM Cold plunge",
-  "8:15 AM Shower",
-  "8:35 AM Make breakfast",
-  "9:00 AM Breakfast (pray before I eat)",
-  "9:30 AM 1 page of Bible, then 20 min quiet time",
-  "9:55 AM Stretching (30 min) and neck stretch",
-  "10:25 AM Red light therapy mask",
-  "10:45 AM Trading profits payday",
+  "6:30 AM Leave for the beach (about a 30 min drive)",
+  "7:00 AM Beach block: walk, run, chill, sun (Friday run spot: Key Biscayne or Miami Beach, your pick)",
+  "8:30 AM Sit-down breakfast at a restaurant by the beach (pray before I eat)",
+  "9:30 AM Drive home",
+  "10:00 AM 1 page of Bible, then 20 min quiet time",
+  "10:25 AM Stretching (30 min) and neck stretch",
+  "10:55 AM Red light therapy mask",
+  "11:15 AM Trading profits payday",
 ];
 
 /** Monday-Thursday morning, with the Monday weigh-in note on the shower line. */

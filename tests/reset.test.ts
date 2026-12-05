@@ -179,7 +179,7 @@ describe("weekly schedule", () => {
     expect(plan[1].afternoon).toEqual([plan[1].afternoon[0], "Run", "Breakup Lounge work"]);
     expect(plan[2].afternoon).toEqual([plan[2].afternoon[0], "Breakup Lounge work"]); // Tue: no run
     expect(plan[5].morning).toEqual(FRIDAY_MORNING);
-    expect(plan[5].morning).toContain("7:00 AM Sunrise run (Friday run spot: Key Biscayne or Miami Beach, your pick)");
+    expect(plan[5].morning).toContain("7:00 AM Beach block: walk, run, chill, sun (Friday run spot: Key Biscayne or Miami Beach, your pick)");
     expect(plan[5].morning.some((s) => s.includes("Day trading"))).toBe(false);
     expect(plan[5].afternoon).toEqual([plan[5].afternoon[0], "Breakup Lounge work"]); // run is in the morning timeline
     expect(plan[5].afternoon.includes("Run")).toBe(false);
