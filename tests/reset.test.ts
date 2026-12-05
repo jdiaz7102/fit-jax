@@ -3,7 +3,7 @@ import { createDefaultData, DATA_REV, LIFE_ITEMS, RESET_START_DEFAULT } from "@/
 import { normalizeData } from "@/lib/normalize";
 import { emptyDay } from "@/lib/completion";
 import { laserDate, laserVisible, lifeItemApplies, lifeSummary } from "@/lib/life";
-import { BOOK_ITEM_LABEL, BUL_REST, BUL_WITH_OFFSITE, dayPlan, DICT_ITEM_LABEL, FACE_LASER_LABEL, isFirstSundayOfMonth, labels, MONDAY_SHOWER, NIGHT_ITEMS, NIGHT_ITEMS_MON_THU, OPENING_LINES, QUIET_TIME_MON_THU_NIGHT_LABEL, ADDITIONAL_ITEMS, RESET_REMINDERS, resetDate, resetMilestone, resetStatus, RUN_SUBLINE, SUNDAY_NIGHT_ITEMS, PAY_SELF_LABEL, TRADING_LABEL, WAKE_LINE, weekPlan, wordOfWeekKey, wordOfWeekLine } from "@/lib/reset";
+import { BOOK_ITEM_LABEL, BUL_REST, BUL_WITH_OFFSITE, dayPlan, DICT_ITEM_LABEL, FACE_LASER_LABEL, isFaceLaserSunday, labels, MONDAY_SHOWER, NIGHT_ITEMS, NIGHT_ITEMS_MON_THU, OPENING_LINES, QUIET_TIME_MON_THU_NIGHT_LABEL, ADDITIONAL_ITEMS, RESET_REMINDERS, resetDate, resetMilestone, resetStatus, RUN_SUBLINE, SUNDAY_NIGHT_ITEMS, PAY_SELF_LABEL, TRADING_LABEL, WAKE_LINE, weekPlan, wordOfWeekKey, wordOfWeekLine } from "@/lib/reset";
 import type { AppData, DayLog } from "@/lib/types";
 
 // 2026-12-07 is a Monday (Day 1). 2026-12-04 Fri, 12-05 Sat, 12-06 Sun.
@@ -182,7 +182,7 @@ describe("weekly schedule", () => {
     for (const p of plans) {
       expect(labels(p.morning).slice(0, 6)).toEqual(OPENING_LINES);
       expect(p.morning[0].label).toBe("Wake up at 7");
-      expect(p.morning[1].label).toBe("Wash face and brush teeth");
+      expect(p.morning[1].label).toBe("Wash up");
       expect(p.morning[2].label).toBe("Pray");
       expect(p.morning[3].label).toBe("Take your supplements, with Adderall, Armour Thyroid, peptides, and creatine");
       expect(p.morning[4].label).toBe("Read Bible verse for the day");
@@ -286,7 +286,7 @@ describe("weekly schedule", () => {
       "Head home",
       "Make a nice breakfast and eat",
       "Church",
-      FACE_LASER_LABEL, // week of MON 2026-12-07 includes first Sunday Dec 6
+      FACE_LASER_LABEL, // week of MON 2026-12-07 includes the 6-week anchor Sunday Dec 6
       BUL_WITH_OFFSITE,
     ]);
     expect(sun.morning.some((i) => i.id === "s-cold")).toBe(false);
@@ -299,19 +299,23 @@ describe("weekly schedule", () => {
     expect(plan.every((p) => labels(p.morning).includes("Neck work (10 min)") && labels(p.morning).includes("Exfoliate feet"))).toBe(true);
     expect(plan.every((p) => !("alsoToday" in p) || !(p as { alsoToday?: unknown }).alsoToday)).toBe(true);
   });
-  it("shows Face laser on the first Sunday of the month, including Dec 6 2026 before the reset start, and not on later Sundays", () => {
-    expect(isFirstSundayOfMonth("2026-12-06")).toBe(true);
-    expect(isFirstSundayOfMonth("2027-01-03")).toBe(true);
-    expect(isFirstSundayOfMonth("2027-02-07")).toBe(true);
-    expect(isFirstSundayOfMonth("2027-03-07")).toBe(true);
-    expect(isFirstSundayOfMonth("2026-12-13")).toBe(false);
-    expect(isFirstSundayOfMonth("2027-01-10")).toBe(false);
-    const first = weekPlan(d, "2026-12-06")[0];
-    expect(first.date).toBe("2026-12-06");
-    expect(labels(first.morning)).toContain(FACE_LASER_LABEL);
-    const churchIdx = first.morning.findIndex((i) => i.id === "s-church");
-    expect(first.morning[churchIdx + 1].id).toBe("s-laser");
-    expect(labels(weekPlan(d, "2026-12-13")[0].morning)).not.toContain(FACE_LASER_LABEL);
+  it("shows Face laser every 6 weeks on Sundays, anchored at 2026-12-06, and not on other Sundays or first-of-month dates", () => {
+    for (const date of ["2026-12-06", "2027-01-17", "2027-02-28", "2027-04-11", "2027-05-23"]) {
+      expect(isFaceLaserSunday(date)).toBe(true);
+      const sun = weekPlan(d, date)[0];
+      expect(sun.date).toBe(date);
+      expect(labels(sun.morning)).toContain(FACE_LASER_LABEL);
+      const churchIdx = sun.morning.findIndex((i) => i.id === "s-church");
+      expect(sun.morning[churchIdx + 1].id).toBe("s-laser");
+    }
+    for (const date of ["2027-01-03", "2027-02-07", "2027-03-01", "2026-12-13", "2026-11-22"]) {
+      expect(isFaceLaserSunday(date)).toBe(false);
+    }
+    expect(labels(weekPlan(d, "2027-01-03")[0].morning)).not.toContain(FACE_LASER_LABEL);
+    expect(labels(weekPlan(d, "2027-02-07")[0].morning)).not.toContain(FACE_LASER_LABEL);
+    // Mar 1 2027 is a Monday; that week's Sunday is Feb 28, which is a laser Sunday.
+    expect(weekPlan(d, "2027-03-01")[0].date).toBe("2027-02-28");
+    expect(labels(weekPlan(d, "2027-03-01")[0].morning)).toContain(FACE_LASER_LABEL);
   });
   it("keys Word of the week by Monday: Sun Dec 13 maps to Mon Dec 7, and Mon Dec 14 starts a new week", () => {
     expect(wordOfWeekKey("2026-12-13")).toBe("2026-12-07");

@@ -76,7 +76,7 @@ const WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "S
 export const weekdayName = (n: number) => WD[n];
 
 export const WAKE_ITEM: PlanItem = { id: "s-wake", label: "Wake up at 7" };
-export const WASH_ITEM: PlanItem = { id: "s-wash", label: "Wash face and brush teeth" };
+export const WASH_ITEM: PlanItem = { id: "s-wash", label: "Wash up" };
 export const PRAY_ITEM: PlanItem = { id: "s-pray", label: "Pray" };
 export const SUPPS_ITEM: PlanItem = { id: "s-supps", label: "Take your supplements, with Adderall, Armour Thyroid, peptides, and creatine" };
 export const VERSE_ITEM: PlanItem = { id: "s-verse", label: "Read Bible verse for the day" };
@@ -97,7 +97,7 @@ export const BUL_REST = "Breakup Lounge work, rest of the day";
 export const BUL_WITH_OFFSITE =
   "Breakup Lounge work, rest of the day (optional off-site: the Doral place, a Starbucks or Office Edge with the computer and two screens)";
 export const WEEKEND_RUN = "Run outdoors";
-export const FACE_LASER_LABEL = "Face laser (monthly)";
+export const FACE_LASER_LABEL = "Face laser (every 6 weeks)";
 export const FACE_LASER_ITEM: PlanItem = { id: "s-laser", label: FACE_LASER_LABEL };
 export const NECK_ITEM: PlanItem = { id: "s-neck", label: "Neck work (10 min)" };
 export const EXFOLIATE_ITEM: PlanItem = { id: "s-exfoliate", label: "Exfoliate feet" };
@@ -126,10 +126,18 @@ export const OPTIONAL_OFFSITE =
 export const REST_OF_DAY_BUL = BUL_REST;
 export const WEEKEND_HOME_BREAKFAST = "Make a nice breakfast and eat";
 
-/** First Sunday of the month (date 1–7 and weekday Sunday). Independent of the reset start. */
-export function isFirstSundayOfMonth(date: string): boolean {
-  const d = fromKey(date);
-  return d.getDay() === 0 && d.getDate() <= 7;
+/** Anchor Sunday for the 6-week Face laser cadence. Independent of the reset start. */
+export const FACE_LASER_ANCHOR = "2026-12-06";
+export const FACE_LASER_INTERVAL_DAYS = 42;
+
+/** True when `date` is a Sunday and (date - 2026-12-06) is a non-negative multiple of 42 days. */
+export function isFaceLaserSunday(date: string): boolean {
+  const [y, m, d] = date.split("-").map(Number);
+  const [ay, am, ad] = FACE_LASER_ANCHOR.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (dt.getDay() !== 0) return false;
+  const diff = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ay, am - 1, ad)) / 86_400_000);
+  return diff >= 0 && diff % FACE_LASER_INTERVAL_DAYS === 0;
 }
 
 /** Monday date (YYYY-MM-DD) that keys the Word of the week for `date`. */
@@ -239,7 +247,7 @@ function sundayMorning(data: AppData, weekday: number, date?: string): PlanItem[
     { id: "s-home-breakfast", label: WEEKEND_HOME_BREAKFAST },
     { id: "s-church", label: "Church" },
   ];
-  if (date && isFirstSundayOfMonth(date)) items.push(FACE_LASER_ITEM);
+  if (date && isFaceLaserSunday(date)) items.push(FACE_LASER_ITEM);
   items.push(withWordSub({ id: "s-bul", label: BUL_WITH_OFFSITE }, data, date));
   if (weekday === data.settings.weighInWeekday) items.push({ id: "s-weighin", label: "Weigh-in, body fat and BMI log" });
   return items;
@@ -248,7 +256,7 @@ function sundayMorning(data: AppData, weekday: number, date?: string): PlanItem[
 /**
  * The approved weekly layout for one weekday. Workouts rotate by completion, so the gym slot is
  * named from `next`. Timelines do not change with the reset start date.
- * Pass `date` so first-Sunday-of-month items (Face laser) can resolve; weekPlan always provides it.
+ * Pass `date` so 6-week Face laser Sundays can resolve; weekPlan always provides it.
  */
 export function dayPlan(data: AppData, weekday: number, next: Workout | null, date?: string): DayPlan {
   const workout = next;
