@@ -156,12 +156,13 @@ export const HYDRATION_TIMES = ["07:30", "09:00", "10:30", "12:00", "13:30", "15
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
  *  5 = Breakfast rename, Self image + privacy, Weights, home Daily Goals, supplement stack, peptide/supplement calendar marks, monthly+weekly Measurements. */
-export const DATA_REV = 10;
+export const DATA_REV = 11;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
 /** 9 = Cold plunge (l-cold) is Mon, Tue, Wed and Saturday only. */
 /** 10 = Breakup Lounge work (l-bul) applies every day, including Saturday and Sunday. */
+/** 11 = Quiet time label is 15 minutes (was 20) when the stored label is still the old default. */
 
 /** Daily Life checklist, in Jax's order. Running (weekly goal) shows after Gym; Laser facial (monthly) at the end. */
 export const WEEKDAYS_MON_THU = [1, 2, 3, 4];
@@ -197,7 +198,7 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-audiobook", label: "Listen to 1 chapter of an audiobook", active: true, reset: true },
   { id: "l-book", label: "Read 1 chapter of a physical book", active: true, reset: true },
   { id: "l-money", label: "Complete the Money Workbook", active: true, reset: true },
-  { id: "l-quiet", label: "20 minutes of quiet time", active: true, reset: true },
+  { id: "l-quiet", label: "15 minutes of quiet time", active: true, reset: true },
   { id: "l-cook", label: "Cook or meal prep", active: true, reset: true },
   { id: "l-wealth", label: "Work towards your wealth & success", active: true, reset: true },
   { id: "l-dict", label: "Learn 1 new dictionary word", note: "4 new words a week (Mon–Thu).", active: true, reset: true, days: [1, 2, 3, 4] },

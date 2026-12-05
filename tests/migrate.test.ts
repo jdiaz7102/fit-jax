@@ -78,7 +78,7 @@ describe("Daily Life", () => {
     ]);
     expect(data.lifeItems.slice(10).map((i) => i.label)).toEqual([
       "Pray for others", "Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook",
-      "Read 1 chapter of a physical book", "Complete the Money Workbook", "20 minutes of quiet time", "Cook or meal prep",
+      "Read 1 chapter of a physical book", "Complete the Money Workbook", "15 minutes of quiet time", "Cook or meal prep",
       "Work towards your wealth & success", "Learn 1 new dictionary word", "Trading profits payday",
       "Grounding outdoors: nature", "Church", "Weekly reflection (journal entry)",
     ]);
@@ -196,6 +196,21 @@ describe("Daily Life", () => {
       lifeItems: base.lifeItems.map((i) => (i.id === "l-bul" ? { ...i, days: [1, 3] } : i)),
     });
     expect(custom.lifeItems.find((i) => i.id === "l-bul")?.days).toEqual([1, 3]);
+  });
+  it("renames 20 minutes of quiet time to 15 minutes when the stored label is still the old default, and leaves a custom label alone", () => {
+    const base = createDefaultData();
+    const withOld = normalizeData({
+      ...base,
+      rev: 10,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-quiet" ? { ...i, label: "20 minutes of quiet time" } : i)),
+    });
+    expect(withOld.lifeItems.find((i) => i.id === "l-quiet")?.label).toBe("15 minutes of quiet time");
+    const custom = normalizeData({
+      ...base,
+      rev: 10,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-quiet" ? { ...i, label: "My quiet practice" } : i)),
+    });
+    expect(custom.lifeItems.find((i) => i.id === "l-quiet")?.label).toBe("My quiet practice");
   });
   it("drops Posture cue (l-posture) from stored checklists and stops counting it; old day flags stay put", () => {
     const base = createDefaultData();
