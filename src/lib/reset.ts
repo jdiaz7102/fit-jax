@@ -187,7 +187,6 @@ export function weekdayMorning(weekday: number, phase: MorningPhase = 2): string
  * Weekends stay untimed, except Saturday's 7:55 AM Cold plunge next to grounding.
  */
 export function dayPlan(data: AppData, weekday: number, next: Workout | null, strongman?: Workout, phase: MorningPhase = 2): DayPlan {
-  const weekdayWork = weekday >= 1 && weekday <= 5;
   const morning: string[] = weekdayMorning(weekday, phase);
   const afternoon: string[] = [];
   const evening: string[] = [];
