@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { updateDay, update, useAppData } from "@/lib/store";
-import { fromKey, prettyDate, todayKey } from "@/lib/dates";
+import { prettyDate, todayKey } from "@/lib/dates";
 import { activeLifeItems, isRunDay, laserDoneOn, laserVisible, lifeStreak, lifeSummary, monthKey, runsThisWeek } from "@/lib/life";
 import { suggestWorkout } from "@/lib/rotation";
 import { CheckBox } from "./ui";
@@ -117,7 +117,7 @@ export default function DailyLife({ date }: { date: string }) {
 
       <div className="space-y-2" data-testid="dl-list">
         {activeLifeItems(data, date)
-          .filter((item) => !(item.id === "l-book" && [1, 2, 3, 4].includes(fromKey(date).getDay())))
+          .filter((item) => item.id !== "l-book" && item.id !== "l-neck" && item.id !== "l-foot")
           .map((item, idx, list) => (
           <div key={item.id} className="space-y-2">
             {item.reset && !list[idx - 1]?.reset && (

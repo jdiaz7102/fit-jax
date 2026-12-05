@@ -85,7 +85,7 @@ describe("completion %", () => {
     const before = workoutSetProgress(w3, d);
     expect(before.total).toBe(3 * 5 + 1 + 1); // 5 core x3, stretching, one cardio
     d.workout.sets["w3-run"] = [{ weight: null, reps: null, done: true }];
-    d.workout.sets["w3-pickleball"] = [{ weight: null, reps: null, done: true }]; // not chosen → ignored
+    d.workout.sets["w3-not-chosen"] = [{ weight: null, reps: null, done: true }]; // not chosen → ignored
     expect(workoutSetProgress(w3, d).done).toBe(1);
   });
 });

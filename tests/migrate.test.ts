@@ -73,13 +73,13 @@ describe("Daily Life", () => {
   const data = createDefaultData();
   it("has the agreed order, Pray first (original 10 unchanged; 90 Day Reset items after)", () => {
     expect(data.lifeItems.slice(0, 10).map((i) => i.label)).toEqual([
-      "Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck stretch",
+      "Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck work",
       "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge",
     ]);
     expect(data.lifeItems.slice(10).map((i) => i.label)).toEqual([
       "Pray for others", "Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook",
-      "Read one chapter of a physical book", "Complete the Money Workbook", "Quiet time (30 min) with the red light mask, at night", "Cook or meal prep",
-      "Work towards your wealth & success", "Dictionary word of the week", "Trading profits payday",
+      "Read one chapter of a physical book", "Complete the Money Workbook", "Thirty minutes of quiet time / red light mask", "Cook or meal prep",
+      "Work towards your wealth & success", "Dictionary word of the week", "Pay self",
       "Grounding outdoors: nature", "Church", "Weekly reflection (journal entry)",
     ]);
   });
@@ -134,17 +134,63 @@ describe("Daily Life", () => {
     });
     expect(custom.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("My own reminder");
   });
-  it("renames prior quiet-time default labels to the red-light night wording, and leaves a custom label alone", () => {
+  it("renames prior neck labels to Neck work and leaves a custom label alone", () => {
+    const base = createDefaultData();
+    for (const oldLabel of ["Neck hump", "Neck stretch", "Neck exercises"]) {
+      const n = normalizeData({
+        ...base,
+        rev: 12,
+        lifeItems: base.lifeItems.map((i) => (i.id === "l-neck" ? { ...i, label: oldLabel } : i)),
+      });
+      expect(n.lifeItems.find((i) => i.id === "l-neck")?.label).toBe("Neck work");
+    }
+    const custom = normalizeData({
+      ...base,
+      rev: 12,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-neck" ? { ...i, label: "My neck routine" } : i)),
+    });
+    expect(custom.lifeItems.find((i) => i.id === "l-neck")?.label).toBe("My neck routine");
+  });
+  it("renames prior payday labels to Pay self and moves Friday-only days to Thursday, leaving custom values alone", () => {
+    const base = createDefaultData();
+    for (const oldLabel of ["Trading profits payday", "Trading profits payday check", "Payday check"]) {
+      const n = normalizeData({
+        ...base,
+        rev: 12,
+        lifeItems: base.lifeItems.map((i) => (i.id === "l-payday" ? { ...i, label: oldLabel, days: [5] } : i)),
+      });
+      expect(n.lifeItems.find((i) => i.id === "l-payday")?.label).toBe("Pay self");
+      expect(n.lifeItems.find((i) => i.id === "l-payday")?.days).toEqual([4]);
+    }
+    const custom = normalizeData({
+      ...base,
+      rev: 12,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-payday" ? { ...i, label: "Bonus day", days: [5] } : i)),
+    });
+    expect(custom.lifeItems.find((i) => i.id === "l-payday")?.label).toBe("Bonus day");
+    expect(custom.lifeItems.find((i) => i.id === "l-payday")?.days).toEqual([4]);
+    const customDays = normalizeData({
+      ...base,
+      rev: 12,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-payday" ? { ...i, label: "Pay self", days: [1, 2] } : i)),
+    });
+    expect(customDays.lifeItems.find((i) => i.id === "l-payday")?.days).toEqual([1, 2]);
+  });
+  it("renames prior quiet-time default labels to Thirty minutes of quiet time / red light mask, and leaves a custom label alone", () => {
     const base = createDefaultData();
     const priorFifteen = "15 minutes of quiet time";
     const priorTwenty = `${20} minutes of quiet time`;
-    for (const oldLabel of [priorFifteen, priorTwenty]) {
+    const priorThirtyAtNight = "Quiet time (30 min) with the red light mask, at night";
+    const priorCouch = "Quiet time (30 min) with the red light mask, on the couch or wherever you like";
+    const priorCouchLong = "Quiet time (30 min) with the red light mask, on the couch or wherever you like: everything off, phone on Do Not Disturb or off";
+    const priorShort = "Quiet time (30 min) with the red light mask";
+    for (const oldLabel of [priorFifteen, priorTwenty, priorThirtyAtNight, priorCouch, priorCouchLong, priorShort]) {
       const withOld = normalizeData({
         ...base,
         rev: 11,
         lifeItems: base.lifeItems.map((i) => (i.id === "l-quiet" ? { ...i, label: oldLabel } : i)),
       });
-      expect(withOld.lifeItems.find((i) => i.id === "l-quiet")?.label).toBe("Quiet time (30 min) with the red light mask, at night");
+      expect(withOld.lifeItems.find((i) => i.id === "l-quiet")?.label).toBe("Thirty minutes of quiet time / red light mask");
     }
     const custom = normalizeData({
       ...base,

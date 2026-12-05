@@ -1,4 +1,4 @@
-import type { AppData, Exercise, ExerciseSection, LifeItem, OneTimeTodo, Supplement, Workout } from "./types";
+import type { AppData, Exercise, ExerciseSection, LifeItem, Supplement, Workout } from "./types";
 import { VERIFIED_VIDEOS } from "./videos";
 
 // Stable ids keep history linked to exercises even if names are edited later.
@@ -74,7 +74,6 @@ export const DEFAULT_WORKOUTS: Workout[] = [
     note: "Choose one cardio activity, then 3 rounds of the core circuit.",
     active: true,
     exercises: [
-      ex("w3-pickleball", "Pickleball", "cardio", 1, "60–90 min"),
       ex("w3-incline", "Incline Walk", "cardio", 1, "1+ mile", { video: "Incline Treadmill Walk" }),
       ex("w3-run", "Run", "cardio", 1, "1+ mile"),
       ex("w3-ski", "Ski Machine", "cardio", 1, "15+ min", { video: "Ski Machine" }),
@@ -156,7 +155,7 @@ export const HYDRATION_TIMES = ["07:30", "09:00", "10:30", "12:00", "13:30", "15
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
  *  5 = Breakfast rename, Self image + privacy, Weights, home Daily Goals, supplement stack, peptide/supplement calendar marks, monthly+weekly Measurements. */
-export const DATA_REV = 12;
+export const DATA_REV = 13;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -164,6 +163,7 @@ export const DATA_REV = 12;
 /** 10 = Breakup Lounge work (l-bul) applies every day, including Saturday and Sunday. */
 /** 11 = Quiet time label is 15 minutes (was 20) when the stored label is still the old default. */
 /** 12 = Quiet time is 30 min with the red light mask at night; l-dict becomes Dictionary word of the week; l-book wording. */
+/** 13 = l-neck label is Neck work; Day 3 workout no longer includes a Pickleball checklist exercise; l-payday is Pay self on Thursday only; quiet time label is Thirty minutes of quiet time / red light mask. */
 
 /** Daily Life checklist, in Jax's order. Running (weekly goal) shows after Gym; Laser facial (monthly) at the end. */
 export const WEEKDAYS_MON_THU = [1, 2, 3, 4];
@@ -172,8 +172,6 @@ export const COLD_PLUNGE_DAYS = [1, 2, 3, 6];
 /** Default 90 Day Reset Day 1. */
 export const RESET_START_DEFAULT = "2026-12-07";
 
-/** One-time (not daily) to-dos. Added once by id; checking one off is permanent until undone. */
-export const DEFAULT_ONE_TIME_TODOS: OneTimeTodo[] = [{ id: "t-basketball", label: "Order a basketball" }];
 export const RESET_LENGTH = 90;
 /** The five Sunday reflection prompts shown under "Weekly reflection". */
 export const REFLECTION_PROMPTS = [
@@ -190,7 +188,7 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-gym", label: "Gym", active: true },
   { id: "l-bul", label: "Breakup Lounge work", active: true },
   { id: "l-stretch", label: "Stretching (30 minutes minimum)", active: true },
-  { id: "l-neck", label: "Neck stretch", note: "Neck correction", active: true },
+  { id: "l-neck", label: "Neck work", note: "Neck correction", active: true },
   { id: "l-foot", label: "Foot scrub", active: true },
   { id: "l-redlight", label: "Red light therapy mask", note: "Anytime, day or night.", active: true },
   { id: "l-selfimage", label: "Self image", note: "Take a moment to check in with how you see yourself today.", active: true, private: true },
@@ -202,11 +200,11 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-audiobook", label: "Listen to 1 chapter of an audiobook", active: true, reset: true },
   { id: "l-book", label: "Read one chapter of a physical book", active: true, reset: true },
   { id: "l-money", label: "Complete the Money Workbook", active: true, reset: true },
-  { id: "l-quiet", label: "Quiet time (30 min) with the red light mask, at night", active: true, reset: true },
+  { id: "l-quiet", label: "Thirty minutes of quiet time / red light mask", active: true, reset: true },
   { id: "l-cook", label: "Cook or meal prep", active: true, reset: true },
   { id: "l-wealth", label: "Work towards your wealth & success", active: true, reset: true },
   { id: "l-dict", label: "Dictionary word of the week", note: "1 new word a week: pick a fresh word Monday, use the same word Monday through Thursday.", active: true, reset: true, days: [1, 2, 3, 4] },
-  { id: "l-payday", label: "Trading profits payday", active: true, reset: true, days: [5] },
+  { id: "l-payday", label: "Pay self", active: true, reset: true, days: [4] },
   { id: "l-grounding", label: "Grounding outdoors: nature", active: true, reset: true, days: [6] },
   { id: "l-church", label: "Church", active: true, reset: true, days: [0] },
   { id: "l-reflect", label: "Weekly reflection (journal entry)", active: true, reset: true, days: [0] },
@@ -302,7 +300,6 @@ export function createDefaultData(): AppData {
     lifeItems: LIFE_ITEMS.map((i) => ({ ...i, ...(i.days ? { days: [...i.days] } : {}) })),
     laserDone: {},
     rev: DATA_REV,
-    oneTimeTodos: DEFAULT_ONE_TIME_TODOS.map((x) => ({ ...x })),
     wordOfWeek: {},
     scheduleRefs: [],
     days: {},

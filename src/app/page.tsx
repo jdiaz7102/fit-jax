@@ -11,7 +11,6 @@ import ResetCard from "@/components/ResetCard";
 import { resetMilestone } from "@/lib/reset";
 import DailyGoals from "@/components/DailyGoals";
 import MeasuresCard from "@/components/MeasuresCard";
-import OneTimeTodos from "@/components/OneTimeTodos";
 import WordOfWeek from "@/components/WordOfWeek";
 import { anyPeptideLogged } from "@/lib/peptides";
 import { anySupplementTaken } from "@/lib/supplements";
@@ -141,9 +140,6 @@ export default function HomePage() {
         <DailyLife date={selected} />
         <div className="mt-4">
           <WordOfWeek date={selected} />
-        </div>
-        <div className="mt-4">
-          <OneTimeTodos />
         </div>
         <div className="mt-4">
           <ResetCard date={selected} />

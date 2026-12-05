@@ -212,6 +212,8 @@ export interface DayLog {
   life?: Record<string, boolean>;
   /** Weekly schedule checklist for this date, item id → done. A new date starts empty. */
   schedule?: Record<string, boolean>;
+  /** Additional (unnumbered) extras for this date: done + optional time/what note. */
+  additional?: Record<string, AdditionalLog>;
   /** Running: ran this day */
   run?: boolean;
   /** Workout notes: how the session felt, energy, anything (also on rest days) */
@@ -239,16 +241,15 @@ export interface PhotoMeta {
   createdAt: string;
 }
 
+export interface AdditionalLog {
+  done?: boolean;
+  /** Free-text time or what (e.g. "7 PM pickleball"). */
+  note?: string;
+}
+
 export interface WordOfWeek {
   word: string;
   meaning?: string;
-}
-
-export interface OneTimeTodo {
-  id: string;
-  label: string;
-  done?: boolean;
-  doneAt?: string;
 }
 
 export interface AppData {
@@ -285,8 +286,6 @@ export interface AppData {
   goalPhotoId?: string;
   /** data migration revision */
   rev?: number;
-  /** One-time to-dos (not daily). Checking one off persists until undone. */
-  oneTimeTodos: OneTimeTodo[];
   /** Word of the week, keyed by that week's Monday (YYYY-MM-DD). */
   wordOfWeek: Record<string, WordOfWeek>;
   scheduleRefs: ScheduleRef[];

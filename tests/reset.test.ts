@@ -3,7 +3,7 @@ import { createDefaultData, DATA_REV, LIFE_ITEMS, RESET_START_DEFAULT } from "@/
 import { normalizeData } from "@/lib/normalize";
 import { emptyDay } from "@/lib/completion";
 import { laserDate, laserVisible, lifeItemApplies, lifeSummary } from "@/lib/life";
-import { BOOK_ITEM_LABEL, BUL_REST, BUL_WITH_OFFSITE, dayPlan, DICT_ITEM_LABEL, FACE_LASER_LABEL, isFirstSundayOfMonth, labels, MONDAY_SHOWER, NIGHT_ITEMS, NIGHT_ITEMS_MON_THU, OPENING_LINES, QUIET_TIME_MON_THU_NIGHT_LABEL, QUIET_TIME_NIGHT_LABEL, RESET_REMINDERS, resetDate, resetMilestone, resetStatus, RUN_SUBLINE, SUNDAY_NIGHT_ITEMS, TRADING_LABEL, WAKE_LINE, weekPlan, wordOfWeekKey, wordOfWeekLine } from "@/lib/reset";
+import { BOOK_ITEM_LABEL, BUL_REST, BUL_WITH_OFFSITE, dayPlan, DICT_ITEM_LABEL, FACE_LASER_LABEL, isFirstSundayOfMonth, labels, MONDAY_SHOWER, NIGHT_ITEMS, NIGHT_ITEMS_MON_THU, OPENING_LINES, QUIET_TIME_MON_THU_NIGHT_LABEL, ADDITIONAL_ITEMS, RESET_REMINDERS, resetDate, resetMilestone, resetStatus, RUN_SUBLINE, SUNDAY_NIGHT_ITEMS, PAY_SELF_LABEL, TRADING_LABEL, WAKE_LINE, weekPlan, wordOfWeekKey, wordOfWeekLine } from "@/lib/reset";
 import type { AppData, DayLog } from "@/lib/types";
 
 // 2026-12-07 is a Monday (Day 1). 2026-12-04 Fri, 12-05 Sat, 12-06 Sun.
@@ -24,7 +24,7 @@ function rev5(): Partial<AppData> {
 
 describe("DATA_REV 6 migration", () => {
   it("bumps the revision and adds the 90 Day Reset items after the originals", () => {
-    expect(DATA_REV).toBe(12);
+    expect(DATA_REV).toBe(13);
     const n = normalizeData(rev5());
     expect(n.rev).toBe(DATA_REV);
     expect(n.lifeItems.length).toBe(LIFE_ITEMS.length);
@@ -92,8 +92,9 @@ describe("day applicability", () => {
   it("weekday items show only on their day", () => {
     expect(lifeItemApplies(d, item("l-dict"), THU)).toBe(true);
     expect(lifeItemApplies(d, item("l-dict"), FRI)).toBe(false);
-    expect(lifeItemApplies(d, item("l-payday"), FRI)).toBe(true);
-    expect(lifeItemApplies(d, item("l-payday"), THU)).toBe(false);
+    expect(lifeItemApplies(d, item("l-payday"), THU)).toBe(true);
+    expect(lifeItemApplies(d, item("l-payday"), FRI)).toBe(false);
+    expect(lifeItemApplies(d, item("l-payday"), MON)).toBe(false);
     expect(lifeItemApplies(d, item("l-grounding"), SAT)).toBe(true);
     expect(lifeItemApplies(d, item("l-grounding"), SUN)).toBe(false);
     expect(lifeItemApplies(d, item("l-church"), SUN)).toBe(true);
@@ -121,10 +122,11 @@ describe("day applicability", () => {
     // Before the reset: 8 always-on items (7 daily + BUL every day; cold plunge is Mon/Tue/Wed/Sat) + trading Mon-Thu
     expect(lifeSummary(d, undefined, "2026-12-06").total).toBe(8); // Sunday: 7 + BUL, no trading/cold
     expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(9); // Thursday: 7 + trading + BUL, no cold, no run
-    // Reset days: 7 daily + BUL + 9 daily reset = 17; + cold Mon/Tue/Wed/Sat; + trading Mon-Thu; + dict Mon-Thu; + run Mon/Wed/Fri; + payday Fri + grounding Sat + church/reflection Sun
+    // Reset days: 7 daily + BUL + 9 daily reset = 17; + cold Mon/Tue/Wed/Sat; + trading Mon-Thu; + dict Mon-Thu; + run Mon/Wed/Fri; + payday Thu + grounding Sat + church/reflection Sun
     expect(lifeSummary(d, undefined, TUE).total).toBe(17 + 1 + 1 + 1); // Tue: cold, trading, dict (BUL in the 17)
     expect(lifeSummary(d, undefined, MON).total).toBe(17 + 1 + 1 + 1 + 1); // + run
-    expect(lifeSummary(d, undefined, FRI).total).toBe(17 + 1 + 1); // payday + run (no trading, no dict, no cold)
+    expect(lifeSummary(d, undefined, THU).total).toBe(17 + 1 + 1 + 1); // trading + dict + payday (no cold, no run)
+    expect(lifeSummary(d, undefined, FRI).total).toBe(17 + 1); // run only (no payday, no trading, no dict, no cold)
     expect(lifeSummary(d, undefined, SAT).total).toBe(17 + 1 + 1); // cold + grounding
     expect(lifeSummary(d, undefined, SUN).total).toBe(17 + 2); // church + reflection, no cold
   });
@@ -214,6 +216,8 @@ describe("weekly schedule", () => {
     expect(mon.morning.find((i) => i.id === "s-shower")?.label).toBe(MONDAY_SHOWER);
     expect(labels(mon.morning)).toContain("1 page of Bible");
     expect(labels(mon.morning)).toContain("Stretch (30 min)");
+    expect(labels(mon.morning)).toContain("Neck work (10 min)");
+    expect(labels(mon.morning)).toContain("Exfoliate feet");
     expect(labels(mon.morning)).toContain("Cold plunge");
     expect(labels(mon.morning)).toContain(TRADING_LABEL);
     expect(mon.morning.find((i) => i.id === "s-workout")?.label).toContain("Work out, no rush: Day 1, Glutes + Quads + Lower Abs");
@@ -227,42 +231,58 @@ describe("weekly schedule", () => {
     expect(plan[2].morning.find((i) => i.id === "s-shower")?.label).toBe("Shower");
     expect(labels(plan[3].morning)).toContain("Cold plunge");
     const thu = plan[4];
-    expect(labels(thu.morning)).toHaveLength(19);
+    expect(labels(thu.morning)).toHaveLength(20);
     expect(thu.morning.some((i) => i.id === "s-cold")).toBe(false);
     expect(thu.morning.find((i) => i.id === "s-shower")?.label).toBe("Shower");
     expect(thu.morning.find((i) => i.id === "s-workout")?.sub).toBeUndefined();
+    const thuTrade = thu.morning.findIndex((i) => i.id === "s-trading");
+    expect(thu.morning[thuTrade].label).toBe(TRADING_LABEL);
+    expect(thu.morning[thuTrade + 1].label).toBe(PAY_SELF_LABEL);
     expect(labels(thu.morning).slice(-3)).toEqual(["Come home, cook and eat", DICT_ITEM_LABEL, BUL_REST]);
     expect(labels(thu.night)).toEqual(labels(NIGHT_ITEMS_MON_THU));
+    expect(plan[1].morning.some((i) => i.id === "s-payday")).toBe(false);
+    expect(plan[2].morning.some((i) => i.id === "s-payday")).toBe(false);
+    expect(plan[3].morning.some((i) => i.id === "s-payday")).toBe(false);
     const fri = plan[5];
     expect(labels(fri.morning)).toEqual([
       ...OPENING_LINES,
       "Lime or lemon water (aminos optional, no food)",
       "Beach run",
+      "Neck work (10 min)",
+      "Exfoliate feet",
       "Breakfast date",
-      "Trading profits payday check",
       BUL_REST,
     ]);
-    expect(fri.morning).toHaveLength(11);
-    expect(fri.morning.find((i) => i.id === "s-beach-run")?.sub).toBe("Key Biscayne or Miami Beach");
+    expect(fri.morning).toHaveLength(12);
+    expect(fri.morning.some((i) => i.id === "s-payday" || /payday|Pay self/i.test(i.label))).toBe(false);
+    expect(fri.morning.find((i) => i.id === "s-beach-run")?.label).toBe("Beach run");
+    expect(fri.morning.find((i) => i.id === "s-beach-run")?.sub).toBeUndefined();
     expect(fri.morning.some((i) => i.id === "s-run" || i.id === "s-rinse" || i.id === "s-dress")).toBe(false);
-    expect(labels(fri.night)).toEqual(labels(NIGHT_ITEMS));
-    expect(fri.night).toHaveLength(3);
-    expect(fri.night[1].label).toBe(QUIET_TIME_NIGHT_LABEL);
+    expect(labels(fri.night)).toEqual(labels(NIGHT_ITEMS_MON_THU));
+    expect(fri.night).toHaveLength(4);
+    expect(fri.night[1].label).toBe(BOOK_ITEM_LABEL);
+    expect(fri.night[2].label).toBe(QUIET_TIME_MON_THU_NIGHT_LABEL);
     const sat = plan[6];
     expect(labels(sat.morning)).toEqual([
       ...OPENING_LINES,
-      "Run at the beach, Amelia Earhart Park or Peacock Park (your pick)",
+      "Run outdoors",
       "Cold plunge after the run",
+      "Neck work (10 min)",
+      "Exfoliate feet",
       "Cook and eat",
       BUL_WITH_OFFSITE,
     ]);
-    expect(sat.morning).toHaveLength(10);
+    expect(sat.morning).toHaveLength(12);
     expect(sat.morning.some((i) => i.label === "Head home")).toBe(false);
     expect(labels(sat.night)).toEqual(labels(NIGHT_ITEMS));
+    expect(sat.night).toHaveLength(4);
+    expect(sat.night[1].label).toBe(BOOK_ITEM_LABEL);
     const sun = plan[0];
     expect(labels(sun.morning)).toEqual([
       ...OPENING_LINES,
-      "Run at the beach, Amelia Earhart Park or Peacock Park (your pick)",
+      "Run outdoors",
+      "Neck work (10 min)",
+      "Exfoliate feet",
       "Head home",
       "Make a nice breakfast and eat",
       "Church",
@@ -271,7 +291,12 @@ describe("weekly schedule", () => {
     ]);
     expect(sun.morning.some((i) => i.id === "s-cold")).toBe(false);
     expect(labels(sun.night)).toEqual(labels(SUNDAY_NIGHT_ITEMS));
+    expect(sun.night).toHaveLength(5);
     expect(sun.night[0].kind).toBe("reflection");
+    expect(sun.night[2].label).toBe(BOOK_ITEM_LABEL);
+    expect(sun.night.map((i) => i.id)).toEqual(["s-reflection", "s-night-pep", "s-book", "s-quiet", "s-sleep"]);
+    expect(plan.every((p) => p.night.some((i) => i.id === "s-book" && i.label === BOOK_ITEM_LABEL))).toBe(true);
+    expect(plan.every((p) => labels(p.morning).includes("Neck work (10 min)") && labels(p.morning).includes("Exfoliate feet"))).toBe(true);
     expect(plan.every((p) => !("alsoToday" in p) || !(p as { alsoToday?: unknown }).alsoToday)).toBe(true);
   });
   it("shows Face laser on the first Sunday of the month, including Dec 6 2026 before the reset start, and not on later Sundays", () => {
@@ -302,6 +327,33 @@ describe("weekly schedule", () => {
   });
   it("shows the same standing reminders every day, not as checklist items", () => {
     expect(RESET_REMINDERS).toEqual(["Pray before you eat (every time you eat)", "Be aware of your posture"]);
+  });
+  it("Additional extras are Walk-free: Pickleball, Sports, Run, Scenic walk, Chill — unnumbered and not in progress", () => {
+    expect(ADDITIONAL_ITEMS.map((i) => i.label)).toEqual(["Pickleball", "Sports", "Run", "Scenic walk", "Chill"]);
+    expect(ADDITIONAL_ITEMS.map((i) => i.id)).toEqual(["a-pickleball", "a-sports", "a-run", "a-scenic-walk", "a-chill"]);
+  });
+  it("Pickleball appears only in Additional, never in numbered MORNING/NIGHT lists or reminders", () => {
+    const d = createDefaultData();
+    for (const p of weekPlan(d, MON)) {
+      const numbered = [...labels(p.morning), ...labels(p.night), ...(p.morning.flatMap((i) => (i.sub ? [i.sub] : [])))];
+      expect(numbered.some((s) => /pickleball/i.test(s))).toBe(false);
+    }
+    expect(RESET_REMINDERS.some((s) => /pickleball/i.test(s))).toBe(false);
+    expect(ADDITIONAL_ITEMS.some((i) => i.id === "a-pickleball" && i.label === "Pickleball")).toBe(true);
+  });
+  it("no MORNING or NIGHT item text has a clock time except Wake up at 7", () => {
+    const clock = /(?:\b(?:1[0-2]|[1-9])(?::[0-5]\d)?\s*(?:AM|PM)\b)|(?:\b(?:[01]?\d|2[0-3]):[0-5]\d\b)|(?:\b\d{1,2}\s*(?:to|–|-)\s*\d{1,2}\b)|(?:~\s*\d{1,2})/i;
+    const d = createDefaultData();
+    for (const p of weekPlan(d, MON)) {
+      for (const item of [...p.morning, ...p.night]) {
+        if (item.id === "s-wake") {
+          expect(item.label).toBe("Wake up at 7");
+          continue;
+        }
+        const text = [item.label, item.sub ?? ""].join(" ");
+        expect(text, text).not.toMatch(clock);
+      }
+    }
   });
   it("the next workout follows completion, not the weekday", () => {
     const e = createDefaultData();

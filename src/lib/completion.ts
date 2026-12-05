@@ -21,6 +21,8 @@ export function emptyDay(): DayLog {
     steps: null,
     sleepHours: null,
     notes: "",
+    schedule: {},
+    additional: {},
   };
 }
 

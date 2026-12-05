@@ -1,7 +1,7 @@
-import { createDefaultData, DATA_REV, DEFAULT_ONE_TIME_TODOS, DEFAULT_SUPPLEMENTS, LIFE_ITEMS, MORNING_HABITS, RETIRED_MORNING_IDS } from "./defaults";
+import { createDefaultData, DATA_REV, DEFAULT_SUPPLEMENTS, LIFE_ITEMS, MORNING_HABITS, RETIRED_MORNING_IDS } from "./defaults";
 import { emptyDay } from "./completion";
 import { isDateKey } from "./dates";
-import type { AppData, CustomMeasureDef, DayLog, Habit, LifeItem, MeasureEntry, OneTimeTodo, PeptideGroup, Reminder, Supplement, TrackerDef, WordOfWeek, Workout } from "./types";
+import type { AppData, CustomMeasureDef, DayLog, Habit, LifeItem, MeasureEntry, PeptideGroup, Reminder, Supplement, TrackerDef, WordOfWeek, Workout } from "./types";
 
 function isObj(x: unknown): x is Record<string, unknown> {
   return !!x && typeof x === "object" && !Array.isArray(x);
@@ -29,6 +29,7 @@ export function normalizeData(input: unknown): AppData {
         waterExtras: Array.isArray(day.waterExtras) ? day.waterExtras : [],
         notes: typeof day.notes === "string" ? day.notes : "",
         schedule: isObj(day.schedule) ? (day.schedule as Record<string, boolean>) : {},
+        additional: isObj(day.additional) ? (day.additional as DayLog["additional"]) : {},
       };
     }
   }
@@ -89,7 +90,6 @@ export function normalizeData(input: unknown): AppData {
     ...(typeof d.peptideReminderLastFiredNight === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.peptideReminderLastFiredNight)
       ? { peptideReminderLastFiredNight: d.peptideReminderLastFiredNight }
       : {}),
-    oneTimeTodos: migrateOneTimeTodos(d),
     wordOfWeek: migrateWordOfWeek(d),
     scheduleRefs: arr(d.scheduleRefs, []),
     days,
@@ -132,28 +132,45 @@ function migrateMorning(d: Partial<AppData>): Habit[] {
 }
 
 /** Rev 3: add Day 6 (w6) to stored workouts if missing; edited workouts are left exactly as they are. */
+function stripPickleballExercise(list: Workout[]): Workout[] {
+  return list.map((w) => {
+    if (!w || w.id !== "w3" || !Array.isArray(w.exercises)) return w;
+    const exercises = w.exercises.filter((e) => e && e.id !== "w3-pickleball");
+    return exercises.length === w.exercises.length ? w : { ...w, exercises };
+  });
+}
+
 function migrateWorkouts(d: Partial<AppData>, defaults: Workout[]): Workout[] {
-  if (!Array.isArray(d.workouts)) return defaults;
+  if (!Array.isArray(d.workouts)) return stripPickleballExercise(defaults);
   const list = d.workouts as Workout[];
-  if ((d.rev ?? 1) >= 3 || list.some((w) => w && w.id === "w6")) return list;
+  if ((d.rev ?? 1) >= 3 || list.some((w) => w && w.id === "w6")) return stripPickleballExercise(list);
   const w6 = defaults.find((w) => w.id === "w6")!;
   const pos = Math.max(0, ...list.map((w) => (typeof w?.position === "number" ? w.position : 0))) + 1;
-  return [...list, { ...w6, position: Math.max(6, pos) }];
+  return stripPickleballExercise([...list, { ...w6, position: Math.max(6, pos) }]);
 }
 
 /** Old default subtitle for the neck stretch item; migrate only when a stored note still equals this exact string. */
 const OLD_NECK_NOTE = "Lie back with a basketball under your neck.";
 /** Old default Daily Life label for l-neck; migrate only when a stored label still equals this exact string. */
-const OLD_NECK_LABEL = "Neck hump";
+const OLD_NECK_LABELS = ["Neck hump", "Neck stretch", "Neck exercises"];
 /** Prior default Daily Life labels for l-quiet; migrate only when a stored label still equals one of these exactly. */
-const OLD_QUIET_LABELS = ["15 minutes of quiet time", `${20} minutes of quiet time`];
+const OLD_QUIET_LABELS = [
+  "15 minutes of quiet time",
+  `${20} minutes of quiet time`,
+  "Quiet time (30 min) with the red light mask, at night",
+  "Quiet time (30 min) with the red light mask, on the couch or wherever you like",
+  "Quiet time (30 min) with the red light mask, on the couch or wherever you like: everything off, phone on Do Not Disturb or off",
+  "Quiet time (30 min) with the red light mask",
+];
 const OLD_DICT_LABEL = "Learn 1 new dictionary word";
 const OLD_DICT_NOTE = "4 new words a week (Mon–Thu).";
 const OLD_BOOK_LABEL = "Read 1 chapter of a physical book";
+const OLD_PAYDAY_LABELS = ["Trading profits payday", "Trading profits payday check", "Payday check"];
+const OLD_PAYDAY_DAYS = [5];
 
 /** Daily Life items: keep the stored list (labels/active edits), add any default item that is missing, in default order.
  * Drop retired "Posture cue" (l-posture). Update the l-neck note if it is still the old default.
- * Rename a stored "Neck hump" label to "Neck stretch" only when it still equals that exact default. */
+ * Rename a stored neck label to "Neck work" when it still equals a prior default. */
 function migrateLife(d: Partial<AppData>): LifeItem[] {
   const stored = Array.isArray(d.lifeItems)
     ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string" && i.id !== "l-posture")
@@ -171,11 +188,13 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
     if (def.id === "l-bul" && sameDays(validDays(existing?.days), OLD_TRADING_DAYS)) delete merged.days;
     if (def.reset) merged.reset = true;
     if (def.id === "l-neck" && existing?.note === OLD_NECK_NOTE) merged.note = def.note;
-    if (def.id === "l-neck" && existing?.label === OLD_NECK_LABEL) merged.label = def.label;
+    if (def.id === "l-neck" && existing && OLD_NECK_LABELS.includes(existing.label)) merged.label = def.label;
     if (def.id === "l-quiet" && existing && OLD_QUIET_LABELS.includes(existing.label)) merged.label = def.label;
     if (def.id === "l-dict" && existing?.label === OLD_DICT_LABEL) merged.label = def.label;
     if (def.id === "l-dict" && existing?.note === OLD_DICT_NOTE) merged.note = def.note;
     if (def.id === "l-book" && existing?.label === OLD_BOOK_LABEL) merged.label = def.label;
+    if (def.id === "l-payday" && existing && OLD_PAYDAY_LABELS.includes(existing.label)) merged.label = def.label;
+    if (def.id === "l-payday" && sameDays(validDays(existing?.days), OLD_PAYDAY_DAYS)) merged.days = [...def.days!];
     // Self image is always private, even if an older store record omitted the flag.
     if (def.id === "l-selfimage") merged.private = true;
     return merged;
@@ -280,23 +299,6 @@ function migrateHydrationReminders(list: Reminder[]): Reminder[] {
 }
 
 
-function migrateOneTimeTodos(d: Partial<AppData>): OneTimeTodo[] {
-  const raw = Array.isArray(d.oneTimeTodos) ? d.oneTimeTodos : [];
-  const kept: OneTimeTodo[] = [];
-  const seen = new Set<string>();
-  for (const item of raw) {
-    if (!item || typeof item !== "object") continue;
-    const t = item as Partial<OneTimeTodo>;
-    if (typeof t.id !== "string" || !t.id || typeof t.label !== "string" || !t.label || seen.has(t.id)) continue;
-    seen.add(t.id);
-    const done = t.done === true;
-    kept.push({ id: t.id, label: t.label, done, ...(done && typeof t.doneAt === "string" ? { doneAt: t.doneAt } : {}) });
-  }
-  for (const def of DEFAULT_ONE_TIME_TODOS) {
-    if (!seen.has(def.id)) kept.push({ ...def });
-  }
-  return kept;
-}
 
 
 function migrateWordOfWeek(d: Partial<AppData>): Record<string, WordOfWeek> {

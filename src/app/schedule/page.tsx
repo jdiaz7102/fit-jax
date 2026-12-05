@@ -2,13 +2,12 @@
 import Link from "next/link";
 import { PageHeader, Card, CheckBox } from "@/components/ui";
 import { ChevronRight } from "@/components/Icons";
-import OneTimeTodos from "@/components/OneTimeTodos";
 import WordOfWeek from "@/components/WordOfWeek";
 import VideoDemo from "@/components/VideoDemo";
 import { shortDate, todayKey } from "@/lib/dates";
 import { REFLECTION_PROMPTS } from "@/lib/defaults";
 import { applyGroupLog, groupCompounds, groupProgress } from "@/lib/peptides";
-import { nextUncheckedSlot, RESET_REMINDERS, resetStatus, weekPlan, weekdayName, type PlanItem } from "@/lib/reset";
+import { ADDITIONAL_ITEMS, nextUncheckedSlot, RESET_REMINDERS, resetStatus, weekPlan, weekdayName, type PlanItem } from "@/lib/reset";
 import { updateDay, useAppData } from "@/lib/store";
 import type { Workout } from "@/lib/types";
 
@@ -29,12 +28,11 @@ export default function SchedulePage() {
     <div className="space-y-4">
       <PageHeader title="Weekly schedule" sub={sub} />
       <WordOfWeek date={today} />
-      <OneTimeTodos />
       <div className="space-y-3" data-testid="week-schedule">
         {plan.map((p) => {
           const date = p.date ?? today;
           const life = data.days[date]?.life ?? {};
-          const checks = { ...(data.days[date]?.schedule ?? {}), ...(life["l-dict"] ? { "s-dict": true } : {}), ...(life["l-book"] ? { "s-book": true } : {}), ...(data.days[date]?.run && p.weekday === 5 ? { "s-beach-run": true } : {}) };
+          const checks = { ...(data.days[date]?.schedule ?? {}), ...(life["l-dict"] ? { "s-dict": true } : {}), ...(life["l-payday"] ? { "s-payday": true } : {}), ...(life["l-book"] ? { "s-book": true } : {}), ...(life["l-neck"] ? { "s-neck": true } : {}), ...(life["l-foot"] ? { "s-exfoliate": true } : {}), ...(data.days[date]?.run && p.weekday === 5 ? { "s-beach-run": true } : {}) };
           const next = nextUncheckedSlot(p, checks);
           const isToday = p.weekday === todayPlanWd;
           return (
@@ -65,6 +63,7 @@ export default function SchedulePage() {
                   nextIndex={next?.slot === "night" ? next.index : -1}
                   workout={null}
                 />
+                <AdditionalSection weekday={p.weekday} date={date} />
                 <div className="mt-3" data-testid={`sched-${p.weekday}-reminders`}>
                   <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-muted">Reminders</p>
                   <ul className="space-y-1 text-[15px]">
@@ -80,7 +79,7 @@ export default function SchedulePage() {
       </div>
       <Card title="Every day">
         <p className="text-[15px]">
-          Pray, pray for others, 1 page of the Bible, quiet time (30 min) with the red light mask at night, stretching, peptides and supplements, water ({data.settings.waterGoalOz} oz),
+          Pray, pray for others, 1 page of the Bible, Thirty minutes of quiet time / red light mask, stretching, peptides and supplements, water ({data.settings.waterGoalOz} oz),
           protein ({data.settings.proteinGoalMinG} to {data.settings.proteinGoalMaxG} g), meals, foot scrub, red light therapy mask, cold plunge, neck correction,
           Money Workbook, 1 audiobook chapter, 1 physical book chapter, cook or meal prep.
         </p>
@@ -158,14 +157,20 @@ function ScheduleRow({
   const pepLabel = morningPep ? "morning peptides logged" : nightPep ? "night peptides logged" : "";
   const lifeLinked =
     (item.id === "s-dict" && !!data.days[date]?.life?.["l-dict"]) ||
+    (item.id === "s-payday" && !!data.days[date]?.life?.["l-payday"]) ||
     (item.id === "s-book" && !!data.days[date]?.life?.["l-book"]) ||
+    (item.id === "s-neck" && !!data.days[date]?.life?.["l-neck"]) ||
+    (item.id === "s-exfoliate" && !!data.days[date]?.life?.["l-foot"]) ||
     (item.id === "s-beach-run" && !!data.days[date]?.run);
   const isChecked = checked || lifeLinked;
   const toggle = (v: boolean) =>
     updateDay(date, (d, all) => {
       d.schedule = { ...(d.schedule ?? {}), [item.id]: v };
       if (item.id === "s-dict") d.life = { ...(d.life ?? {}), "l-dict": v };
+      if (item.id === "s-payday") d.life = { ...(d.life ?? {}), "l-payday": v };
       if (item.id === "s-book") d.life = { ...(d.life ?? {}), "l-book": v };
+      if (item.id === "s-neck") d.life = { ...(d.life ?? {}), "l-neck": v };
+      if (item.id === "s-exfoliate") d.life = { ...(d.life ?? {}), "l-foot": v };
       if (item.id === "s-beach-run") {
         if (v) d.run = true;
         else delete d.run;
@@ -254,6 +259,61 @@ function ScheduleRow({
           ))}
         </ol>
       )}
+    </div>
+  );
+}
+
+
+function AdditionalSection({ weekday, date }: { weekday: number; date: string }) {
+  const data = useAppData()!;
+  const logs = data.days[date]?.additional ?? {};
+  const setItem = (id: string, patch: { done?: boolean; note?: string }) =>
+    updateDay(date, (d) => {
+      const cur = d.additional?.[id] ?? {};
+      d.additional = {
+        ...(d.additional ?? {}),
+        [id]: {
+          done: patch.done ?? cur.done,
+          note: patch.note ?? cur.note,
+        },
+      };
+    });
+  return (
+    <div className="mt-3" data-testid={`sched-${weekday}-additional`}>
+      <hr className="mb-3 border-line" />
+      <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-muted">Additional</p>
+      <ul className="space-y-2">
+        {ADDITIONAL_ITEMS.map((item) => {
+          const log = logs[item.id] ?? {};
+          const done = !!log.done;
+          return (
+            <li
+              key={item.id}
+              className={`flex min-h-12 items-center gap-3 rounded-2xl border px-3 py-2 ${done ? "border-accent/60 bg-accent/10" : "border-line bg-card-2"}`}
+              data-testid={`sched-additional-${weekday}-${item.id}`}
+              data-checked={done ? "true" : "false"}
+            >
+              <label className="flex min-w-0 flex-1 cursor-pointer select-none items-center gap-3">
+                <input
+                  type="checkbox"
+                  className="peer sr-only"
+                  checked={done}
+                  onChange={(e) => setItem(item.id, { done: e.target.checked })}
+                />
+                <CheckBox checked={done} small />
+                <span className={`text-[15px] font-semibold ${done ? "text-fg/80" : ""}`}>{item.label}</span>
+              </label>
+              <input
+                className="field !w-36 !py-1.5 text-xs"
+                data-testid={`sched-additional-note-${weekday}-${item.id}`}
+                placeholder="what & when"
+                value={log.note ?? ""}
+                onChange={(e) => setItem(item.id, { note: e.target.value })}
+              />
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

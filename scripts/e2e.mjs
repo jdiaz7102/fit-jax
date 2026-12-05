@@ -57,9 +57,9 @@ const labels = (await page.locator('[data-testid^="life-l-"] span.font-semibold'
 // Weekday-aware: Day trading is Mon-Thu only; Breakup Lounge work is every day; 90 Day Reset items start 2026-12-07.
 const wd = now.getDay();
 const RESET_START = "2026-12-07";
-const orig10 = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck stretch", "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge"];
-const resetDaily = ["Pray for others", "Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook", "Read one chapter of a physical book", "Complete the Money Workbook", "Quiet time (30 min) with the red light mask, at night", "Cook or meal prep", "Work towards your wealth & success"];
-const resetWeekday = (w) => ({ 1: ["Dictionary word of the week"], 2: ["Dictionary word of the week"], 3: ["Dictionary word of the week"], 4: ["Dictionary word of the week", ], 5: ["Trading profits payday"], 6: ["Grounding outdoors: nature"], 0: ["Church", "Weekly reflection (journal entry)"] })[w];
+const orig10 = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Red light therapy mask", "Self image", "Cold plunge"];
+const resetDaily = ["Pray for others", "Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook", "Complete the Money Workbook", "Thirty minutes of quiet time / red light mask", "Cook or meal prep", "Work towards your wealth & success"];
+const resetWeekday = (w) => ({ 1: ["Dictionary word of the week"], 2: ["Dictionary word of the week"], 3: ["Dictionary word of the week"], 4: ["Dictionary word of the week", "Pay self"], 5: [], 6: ["Grounding outdoors: nature"], 0: ["Church", "Weekly reflection (journal entry)"] })[w];
 const expectedFor = (w, date) => [...orig10.filter((l) => {
   if (l === "Day trading") return w >= 1 && w <= 4;
   return true;
@@ -67,7 +67,7 @@ const expectedFor = (w, date) => [...orig10.filter((l) => {
 const EXPECT = expectedFor(wd, today);
 ok("Daily Life checklist in order, Pray first (exactly 'Pray'), weekday-aware", JSON.stringify(labels) === JSON.stringify(EXPECT), labels.join(" | "));
 const homeText = await page.getByTestId("daily-life").innerText();
-ok("Neck stretch note is 'Neck correction' (no basketball / Posture cue)", homeText.includes("Neck correction") && !/basketball/i.test(homeText) && !homeText.includes("Posture cue"), homeText.replace(/\s+/g, " ").slice(0, 240));
+ok("Neck work and the book item live on the schedule, not Daily Life (no basketball / Posture cue)", !homeText.includes("Neck correction") && !homeText.includes("Neck work") && !homeText.includes("Foot scrub") && !homeText.includes("Read one chapter of a physical book") && !/basketball/i.test(homeText) && !homeText.includes("Posture cue"), homeText.replace(/\s+/g, " ").slice(0, 240));
 ok("Self image is on the checklist with a private lock", labels.includes("Self image") && (await page.getByTestId("private-lock").count()) >= 1);
 ok("home shows Measurements and Daily Goals cards", (await page.getByTestId("measures-card").isVisible()) && (await page.getByTestId("daily-goals").isVisible()));
 ok("monthly measurements nudge shows before any monthly entry", await page.getByTestId("measures-nudge").isVisible());
@@ -81,10 +81,10 @@ await shot("01-home");
 
 // 2. One tap checks items right on home; persists; calendar colour updates
 const before = await page.getByTestId("dl-count").innerText();
-for (const id of ["l-pray", "l-gym", "l-stretch", "l-neck"]) await page.getByTestId(`life-${id}`).click();
+for (const id of ["l-pray", "l-gym", "l-stretch"]) await page.getByTestId(`life-${id}`).click();
 await page.waitForTimeout(300);
 const after = await page.getByTestId("dl-count").innerText();
-ok("one tap checks an item on the home screen", after.startsWith("4 of") && before.startsWith("0 of"), `${before} → ${after}`);
+ok("one tap checks an item on the home screen", after.startsWith("3 of") && before.startsWith("0 of"), `${before} → ${after}`);
 ok("today's calendar cell turns partial", (await page.getByTestId("day-today").getAttribute("data-status")) === "partial");
 await page.evaluate(() => window.scrollTo(0, 0));
 await shot("02-home-partial");
@@ -92,7 +92,7 @@ await page.getByTestId("daily-life").scrollIntoViewIfNeeded();
 await shot("02b-home-partial-checklist");
 await page.reload({ waitUntil: "networkidle" });
 await page.getByTestId("daily-life").waitFor();
-ok("checks persist after reload", (await page.getByTestId("life-l-pray").getAttribute("data-checked")) === "true" && (await page.getByTestId("dl-count").innerText()).startsWith("4 of"));
+ok("checks persist after reload", (await page.getByTestId("life-l-pray").getAttribute("data-checked")) === "true" && (await page.getByTestId("dl-count").innerText()).startsWith("3 of"));
 
 // 3. Tap another day → checklist switches in place (no navigation)
 const urlBefore = page.url();
@@ -103,7 +103,7 @@ await page.waitForTimeout(300);
 const otherDate = await page.getByTestId("dl-date").innerText();
 ok("tapping another day switches the checklist in place", page.url() === urlBefore && (await page.getByTestId("dl-count").innerText()).startsWith("0 of") && (await page.getByTestId("back-to-today").isVisible()), `${other} → ${otherDate}`);
 await page.getByTestId("back-to-today").click();
-ok("back to today", (await page.getByTestId("dl-count").innerText()).startsWith("4 of"));
+ok("back to today", (await page.getByTestId("dl-count").innerText()).startsWith("3 of"));
 
 // 4. Running + laser markers
 ok("calendar marks scheduled run days", (await page.locator('[data-testid^="run-mark-"]').count()) >= 12);
@@ -415,20 +415,23 @@ const thuNight = await page.getByTestId("sched-4-night").innerText();
 const friMorning = await page.getByTestId("sched-5-morning").innerText();
 const friNight = await page.getByTestId("sched-5-night").innerText();
 const satMorning = await page.getByTestId("sched-6-morning").innerText();
+const satNight = await page.getByTestId("sched-6-night").innerText();
 const sunMorning = await page.getByTestId("sched-0-morning").innerText();
 const sunNight = await page.getByTestId("sched-0-night").innerText();
 ok("Weekly schedule shows Sunday to Saturday as MORNING and NIGHT checklists", days7 === 7 && monMorning.includes("Wake up at 7") && monNight.includes("Sleep") && /Breakup Lounge work, rest of the day/.test(monMorning), monMorning.slice(0, 240));
 const opening = ["Wake up at 7", "Wash face and brush teeth", "Pray", "Take your supplements, with Adderall, Armour Thyroid, peptides, and creatine", "Read Bible verse for the day", "Mirroring"];
 ok("every day's morning opens with Wake up at 7, Wash, Pray, supplements, verse, and Mirroring", [monMorning, tueMorning, thuMorning, friMorning, satMorning, sunMorning].every((txt) => opening.every((line) => txt.includes(line))) && ![monMorning, tueMorning, thuMorning, friMorning, satMorning, sunMorning].some((txt) => /Superman|5 min minimum|pray for others|wake up naturally|alarm 8:00|from the heart/i.test(txt)), monMorning.slice(0, 240));
-ok("Mon-Thu mornings include trading, gym, dictionary word and Breakup Lounge; Thu has no cold plunge", monMorning.includes("Cold plunge") && monMorning.includes("Shower (Monday: weigh-in, body fat and BMI log first)") && monMorning.includes("Sit down for charts and trade 9 to 11, hard stop") && monMorning.includes("Dictionary word of the week (learn it; pick a fresh word Monday)") && monMorning.includes("Breakup Lounge work, rest of the day") && monMorning.includes("Work out, no rush") && !tueMorning.includes("Monday") && thuMorning.includes("Shower") && !thuMorning.includes("Cold plunge"));
-ok("Mon and Thu nights are peptides, a physical book chapter, quiet time, and Sleep", monNight.includes("Take night peptides at 8 PM") && monNight.includes("Read one chapter of a physical book") && monNight.includes("Quiet time (30 min) with the red light mask") && monNight.includes("Sleep") && thuNight.includes("Read one chapter of a physical book"));
-ok("Friday morning is the 11-item beach-run timeline with Breakfast date and Beach run, no Day trading window", friMorning.includes("Lime or lemon water (aminos optional, no food)") && friMorning.includes("Beach run") && friMorning.includes("Key Biscayne or Miami Beach") && friMorning.includes("Breakfast date") && friMorning.includes("Trading profits payday check") && friMorning.includes("Breakup Lounge work, rest of the day") && !friMorning.includes("Get dressed and ready") && !friMorning.includes("Rinse off") && !friMorning.includes("Breakfast near the beach") && !friMorning.includes("Leave for the beach") && !friMorning.includes("Sit down for charts") && !/tanning|Beach block/i.test(friMorning));
-ok("Friday night has no physical-book item", friNight.includes("Take night peptides at 8 PM") && friNight.includes("Sleep") && !friNight.includes("Read one chapter of a physical book"));
-ok("Saturday morning is 10 items: opening, park-run, cold plunge, Cook and eat, no Head home", opening.every((line) => satMorning.includes(line)) && satMorning.includes("Run at the beach, Amelia Earhart Park or Peacock Park (your pick)") && satMorning.includes("Cold plunge after the run") && satMorning.includes("Cook and eat") && !satMorning.includes("Head home") && satMorning.includes("Breakup Lounge") && !/wake up naturally|alarm 8:00/i.test(satMorning));
-ok("Sunday morning keeps Head home, breakfast, church and no cold plunge", opening.every((line) => sunMorning.includes(line)) && sunMorning.includes("Head home") && sunMorning.includes("Make a nice breakfast and eat") && sunMorning.includes("Church") && !sunMorning.includes("Cold plunge"));
-ok("Sunday night starts with Weekly reflection", /Weekly reflection/.test(sunNight));
-ok("Reminders are on every day and include posture", (await page.getByTestId("sched-1-reminders").innerText()).includes("Pray before you eat (every time you eat)") && (await page.getByTestId("sched-1-reminders").innerText()).includes("Be aware of your posture") && (await page.getByTestId("sched-0-reminders").innerText()).includes("Be aware of your posture"));
-ok("Word of the week and basketball to-do cards are on the schedule once", (await page.getByTestId("word-of-week").count()) === 1 && (await page.getByTestId("one-time-todos").count()) === 1 && (await page.getByTestId("todo-t-basketball").innerText()).includes("Order a basketball"));
+ok("Mon-Thu mornings include trading, gym, dictionary word and Breakup Lounge; Pay self is Thursday only, after trading; Thu has no cold plunge", monMorning.includes("Cold plunge") && monMorning.includes("Shower (Monday: weigh-in, body fat and BMI log first)") && monMorning.includes("Sit down for charts and trade, hard stop") && !monMorning.includes("Pay self") && monMorning.includes("Dictionary word of the week (learn it; pick a fresh word Monday)") && monMorning.includes("Breakup Lounge work, rest of the day") && monMorning.includes("Work out, no rush") && !tueMorning.includes("Monday") && thuMorning.includes("Shower") && !thuMorning.includes("Cold plunge") && thuMorning.includes("Sit down for charts and trade, hard stop") && thuMorning.includes("Pay self") && !/payday/i.test(thuMorning));
+ok("Mon and Thu nights are peptides, a physical book chapter, quiet time, and Sleep", monNight.includes("Take night peptides (empty stomach)") && monNight.includes("Read one chapter of a physical book") && monNight.includes("Thirty minutes of quiet time / red light mask") && !monNight.includes("on the couch") && !/quiet time with/i.test(monNight) && monNight.includes("Sleep") && thuNight.includes("Read one chapter of a physical book"));
+ok("Friday morning is the 12-item beach-run timeline with Breakfast date and Beach run, no Pay self or Day trading window", friMorning.includes("Lime or lemon water (aminos optional, no food)") && friMorning.includes("Beach run") && !friMorning.includes("Key Biscayne") && !friMorning.includes("Miami Beach") && friMorning.includes("Neck work (10 min)") && friMorning.includes("Exfoliate feet") && friMorning.includes("Breakfast date") && friMorning.includes("Breakup Lounge work, rest of the day") && !friMorning.includes("Pay self") && !/payday/i.test(friMorning) && !friMorning.includes("Get dressed and ready") && !friMorning.includes("Rinse off") && !friMorning.includes("Breakfast near the beach") && !friMorning.includes("Leave for the beach") && !friMorning.includes("Sit down for charts") && !/tanning|Beach block/i.test(friMorning));
+ok("Friday night is peptides, a physical book chapter, quiet time, and Sleep", friNight.includes("Take night peptides (empty stomach)") && friNight.includes("Read one chapter of a physical book") && friNight.includes("Thirty minutes of quiet time / red light mask") && friNight.includes("Sleep"));
+ok("Saturday morning is 12 items: opening, outdoor run, cold plunge, neck, exfoliate, Cook and eat, no Head home", opening.every((line) => satMorning.includes(line)) && satMorning.includes("Run outdoors") && satMorning.includes("Cold plunge after the run") && satMorning.includes("Neck work (10 min)") && satMorning.includes("Exfoliate feet") && satMorning.includes("Cook and eat") && !satMorning.includes("Head home") && satMorning.includes("Breakup Lounge") && !/wake up naturally|alarm 8:00/i.test(satMorning));
+ok("Sunday morning keeps Head home, breakfast, church and no cold plunge", opening.every((line) => sunMorning.includes(line)) && sunMorning.includes("Neck work (10 min)") && sunMorning.includes("Exfoliate feet") && sunMorning.includes("Head home") && sunMorning.includes("Make a nice breakfast and eat") && sunMorning.includes("Church") && !sunMorning.includes("Cold plunge"));
+ok("Saturday night is peptides, a physical book chapter, quiet time, and Sleep", satNight.includes("Take night peptides (empty stomach)") && satNight.includes("Read one chapter of a physical book") && satNight.includes("Thirty minutes of quiet time / red light mask") && satNight.includes("Sleep"));
+ok("Sunday night is Weekly reflection, peptides, a physical book chapter, quiet time, and Sleep", /Weekly reflection/.test(sunNight) && sunNight.includes("Take night peptides (empty stomach)") && sunNight.includes("Read one chapter of a physical book") && sunNight.includes("Thirty minutes of quiet time / red light mask") && sunNight.includes("Sleep"));
+ok("Reminders are pray-before-eat and posture only", (await page.getByTestId("sched-1-reminders").innerText()).includes("Pray before you eat (every time you eat)") && (await page.getByTestId("sched-1-reminders").innerText()).includes("Be aware of your posture") && !(await page.getByTestId("sched-1-reminders").innerText()).includes("Pickleball"));
+ok("Additional lists Pickleball, Sports, Run, Scenic walk and Chill, unnumbered", (await page.getByTestId("sched-1-additional").innerText()).includes("Pickleball") && (await page.getByTestId("sched-1-additional").innerText()).includes("Sports") && (await page.getByTestId("sched-1-additional").innerText()).includes("Scenic walk") && (await page.getByTestId("sched-1-additional").innerText()).includes("Chill") && (await page.getByTestId("sched-0-additional").innerText()).includes("Pickleball"));
+ok("Word of the week is on the schedule once and the basketball to-do card is gone", (await page.getByTestId("word-of-week").count()) === 1 && (await page.getByTestId("one-time-todos").count()) === 0);
 await shot("16-schedule", true);
 await page.goto(BASE + "/more/", { waitUntil: "networkidle" });
 ok("More links to the Weekly schedule", (await page.getByTestId("more-schedule").getAttribute("href")).endsWith("/schedule/"));

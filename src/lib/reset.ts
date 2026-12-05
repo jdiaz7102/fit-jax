@@ -43,6 +43,16 @@ export const CHECKIN_ITEMS = ["Progress photo", "Weigh-in", "Body fat", "BMI", "
 /** Standing reminders shown every day under MORNING and NIGHT. Display text only — no notifications. */
 export const RESET_REMINDERS = ["Pray before you eat (every time you eat)", "Be aware of your posture"];
 
+/** Unnumbered extras under NIGHT. Not counted in progress. */
+export interface AdditionalItem { id: string; label: string; }
+export const ADDITIONAL_ITEMS: AdditionalItem[] = [
+  { id: "a-pickleball", label: "Pickleball" },
+  { id: "a-sports", label: "Sports" },
+  { id: "a-run", label: "Run" },
+  { id: "a-scenic-walk", label: "Scenic walk" },
+  { id: "a-chill", label: "Chill" },
+];
+
 /** A tappable schedule row. Times appear only inside the label text, never in a separate column. */
 export interface PlanItem {
   id: string;
@@ -79,22 +89,24 @@ export const WAKE_LINE = WAKE_ITEM.label;
 export const MIRRORING_LINE = MIRRORING_ITEM.label;
 
 export const MONDAY_SHOWER = "Shower (Monday: weigh-in, body fat and BMI log first)";
-export const TRADING_LABEL = "Sit down for charts and trade 9 to 11, hard stop";
+export const TRADING_LABEL = "Sit down for charts and trade, hard stop";
+export const PAY_SELF_LABEL = "Pay self";
+export const PAY_SELF_ITEM: PlanItem = { id: "s-payday", label: PAY_SELF_LABEL };
 export const RUN_SUBLINE = "A run is also on today; it counts toward the weekly run goal.";
 export const BUL_REST = "Breakup Lounge work, rest of the day";
 export const BUL_WITH_OFFSITE =
   "Breakup Lounge work, rest of the day (optional off-site: the Doral place, a Starbucks or Office Edge with the computer and two screens)";
-export const WEEKEND_RUN = "Run at the beach, Amelia Earhart Park or Peacock Park (your pick)";
+export const WEEKEND_RUN = "Run outdoors";
 export const FACE_LASER_LABEL = "Face laser (monthly)";
 export const FACE_LASER_ITEM: PlanItem = { id: "s-laser", label: FACE_LASER_LABEL };
+export const NECK_ITEM: PlanItem = { id: "s-neck", label: "Neck work (10 min)" };
+export const EXFOLIATE_ITEM: PlanItem = { id: "s-exfoliate", label: "Exfoliate feet" };
 export const DICT_ITEM_LABEL = "Dictionary word of the week (learn it; pick a fresh word Monday)";
 export const DICT_ITEM: PlanItem = { id: "s-dict", label: DICT_ITEM_LABEL };
 
-export const NIGHT_PEPTIDES_LABEL = "Take night peptides at 8 PM (empty stomach, finish eating by ~6 PM)";
-export const QUIET_TIME_NIGHT_LABEL =
-  "Quiet time (30 min) with the red light mask, on the couch or wherever you like: everything off, phone on Do Not Disturb or off";
-export const QUIET_TIME_MON_THU_NIGHT_LABEL =
-  "Quiet time (30 min) with the red light mask, on the couch or wherever you like";
+export const NIGHT_PEPTIDES_LABEL = "Take night peptides (empty stomach)";
+export const QUIET_TIME_NIGHT_LABEL = "Thirty minutes of quiet time / red light mask";
+export const QUIET_TIME_MON_THU_NIGHT_LABEL = QUIET_TIME_NIGHT_LABEL;
 export const BOOK_ITEM_LABEL = "Read one chapter of a physical book";
 export const NIGHT_PEPTIDES_ITEM: PlanItem = { id: "s-night-pep", label: NIGHT_PEPTIDES_LABEL };
 export const QUIET_TIME_NIGHT: PlanItem = { id: "s-quiet", label: QUIET_TIME_NIGHT_LABEL };
@@ -103,9 +115,10 @@ export const BOOK_ITEM: PlanItem = { id: "s-book", label: BOOK_ITEM_LABEL };
 export const SLEEP_ITEM: PlanItem = { id: "s-sleep", label: "Sleep" };
 export const REFLECTION_ITEM: PlanItem = { id: "s-reflection", label: "Weekly reflection", kind: "reflection" };
 
-/** Fri/Sat night. Sunday prepends Weekly reflection. Mon–Thu has a book chapter before quiet time. */
-export const NIGHT_ITEMS: PlanItem[] = [NIGHT_PEPTIDES_ITEM, QUIET_TIME_NIGHT, SLEEP_ITEM];
-export const NIGHT_ITEMS_MON_THU: PlanItem[] = [NIGHT_PEPTIDES_ITEM, BOOK_ITEM, QUIET_TIME_MON_THU_NIGHT, SLEEP_ITEM];
+/** Night checklist every day (peptides, book, quiet time, sleep). Sunday prepends Weekly reflection. */
+export const NIGHT_ITEMS: PlanItem[] = [NIGHT_PEPTIDES_ITEM, BOOK_ITEM, QUIET_TIME_MON_THU_NIGHT, SLEEP_ITEM];
+/** @deprecated Alias kept for existing tests — same as NIGHT_ITEMS. */
+export const NIGHT_ITEMS_MON_THU: PlanItem[] = NIGHT_ITEMS;
 export const SUNDAY_NIGHT_ITEMS: PlanItem[] = [REFLECTION_ITEM, ...NIGHT_ITEMS];
 
 export const OPTIONAL_OFFSITE =
@@ -178,10 +191,11 @@ function monThuMorning(data: AppData, weekday: number, next: Workout | null, dat
     { id: "s-breakfast", label: "Make breakfast" },
     { id: "s-coffee", label: "Make coffee" },
     { id: "s-trading", label: TRADING_LABEL },
+    ...(weekday === 4 ? [PAY_SELF_ITEM] : []),
     { id: "s-gym-dress", label: "Get dressed and head to the gym" },
     workoutMorningItem(data, weekday, next),
-    { id: "s-neck", label: "Neck exercises (10 min), right after your gym shower" },
-    { id: "s-exfoliate", label: "Exfoliate feet" },
+    NECK_ITEM,
+    EXFOLIATE_ITEM,
     { id: "s-cook", label: "Come home, cook and eat" },
     withWordSub({ ...DICT_ITEM }, data, date),
     withWordSub({ id: "s-bul", label: BUL_REST }, data, date),
@@ -193,9 +207,10 @@ function fridayMorning(data: AppData, date?: string): PlanItem[] {
   return [
     ...OPENING_ITEMS,
     { id: "s-drink", label: "Lime or lemon water (aminos optional, no food)" },
-    { id: "s-beach-run", label: "Beach run", sub: "Key Biscayne or Miami Beach" },
+    { id: "s-beach-run", label: "Beach run" },
+    NECK_ITEM,
+    EXFOLIATE_ITEM,
     { id: "s-beach-breakfast", label: "Breakfast date" },
-    { id: "s-payday", label: "Trading profits payday check" },
     withWordSub({ id: "s-bul", label: BUL_REST }, data, date),
   ];
 }
@@ -205,6 +220,8 @@ function saturdayMorning(data: AppData, weekday: number, date?: string): PlanIte
     ...OPENING_ITEMS,
     { id: "s-run", label: WEEKEND_RUN },
     { id: "s-cold", label: "Cold plunge after the run" },
+    NECK_ITEM,
+    EXFOLIATE_ITEM,
     { id: "s-home-breakfast", label: "Cook and eat" },
     withWordSub({ id: "s-bul", label: BUL_WITH_OFFSITE }, data, date),
   ];
@@ -216,6 +233,8 @@ function sundayMorning(data: AppData, weekday: number, date?: string): PlanItem[
   const items: PlanItem[] = [
     ...OPENING_ITEMS,
     { id: "s-run", label: WEEKEND_RUN },
+    NECK_ITEM,
+    EXFOLIATE_ITEM,
     { id: "s-head-home", label: "Head home" },
     { id: "s-home-breakfast", label: WEEKEND_HOME_BREAKFAST },
     { id: "s-church", label: "Church" },
@@ -234,7 +253,7 @@ function sundayMorning(data: AppData, weekday: number, date?: string): PlanItem[
 export function dayPlan(data: AppData, weekday: number, next: Workout | null, date?: string): DayPlan {
   const workout = next;
   if (weekday >= 1 && weekday <= 4) {
-    return { weekday, date, morning: monThuMorning(data, weekday, next, date), night: [...NIGHT_ITEMS_MON_THU], workout };
+    return { weekday, date, morning: monThuMorning(data, weekday, next, date), night: [...NIGHT_ITEMS], workout };
   }
   if (weekday === 5) return { weekday, date, morning: fridayMorning(data, date), night: [...NIGHT_ITEMS], workout };
   if (weekday === 6) return { weekday, date, morning: saturdayMorning(data, weekday, date), night: [...NIGHT_ITEMS], workout };
