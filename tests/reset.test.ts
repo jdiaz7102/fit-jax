@@ -283,12 +283,14 @@ describe("weekly schedule", () => {
       "Run outdoors",
       "Neck work (10 min)",
       "Exfoliate feet",
-      "Head home",
-      "Make a nice breakfast and eat",
+      "Nice breakfast",
       "Church",
       FACE_LASER_LABEL, // week of MON 2026-12-07 includes the 6-week anchor Sunday Dec 6
       BUL_WITH_OFFSITE,
     ]);
+    expect(sun.morning).toHaveLength(13);
+    expect(sun.morning.some((i) => i.label === "Head home" || i.id === "s-head-home")).toBe(false);
+    expect(sun.morning.find((i) => i.id === "s-exfoliate")?.sub).toBe("once you're back home");
     expect(sun.morning.some((i) => i.id === "s-cold")).toBe(false);
     expect(labels(sun.night)).toEqual(labels(SUNDAY_NIGHT_ITEMS));
     expect(sun.night).toHaveLength(5);
@@ -298,6 +300,21 @@ describe("weekly schedule", () => {
     expect(plan.every((p) => p.night.some((i) => i.id === "s-book" && i.label === BOOK_ITEM_LABEL))).toBe(true);
     expect(plan.every((p) => labels(p.morning).includes("Neck work (10 min)") && labels(p.morning).includes("Exfoliate feet"))).toBe(true);
     expect(plan.every((p) => !("alsoToday" in p) || !(p as { alsoToday?: unknown }).alsoToday)).toBe(true);
+    const normalSun = weekPlan(d, SUN)[0];
+    expect(normalSun.date).toBe("2026-12-13");
+    expect(labels(normalSun.morning)).toEqual([
+      ...OPENING_LINES,
+      "Run outdoors",
+      "Neck work (10 min)",
+      "Exfoliate feet",
+      "Nice breakfast",
+      "Church",
+      BUL_WITH_OFFSITE,
+    ]);
+    expect(normalSun.morning).toHaveLength(12);
+    expect(labels(normalSun.morning)).not.toContain(FACE_LASER_LABEL);
+    expect(normalSun.morning.some((i) => i.label === "Head home")).toBe(false);
+    expect(normalSun.morning.find((i) => i.id === "s-exfoliate")?.sub).toBe("once you're back home");
   });
   it("shows Face laser every 6 weeks on Sundays, anchored at 2026-12-06, and not on other Sundays or first-of-month dates", () => {
     for (const date of ["2026-12-06", "2027-01-17", "2027-02-28", "2027-04-11", "2027-05-23"]) {

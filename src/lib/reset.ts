@@ -124,7 +124,7 @@ export const SUNDAY_NIGHT_ITEMS: PlanItem[] = [REFLECTION_ITEM, ...NIGHT_ITEMS];
 export const OPTIONAL_OFFSITE =
   "Optional: work off-site instead of home: the Doral place, a Starbucks or similar study spot, or Office Edge. Bring the computer and two screens.";
 export const REST_OF_DAY_BUL = BUL_REST;
-export const WEEKEND_HOME_BREAKFAST = "Make a nice breakfast and eat";
+export const WEEKEND_HOME_BREAKFAST = "Nice breakfast";
 
 /** Anchor Sunday for the 6-week Face laser cadence. Independent of the reset start. */
 export const FACE_LASER_ANCHOR = "2026-12-06";
@@ -242,8 +242,7 @@ function sundayMorning(data: AppData, weekday: number, date?: string): PlanItem[
     ...OPENING_ITEMS,
     { id: "s-run", label: WEEKEND_RUN },
     NECK_ITEM,
-    EXFOLIATE_ITEM,
-    { id: "s-head-home", label: "Head home" },
+    { id: "s-exfoliate", label: "Exfoliate feet", sub: "once you're back home" },
     { id: "s-home-breakfast", label: WEEKEND_HOME_BREAKFAST },
     { id: "s-church", label: "Church" },
   ];
