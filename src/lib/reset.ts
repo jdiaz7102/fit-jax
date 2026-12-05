@@ -1,4 +1,4 @@
-import { addDays, fromKey } from "./dates";
+import { addDays, dateOfWeekday, fromKey, weekStart } from "./dates";
 import { RESET_LENGTH } from "./defaults";
 import { suggestWorkout } from "./rotation";
 import type { AppData, Workout } from "./types";
@@ -40,128 +40,215 @@ export function resetDate(data: AppData, n: number): string {
 
 export const CHECKIN_ITEMS = ["Progress photo", "Weigh-in", "Body fat", "BMI", "Measurements"];
 
+/** Standing reminders shown every day under MORNING and NIGHT. Display text only — no notifications. */
+export const RESET_REMINDERS = ["Pray before you eat (every time you eat)", "Be aware of your posture"];
+
+/** A tappable schedule row. Times appear only inside the label text, never in a separate column. */
+export interface PlanItem {
+  id: string;
+  label: string;
+  /** Extra line under the label (e.g. the Mon/Wed run note). */
+  sub?: string;
+  kind?: "workout" | "reflection";
+}
+
 export interface DayPlan {
   weekday: number;
-  morning: string[];
-  afternoon: string[];
-  evening: string[];
+  /** Calendar date this plan is for, when known (the week that contains `from`). */
+  date?: string;
+  morning: PlanItem[];
+  night: PlanItem[];
+  /** Next workout in rotation, used by Mon–Thu morning item 15. */
+  workout: Workout | null;
 }
 
 const WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const weekdayName = (n: number) => WD[n];
 
-/** First five timed lines on every day's morning, including weekends. */
-export const WAKE_LINE = "7:00 AM Wake up, wash face and brush teeth";
-export const PRAY_LINE = "7:05 AM Pray (5 min minimum), pray for others";
-export const SUPPS_LINE = "7:10 AM Morning supplements (including Adderall and Armour Thyroid)";
-export const VERSE_LINE = "7:15 AM Bible verse for the day";
-export const MIRRORING_LINE = "7:20 AM Mirroring (5 min minimum): look in the mirror, affirmations, talk to yourself, stand in the Superman position";
-export const OPENING_LINES = [WAKE_LINE, PRAY_LINE, SUPPS_LINE, VERSE_LINE, MIRRORING_LINE];
+export const WAKE_ITEM: PlanItem = { id: "s-wake", label: "Wake up at 7" };
+export const WASH_ITEM: PlanItem = { id: "s-wash", label: "Wash face and brush teeth" };
+export const PRAY_ITEM: PlanItem = { id: "s-pray", label: "Pray" };
+export const SUPPS_ITEM: PlanItem = { id: "s-supps", label: "Take your supplements, with Adderall, Armour Thyroid, peptides, and creatine" };
+export const VERSE_ITEM: PlanItem = { id: "s-verse", label: "Read Bible verse for the day" };
+export const MIRRORING_ITEM: PlanItem = { id: "s-mirroring", label: "Mirroring" };
 
-const SHOWER_MON_WED = "8:20 AM Shower";
-export const MONDAY_SHOWER = "8:20 AM Shower (Monday: weigh-in, body fat and BMI log first)";
+/** Morning items 1–6 on every day, including weekends. */
+export const OPENING_ITEMS: PlanItem[] = [WAKE_ITEM, WASH_ITEM, PRAY_ITEM, SUPPS_ITEM, VERSE_ITEM, MIRRORING_ITEM];
+export const OPENING_LINES = OPENING_ITEMS.map((i) => i.label);
+export const WAKE_LINE = WAKE_ITEM.label;
+export const MIRRORING_LINE = MIRRORING_ITEM.label;
 
-/** Monday-Wednesday morning. */
-export const WEEKDAY_MORNING_MON_WED = [
-  ...OPENING_LINES,
-  "7:25 AM 1 page of Bible",
-  "7:35 AM Peptides",
-  "7:40 AM Stretching (30 min) and neck stretch",
-  "8:10 AM Cold plunge",
-  SHOWER_MON_WED,
-  "8:40 AM Make breakfast",
-  "9:00 AM Breakfast (pray before I eat)",
-  "9:00 to 11:00 AM Day trading, done by 11",
-  "11:00 AM Red light therapy mask",
-];
+export const MONDAY_SHOWER = "Shower (Monday: weigh-in, body fat and BMI log first)";
+export const TRADING_LABEL = "Sit down for charts and trade 9 to 11, hard stop";
+export const RUN_SUBLINE = "A run is also on today; it counts toward the weekly run goal.";
+export const BUL_REST = "Breakup Lounge work, rest of the day";
+export const BUL_WITH_OFFSITE =
+  "Breakup Lounge work, rest of the day (optional off-site: the Doral place, a Starbucks or Office Edge with the computer and two screens)";
+export const WEEKEND_RUN = "Run at the beach, Amelia Earhart Park or Peacock Park (your pick)";
+export const FACE_LASER_LABEL = "Face laser (monthly)";
+export const FACE_LASER_ITEM: PlanItem = { id: "s-laser", label: FACE_LASER_LABEL };
+export const DICT_ITEM_LABEL = "Dictionary word of the week (learn it; pick a fresh word Monday)";
+export const DICT_ITEM: PlanItem = { id: "s-dict", label: DICT_ITEM_LABEL };
 
-/** Thursday morning: no cold plunge, shower at 8:10 AM. */
-export const WEEKDAY_MORNING_THU = [
-  ...OPENING_LINES,
-  "7:25 AM 1 page of Bible",
-  "7:35 AM Peptides",
-  "7:40 AM Stretching (30 min) and neck stretch",
-  "8:10 AM Shower",
-  "8:40 AM Make breakfast",
-  "9:00 AM Breakfast (pray before I eat)",
-  "9:00 to 11:00 AM Day trading, done by 11",
-  "11:00 AM Red light therapy mask",
-];
+export const NIGHT_PEPTIDES_LABEL = "Take night peptides at 8 PM (empty stomach, finish eating by ~6 PM)";
+export const QUIET_TIME_NIGHT_LABEL =
+  "Quiet time (30 min) with the red light mask, on the couch or wherever you like: everything off, phone on Do Not Disturb or off";
+export const QUIET_TIME_MON_THU_NIGHT_LABEL =
+  "Quiet time (30 min) with the red light mask, on the couch or wherever you like";
+export const BOOK_ITEM_LABEL = "Read one chapter of a physical book";
+export const NIGHT_PEPTIDES_ITEM: PlanItem = { id: "s-night-pep", label: NIGHT_PEPTIDES_LABEL };
+export const QUIET_TIME_NIGHT: PlanItem = { id: "s-quiet", label: QUIET_TIME_NIGHT_LABEL };
+export const QUIET_TIME_MON_THU_NIGHT: PlanItem = { id: "s-quiet", label: QUIET_TIME_MON_THU_NIGHT_LABEL };
+export const BOOK_ITEM: PlanItem = { id: "s-book", label: BOOK_ITEM_LABEL };
+export const SLEEP_ITEM: PlanItem = { id: "s-sleep", label: "Sleep" };
+export const REFLECTION_ITEM: PlanItem = { id: "s-reflection", label: "Weekly reflection", kind: "reflection" };
 
-export const FRIDAY_AFTER_RUN = [
-  "Rinse off, breakfast at a spot near the beach (no time limit)",
-  "Anytime Friday: Trading profits payday",
-];
+/** Fri/Sat night. Sunday prepends Weekly reflection. Mon–Thu has a book chapter before quiet time. */
+export const NIGHT_ITEMS: PlanItem[] = [NIGHT_PEPTIDES_ITEM, QUIET_TIME_NIGHT, SLEEP_ITEM];
+export const NIGHT_ITEMS_MON_THU: PlanItem[] = [NIGHT_PEPTIDES_ITEM, BOOK_ITEM, QUIET_TIME_MON_THU_NIGHT, SLEEP_ITEM];
+export const SUNDAY_NIGHT_ITEMS: PlanItem[] = [REFLECTION_ITEM, ...NIGHT_ITEMS];
 
-export const FRIDAY_MORNING = [
-  ...OPENING_LINES,
-  "7:25 AM Morning drink (water with lemon or lime + creatine, aminos optional, no food), get dressed and ready",
-  "7:40 AM Leave for the beach (about a 30 min drive)",
-  "8:10 AM Run at Key Biscayne or Miami Beach, your pick",
-  ...FRIDAY_AFTER_RUN,
-];
+export const OPTIONAL_OFFSITE =
+  "Optional: work off-site instead of home: the Doral place, a Starbucks or similar study spot, or Office Edge. Bring the computer and two screens.";
+export const REST_OF_DAY_BUL = BUL_REST;
+export const WEEKEND_HOME_BREAKFAST = "Make a nice breakfast and eat";
 
-export const WEEKEND_HOME_BREAKFAST = "Then: Home, make a nice breakfast and eat (pray before I eat)";
-export const REST_OF_DAY_BUL = "Rest of the day: Breakup Lounge work (no end time)";
-export const OPTIONAL_OFFSITE = "Optional: work off-site instead of home: the Doral place, a Starbucks or similar study spot, or Office Edge. Bring the computer and two screens.";
-export const QUIET_TIME_BEFORE_BED = "8:30 PM Before bed: Quiet time (15 min). Turn everything off, sit on the couch or wherever, phone on Do Not Disturb or off, and decompress from the day.";
-export const QUIET_TIME_BEFORE_BED_WEEKEND = "Before bed: Quiet time (15 min, flexible timing). Turn everything off, sit on the couch or wherever, phone on Do Not Disturb or off, and decompress from the day.";
+/** First Sunday of the month (date 1–7 and weekday Sunday). Independent of the reset start. */
+export function isFirstSundayOfMonth(date: string): boolean {
+  const d = fromKey(date);
+  return d.getDay() === 0 && d.getDate() <= 7;
+}
 
-export const SATURDAY_MORNING = [
-  ...OPENING_LINES,
-  "Run at the beach, Amelia Earhart Park or Peacock Park (your pick, no time crunch)",
-  "Cold plunge (after the run)",
-  WEEKEND_HOME_BREAKFAST,
-];
+/** Monday date (YYYY-MM-DD) that keys the Word of the week for `date`. */
+export function wordOfWeekKey(date: string): string {
+  return weekStart(date);
+}
 
-export const SUNDAY_MORNING = [
-  ...OPENING_LINES,
-  "Run at the beach, Amelia Earhart Park or Peacock Park (your pick, no time crunch)",
-  WEEKEND_HOME_BREAKFAST,
-  "Church",
-];
+/** Inline line for the current week's word, or null if none is set. */
+export function wordOfWeekLine(data: AppData, date?: string): string | undefined {
+  if (!date) return undefined;
+  const entry = data.wordOfWeek?.[wordOfWeekKey(date)];
+  const word = entry?.word?.trim();
+  if (!word) return undefined;
+  const meaning = entry.meaning?.trim();
+  return meaning ? `Word of the week: ${word} — ${meaning}` : `Word of the week: ${word}`;
+}
 
-export const WEEKEND_AFTERNOON = [REST_OF_DAY_BUL, OPTIONAL_OFFSITE];
+export function nextUncheckedIndex(items: PlanItem[], checks: Record<string, boolean> | undefined): number {
+  return items.findIndex((it) => !checks?.[it.id]);
+}
 
-/** Morning timeline for one weekday. Independent of the reset start date or Start today. */
-export function weekdayMorning(weekday: number): string[] {
-  if (weekday === 0) return [...SUNDAY_MORNING];
-  if (weekday === 5) return [...FRIDAY_MORNING];
-  if (weekday === 6) return [...SATURDAY_MORNING];
-  if (weekday === 4) return [...WEEKDAY_MORNING_THU];
-  if (weekday >= 1 && weekday <= 3) {
-    return WEEKDAY_MORNING_MON_WED.map((line) => (weekday === 1 && line === SHOWER_MON_WED ? MONDAY_SHOWER : line));
-  }
-  return [];
+/** First unchecked item in morning, then night. -1 if everything is checked. */
+export function nextUncheckedSlot(
+  plan: Pick<DayPlan, "morning" | "night">,
+  checks: Record<string, boolean> | undefined,
+): { slot: "morning" | "night"; index: number } | null {
+  const m = nextUncheckedIndex(plan.morning, checks);
+  if (m >= 0) return { slot: "morning", index: m };
+  const n = nextUncheckedIndex(plan.night, checks);
+  if (n >= 0) return { slot: "night", index: n };
+  return null;
+}
+
+function workoutMorningItem(data: AppData, weekday: number, next: Workout | null): PlanItem {
+  const name = next ? `: ${next.name}, ${next.focus}` : "";
+  const run = data.settings.runDays.includes(weekday) && weekday !== 5;
+  return {
+    id: "s-workout",
+    label: `Work out, no rush${name}`,
+    kind: "workout",
+    ...(run ? { sub: RUN_SUBLINE } : {}),
+  };
+}
+
+
+function withWordSub(item: PlanItem, data: AppData, date?: string): PlanItem {
+  const sub = wordOfWeekLine(data, date);
+  return sub ? { ...item, sub } : { ...item };
+}
+function monThuMorning(data: AppData, weekday: number, next: Workout | null, date?: string): PlanItem[] {
+  const items: PlanItem[] = [
+    ...OPENING_ITEMS,
+    { id: "s-bible-page", label: "1 page of Bible" },
+    { id: "s-stretch", label: "Stretch (30 min)" },
+  ];
+  if (weekday >= 1 && weekday <= 3) items.push({ id: "s-cold", label: "Cold plunge" });
+  items.push(
+    { id: "s-shower", label: weekday === 1 ? MONDAY_SHOWER : "Shower" },
+    { id: "s-breakfast", label: "Make breakfast" },
+    { id: "s-coffee", label: "Make coffee" },
+    { id: "s-trading", label: TRADING_LABEL },
+    { id: "s-gym-dress", label: "Get dressed and head to the gym" },
+    workoutMorningItem(data, weekday, next),
+    { id: "s-neck", label: "Neck exercises (10 min), right after your gym shower" },
+    { id: "s-exfoliate", label: "Exfoliate feet" },
+    { id: "s-cook", label: "Come home, cook and eat" },
+    withWordSub({ ...DICT_ITEM }, data, date),
+    withWordSub({ id: "s-bul", label: BUL_REST }, data, date),
+  );
+  return items;
+}
+
+function fridayMorning(data: AppData, date?: string): PlanItem[] {
+  return [
+    ...OPENING_ITEMS,
+    { id: "s-drink", label: "Lime or lemon water (aminos optional, no food)" },
+    { id: "s-beach-run", label: "Beach run", sub: "Key Biscayne or Miami Beach" },
+    { id: "s-beach-breakfast", label: "Breakfast date" },
+    { id: "s-payday", label: "Trading profits payday check" },
+    withWordSub({ id: "s-bul", label: BUL_REST }, data, date),
+  ];
+}
+
+function saturdayMorning(data: AppData, weekday: number, date?: string): PlanItem[] {
+  const items: PlanItem[] = [
+    ...OPENING_ITEMS,
+    { id: "s-run", label: WEEKEND_RUN },
+    { id: "s-cold", label: "Cold plunge after the run" },
+    { id: "s-home-breakfast", label: "Cook and eat" },
+    withWordSub({ id: "s-bul", label: BUL_WITH_OFFSITE }, data, date),
+  ];
+  if (weekday === data.settings.weighInWeekday) items.push({ id: "s-weighin", label: "Weigh-in, body fat and BMI log" });
+  return items;
+}
+
+function sundayMorning(data: AppData, weekday: number, date?: string): PlanItem[] {
+  const items: PlanItem[] = [
+    ...OPENING_ITEMS,
+    { id: "s-run", label: WEEKEND_RUN },
+    { id: "s-head-home", label: "Head home" },
+    { id: "s-home-breakfast", label: WEEKEND_HOME_BREAKFAST },
+    { id: "s-church", label: "Church" },
+  ];
+  if (date && isFirstSundayOfMonth(date)) items.push(FACE_LASER_ITEM);
+  items.push(withWordSub({ id: "s-bul", label: BUL_WITH_OFFSITE }, data, date));
+  if (weekday === data.settings.weighInWeekday) items.push({ id: "s-weighin", label: "Weigh-in, body fat and BMI log" });
+  return items;
 }
 
 /**
  * The approved weekly layout for one weekday. Workouts rotate by completion, so the gym slot is
- * "Next workout in rotation" (named from `next`), never a hard-assigned day.
- * Morning timelines are display text only and do not change with the reset start date.
+ * named from `next`. Timelines do not change with the reset start date.
+ * Pass `date` so first-Sunday-of-month items (Face laser) can resolve; weekPlan always provides it.
  */
-export function dayPlan(data: AppData, weekday: number, next: Workout | null): DayPlan {
-  const morning: string[] = weekdayMorning(weekday);
-  const afternoon: string[] = [];
-  const evening: string[] = [];
-  // Weekends only: keep the existing untimed weigh-in line. Monday already has it on the shower line.
-  if ((weekday === 0 || weekday === 6) && weekday === data.settings.weighInWeekday) {
-    morning.push("Weigh-in, body fat and BMI log");
+export function dayPlan(data: AppData, weekday: number, next: Workout | null, date?: string): DayPlan {
+  const workout = next;
+  if (weekday >= 1 && weekday <= 4) {
+    return { weekday, date, morning: monThuMorning(data, weekday, next, date), night: [...NIGHT_ITEMS_MON_THU], workout };
   }
-  if (weekday >= 1 && weekday <= 4) afternoon.push(`Next workout in rotation${next ? `: ${next.name}, ${next.focus}` : ""}`);
-  // Friday's run is on the morning timeline; Mon/Wed afternoon Run is unchanged. Friday still counts as a run day.
-  if (data.settings.runDays.includes(weekday) && weekday !== 5) afternoon.push("Run");
-  if (weekday >= 1 && weekday <= 4) afternoon.push("Breakup Lounge work");
-  if (weekday === 5) afternoon.push("Rest of the day: Breakup Lounge work (no end time)");
-  if (weekday === 0 || weekday === 6) afternoon.push(...WEEKEND_AFTERNOON);
-  if (weekday >= 1 && weekday <= 4) evening.push("Learn 1 new dictionary word");
-  if (weekday === 0) evening.push("Weekly reflection (journal entry)");
-  evening.push(weekday === 0 || weekday === 6 ? QUIET_TIME_BEFORE_BED_WEEKEND : QUIET_TIME_BEFORE_BED);
-  return { weekday, morning, afternoon, evening };
+  if (weekday === 5) return { weekday, date, morning: fridayMorning(data, date), night: [...NIGHT_ITEMS], workout };
+  if (weekday === 6) return { weekday, date, morning: saturdayMorning(data, weekday, date), night: [...NIGHT_ITEMS], workout };
+  return { weekday, date, morning: sundayMorning(data, weekday, date), night: [...SUNDAY_NIGHT_ITEMS], workout };
 }
 
-/** Plans for Sun..Sat. `from` is the date used to pick the next workout in the rotation. */
+/** Plans for Sun..Sat. `from` is the date used to pick the next workout and the week’s calendar dates. */
 export function weekPlan(data: AppData, from: string): DayPlan[] {
   const next = suggestWorkout(data.workouts, data.days, from);
-  return [0, 1, 2, 3, 4, 5, 6].map((wd) => dayPlan(data, wd, next));
+  const weekStartsOn = data.settings.weekStartsOn;
+  return [0, 1, 2, 3, 4, 5, 6].map((wd) => {
+    const date = dateOfWeekday(from, wd, weekStartsOn);
+    return dayPlan(data, wd, next, date);
+  });
 }
+
+export const labels = (items: PlanItem[]) => items.map((i) => i.label);

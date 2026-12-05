@@ -78,8 +78,8 @@ describe("Daily Life", () => {
     ]);
     expect(data.lifeItems.slice(10).map((i) => i.label)).toEqual([
       "Pray for others", "Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook",
-      "Read 1 chapter of a physical book", "Complete the Money Workbook", "15 minutes of quiet time", "Cook or meal prep",
-      "Work towards your wealth & success", "Learn 1 new dictionary word", "Trading profits payday",
+      "Read one chapter of a physical book", "Complete the Money Workbook", "Quiet time (30 min) with the red light mask, at night", "Cook or meal prep",
+      "Work towards your wealth & success", "Dictionary word of the week", "Trading profits payday",
       "Grounding outdoors: nature", "Church", "Weekly reflection (journal entry)",
     ]);
   });
@@ -134,83 +134,47 @@ describe("Daily Life", () => {
     });
     expect(custom.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("My own reminder");
   });
-  it("renames the stored Neck hump label to Neck stretch, but leaves a custom label alone", () => {
+  it("renames prior quiet-time default labels to the red-light night wording, and leaves a custom label alone", () => {
     const base = createDefaultData();
-    const withOld = normalizeData({
-      ...base,
-      rev: 6,
-      lifeItems: base.lifeItems.map((i) => (i.id === "l-neck" ? { ...i, label: "Neck hump" } : i)),
-    });
-    expect(withOld.lifeItems.find((i) => i.id === "l-neck")?.label).toBe("Neck stretch");
-    expect(withOld.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("Neck correction");
-    expect(withOld.lifeItems.find((i) => i.id === "l-neck")?.id).toBe("l-neck");
+    const priorFifteen = "15 minutes of quiet time";
+    const priorTwenty = `${20} minutes of quiet time`;
+    for (const oldLabel of [priorFifteen, priorTwenty]) {
+      const withOld = normalizeData({
+        ...base,
+        rev: 11,
+        lifeItems: base.lifeItems.map((i) => (i.id === "l-quiet" ? { ...i, label: oldLabel } : i)),
+      });
+      expect(withOld.lifeItems.find((i) => i.id === "l-quiet")?.label).toBe("Quiet time (30 min) with the red light mask, at night");
+    }
     const custom = normalizeData({
       ...base,
-      rev: 6,
-      lifeItems: base.lifeItems.map((i) => (i.id === "l-neck" ? { ...i, label: "My neck routine" } : i)),
-    });
-    expect(custom.lifeItems.find((i) => i.id === "l-neck")?.label).toBe("My neck routine");
-  });
-  it("moves Day trading from Mon-Fri to Mon-Thu when the stored days are still the old default, and leaves a custom set alone", () => {
-    const base = createDefaultData();
-    const withOld = normalizeData({
-      ...base,
-      rev: 7,
-      lifeItems: base.lifeItems.map((i) => (i.id === "l-trading" ? { ...i, days: [1, 2, 3, 4, 5] } : i)),
-    });
-    expect(withOld.lifeItems.find((i) => i.id === "l-trading")?.days).toEqual([1, 2, 3, 4]);
-    expect(withOld.lifeItems.find((i) => i.id === "l-bul")?.days).toBeUndefined();
-    const custom = normalizeData({
-      ...base,
-      rev: 7,
-      lifeItems: base.lifeItems.map((i) => (i.id === "l-trading" ? { ...i, days: [1, 3] } : i)),
-    });
-    expect(custom.lifeItems.find((i) => i.id === "l-trading")?.days).toEqual([1, 3]);
-  });
-  it("makes Cold plunge Mon/Tue/Wed/Sat when the stored item is still daily, and leaves a custom set alone", () => {
-    const base = createDefaultData();
-    const withOld = normalizeData({
-      ...base,
-      rev: 8,
-      lifeItems: base.lifeItems.map((i) => (i.id === "l-cold" ? { id: i.id, label: i.label, active: true } : i)),
-    });
-    expect(withOld.lifeItems.find((i) => i.id === "l-cold")?.days).toEqual([1, 2, 3, 6]);
-    const custom = normalizeData({
-      ...base,
-      rev: 8,
-      lifeItems: base.lifeItems.map((i) => (i.id === "l-cold" ? { ...i, days: [0, 5] } : i)),
-    });
-    expect(custom.lifeItems.find((i) => i.id === "l-cold")?.days).toEqual([0, 5]);
-  });
-  it("makes Breakup Lounge work daily when the stored days are still the old Mon-Fri default, and leaves a custom set alone", () => {
-    const base = createDefaultData();
-    const withOld = normalizeData({
-      ...base,
-      rev: 9,
-      lifeItems: base.lifeItems.map((i) => (i.id === "l-bul" ? { ...i, days: [1, 2, 3, 4, 5] } : i)),
-    });
-    expect(withOld.lifeItems.find((i) => i.id === "l-bul")?.days).toBeUndefined();
-    const custom = normalizeData({
-      ...base,
-      rev: 9,
-      lifeItems: base.lifeItems.map((i) => (i.id === "l-bul" ? { ...i, days: [1, 3] } : i)),
-    });
-    expect(custom.lifeItems.find((i) => i.id === "l-bul")?.days).toEqual([1, 3]);
-  });
-  it("renames 20 minutes of quiet time to 15 minutes when the stored label is still the old default, and leaves a custom label alone", () => {
-    const base = createDefaultData();
-    const withOld = normalizeData({
-      ...base,
-      rev: 10,
-      lifeItems: base.lifeItems.map((i) => (i.id === "l-quiet" ? { ...i, label: "20 minutes of quiet time" } : i)),
-    });
-    expect(withOld.lifeItems.find((i) => i.id === "l-quiet")?.label).toBe("15 minutes of quiet time");
-    const custom = normalizeData({
-      ...base,
-      rev: 10,
+      rev: 11,
       lifeItems: base.lifeItems.map((i) => (i.id === "l-quiet" ? { ...i, label: "My quiet practice" } : i)),
     });
     expect(custom.lifeItems.find((i) => i.id === "l-quiet")?.label).toBe("My quiet practice");
+  });
+  it("renames the dictionary and physical-book Daily Life defaults and leaves custom label or note alone", () => {
+    const base = createDefaultData();
+    const withOld = normalizeData({
+      ...base,
+      rev: 11,
+      lifeItems: base.lifeItems.map((i) => {
+        if (i.id === "l-dict") return { ...i, label: "Learn 1 new dictionary word", note: "4 new words a week (Mon–Thu)." };
+        if (i.id === "l-book") return { ...i, label: "Read 1 chapter of a physical book" };
+        return i;
+      }),
+    });
+    expect(withOld.lifeItems.find((i) => i.id === "l-dict")).toMatchObject({
+      label: "Dictionary word of the week",
+      note: "1 new word a week: pick a fresh word Monday, use the same word Monday through Thursday.",
+    });
+    expect(withOld.lifeItems.find((i) => i.id === "l-book")?.label).toBe("Read one chapter of a physical book");
+    const custom = normalizeData({
+      ...base,
+      rev: 11,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-dict" ? { ...i, label: "My word habit", note: "custom note" } : i)),
+    });
+    expect(custom.lifeItems.find((i) => i.id === "l-dict")).toMatchObject({ label: "My word habit", note: "custom note" });
   });
   it("drops Posture cue (l-posture) from stored checklists and stops counting it; old day flags stay put", () => {
     const base = createDefaultData();

@@ -61,3 +61,16 @@ export function uid(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
+
+/** Start of the week that contains `key`, using weekStartsOn (0 = Sunday, 1 = Monday). */
+export function weekStartOn(key: string, weekStartsOn: 0 | 1 = 0): string {
+  const diff = (fromKey(key).getDay() - weekStartsOn + 7) % 7;
+  return addDays(key, -diff);
+}
+
+/** The date of `weekday` (0 = Sun … 6 = Sat) in the week that contains `from`. */
+export function dateOfWeekday(from: string, weekday: number, weekStartsOn: 0 | 1 = 0): string {
+  const start = weekStartOn(from, weekStartsOn);
+  return addDays(start, (weekday - weekStartsOn + 7) % 7);
+}
+

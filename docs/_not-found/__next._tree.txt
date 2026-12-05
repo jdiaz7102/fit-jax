@@ -1,4 +1,4 @@
-:HL["/fit-jax/_next/static/chunks/07ovwwcvmr_h8.css","style"]
+:HL["/fit-jax/_next/static/chunks/07v18h-nrltnu.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"RLig_2QLc-1jckWCFt-ZW","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"d63bQajlvv9RVmFuo0b8r","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
