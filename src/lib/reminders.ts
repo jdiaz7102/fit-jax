@@ -30,7 +30,7 @@ export function reminderActive(data: AppData, r: Reminder, date: string): boolea
 
 /**
  * Reminders due between (lastCheckMin, nowMin] today. Used by the in-app scheduler,
- * which checks every 30s while FIT JAX is open.
+ * which checks every 30s while JaxFit is open.
  */
 export function dueReminders(data: AppData, date: string, lastCheckMin: number, nowMin: number): Reminder[] {
   return data.reminders

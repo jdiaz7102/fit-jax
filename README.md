@@ -1,4 +1,4 @@
-# FIT JAX
+# JaxFit
 
 **Everything fitness. One place.** A mobile-first, local-first fitness and wellness PWA for iPhone (Safari → Add to Home Screen).
 
@@ -83,14 +83,14 @@ BASE_URL=http://127.0.0.1:3102 BASE_PATH=/fit-jax npm run e2e
 
 1. Open the deployed URL in **Safari**.
 2. Tap **Share** → **Add to Home Screen**, keep **Open as Web App** on, then tap **Add**.
-3. Launch FIT JAX from the Home Screen. It opens full-screen (standalone) and works offline.
+3. Launch JaxFit from the Home Screen. It opens full-screen (standalone) and works offline.
 4. For reminders: in the installed app, go to **Settings → Notifications → Reminders on** and allow notifications (iOS 16.4+).
 
 **Storage note:** the Home Screen app has its own storage, separate from Safari tabs. Use the installed app day to day, and **Export JSON** regularly (Settings → Backup). Deleting the Home Screen app or clearing Safari website data erases local data. The app calls `navigator.storage.persist()` to reduce eviction risk.
 
 ## Reminders: how they really work
 
-FIT JAX has no server, so it can't send Web Push. Reminders are checked every 30 seconds **while the app is open** (or recently backgrounded) and shown as system notifications through the service worker once permission is granted. iOS will not wake a closed web app on a timer without a push server. Water reminders are skipped once the day's goal is reached. The peptide log reminder only says "Time to log your peptide entry". It is independent of the general reminders switch, needs notification permission, and is stored with your data (included in JSON backups). To get reminders while the app is closed, add a push backend later (new `StorageAdapter` + a scheduled sender).
+JaxFit has no server, so it can't send Web Push. Reminders are checked every 30 seconds **while the app is open** (or recently backgrounded) and shown as system notifications through the service worker once permission is granted. iOS will not wake a closed web app on a timer without a push server. Water reminders are skipped once the day's goal is reached. The peptide log reminder only says "Time to log your peptide entry". It is independent of the general reminders switch, needs notification permission, and is stored with your data (included in JSON backups). To get reminders while the app is closed, add a push backend later (new `StorageAdapter` + a scheduled sender).
 
 ## Exercise demo videos
 
@@ -159,7 +159,7 @@ src/lib/reminders.ts  reminder due logic (hydration stops at goal)
 src/lib/backup.ts     JSON export/import
 tests/                vitest unit tests
 scripts/              icon generator, e2e, video finder/verifier
-brand/                FIT JAX logo SVG (source for all icons)
+brand/                JaxFit logo SVG (source for all icons)
 ```
 
 ## Privacy and security
@@ -172,10 +172,10 @@ brand/                FIT JAX logo SVG (source for all icons)
 ## Home, Daily Life and navigation (Dec 2026)
 
 - **Home** = calendar + the Daily Life checklist for the selected day (today by default). One tap checks an item; tapping another day switches the list in place.
-- Daily Life order: Pray, Day trading, Gym (with a one-tap "Start today's workout" button from the rotation), Running (weekly goal, default Mon/Wed/Fri, minimum 3; counts toward a day only on run days), Breakup Lounge work, Stretching (30 minutes minimum), Neck work (Neck correction), Foot scrub, Red light therapy mask, Cold plunge, then Laser facial (monthly, day 1 by default, shown from that day until checked; never counts toward daily %).
+- Daily Life order: Pray, Day trading, Gym (with a one-tap "Start today's workout" button from the rotation), Running (weekly goal, default Mon/Wed/Fri, minimum 3; counts toward a day only on run days), Breakup Lounge work, Stretching (30 minutes minimum), Neck work (Neck correction), Foot scrub, Red light therapy mask, Cold plunge. Face laser every 6 weeks lives on the Sunday morning schedule (from Dec 6, 2026), not in Daily Life.
 - **Workout notes**: a text box at the end of each workout/rest day (and one tap from Home via "Notes"), autosaved per date (`days[date].workoutNote`).
 - Nav: Home · Workouts · More. More lists the detailed day sections (morning routine, hydration, nutrition, supplements, peptide log, goals, body progress, personal notes), progress, settings and backup. Old `/day/?d=…&tab=…` links still work.
 
 ## 90 Day Reset
 
-Daily Life has a **90 Day Reset** section (Pray for others, Pray before I eat, Bible, audiobook, book, Money Workbook, quiet time, cook/meal prep, wealth & success) plus weekday-only items (Dictionary word of the week Mon-Thu, Pay self Thu, grounding Sat, church and weekly reflection Sun). Day trading is Mon-Thu only; Breakup Lounge work is every day, including Saturday and Sunday. The Weekly schedule shows a tappable MORNING and NIGHT checklist each day, opening with Wake up at 7, wash, Pray, supplements, Bible verse and Mirroring. Friday is a beach-run morning; Saturday and Sunday are park-run mornings. A Reminders section (display only) and Word of the week sit on the schedule. Quiet time at night is Thirty minutes of quiet time / red light mask. Cold plunge is Mon, Tue, Wed and Saturday only. Settings has the Day 1 date (default 2026-12-07); Home shows Day X of 90, D1/D30/D60/D90 check-in markers on the calendar, and More has a Weekly schedule view. `DATA_REV` 6 only adds items and the start date, never drops history, and is idempotent. `DATA_REV` 7 kept history for an earlier neck-label rename (same id `l-neck`). `DATA_REV` 8 moves Day trading from Mon-Fri to Mon-Thu when the stored weekdays are still the old default, and keeps history and custom day edits. `DATA_REV` 9 makes Cold plunge Mon, Tue, Wed and Saturday only when the stored item is still daily, and keeps history. `DATA_REV` 10 makes Breakup Lounge work apply every day when the stored weekdays are still the old Mon-Fri default, and keeps history and custom day edits. `DATA_REV` 11 keeps history for an earlier quiet-time label migration. `DATA_REV` 12 kept history for an earlier quiet-time label. `DATA_REV` 13 renames the Daily Life neck item to Neck work when the stored label is still a prior default, removes Pickleball as a Day 3 workout checklist exercise, renames the payday item to Pay self on Thursday only when the stored label or Friday-only days are still a prior default, and updates quiet time to "Thirty minutes of quiet time / red light mask" when the stored label is still a prior default. No alarms or notifications were added.
+Daily Life has a **90 Day Reset** section (Pray for others, Pray before I eat, Bible, audiobook, book, Money Workbook, quiet time, cook/meal prep, wealth & success) plus weekday-only items (Dictionary word of the week Mon-Thu, Pay self Thu, grounding Sat, church and weekly reflection Sun). Day trading is Mon-Thu only; Breakup Lounge work is every day, including Saturday and Sunday. The Weekly schedule shows a tappable MORNING and NIGHT checklist each day, opening with Wake up at 7, wash, Pray, supplements, Bible verse and Mirroring. Friday is a beach-run morning; Saturday and Sunday are park-run mornings. A Reminders section (display only) and Word of the week sit on the schedule. Quiet time at night is Thirty minutes of quiet time / red light mask. Cold plunge is Mon, Tue, Wed and Saturday only. Settings has the Day 1 date (default 2026-12-07); Home shows Day X of 90, D1/D30/D60/D90 check-in markers on the calendar, and More has a Weekly schedule view. `DATA_REV` 6 only adds items and the start date, never drops history, and is idempotent. `DATA_REV` 7 kept history for an earlier neck-label rename (same id `l-neck`). `DATA_REV` 8 moves Day trading from Mon-Fri to Mon-Thu when the stored weekdays are still the old default, and keeps history and custom day edits. `DATA_REV` 9 makes Cold plunge Mon, Tue, Wed and Saturday only when the stored item is still daily, and keeps history. `DATA_REV` 10 makes Breakup Lounge work apply every day when the stored weekdays are still the old Mon-Fri default, and keeps history and custom day edits. `DATA_REV` 11 keeps history for an earlier quiet-time label migration. `DATA_REV` 12 kept history for an earlier quiet-time label. `DATA_REV` 13 renames the Daily Life neck item to Neck work when the stored label is still a prior default, removes Pickleball as a Day 3 workout checklist exercise, renames the payday item to Pay self on Thursday only when the stored label or Friday-only days are still a prior default, and updates quiet time to "Thirty minutes of quiet time / red light mask" when the stored label is still a prior default. `DATA_REV` 14 removes the monthly Laser facial Daily Life item and its in-app reminder (stored `laserDay` / `laserDone` fields are left in place); the 6-week Face laser Sunday item is the only laser item. No alarms or notifications were added.

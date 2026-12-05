@@ -1,9 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { updateDay, update, useAppData } from "@/lib/store";
+import { updateDay, useAppData } from "@/lib/store";
 import { prettyDate, todayKey } from "@/lib/dates";
-import { activeLifeItems, isRunDay, laserDoneOn, laserVisible, lifeStreak, lifeSummary, monthKey, runsThisWeek } from "@/lib/life";
+import { activeLifeItems, isRunDay, lifeStreak, lifeSummary, runsThisWeek } from "@/lib/life";
 import { suggestWorkout } from "@/lib/rotation";
 import { CheckBox } from "./ui";
 import { ChevronRight, DumbbellIcon, LockIcon } from "./Icons";
@@ -84,7 +84,6 @@ export default function DailyLife({ date }: { date: string }) {
 
   const runDay = isRunDay(data, date);
   const runs = runsThisWeek(data, date);
-  const showLaser = laserVisible(data, date);
   const rs = resetStatus(data, date);
   const note = day?.workoutNote;
 
@@ -168,20 +167,6 @@ export default function DailyLife({ date }: { date: string }) {
             )}
           </div>
         ))}
-        {showLaser && (
-          <Row
-            testId="life-laser"
-            label="Laser facial"
-            sub="Monthly"
-            checked={laserDoneOn(data, date) === date}
-            onChange={(v) =>
-              update((d) => {
-                if (v) d.laserDone[monthKey(date)] = date;
-                else delete d.laserDone[monthKey(date)];
-              })
-            }
-          />
-        )}
       </div>
 
       {(() => {

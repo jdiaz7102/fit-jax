@@ -83,7 +83,6 @@ export default function SchedulePage() {
           protein ({data.settings.proteinGoalMinG} to {data.settings.proteinGoalMaxG} g), meals, foot scrub, red light therapy mask, cold plunge, neck correction,
           Money Workbook, 1 audiobook chapter, 1 physical book chapter, cook or meal prep.
         </p>
-        <p className="mt-2 text-sm text-muted">Monthly: Laser facial on day {data.settings.laserDay} of each month.</p>
         <Link href="/" className="mt-3 flex min-h-12 items-center justify-center rounded-2xl border border-line text-[15px] font-semibold">
           Back to Home
         </Link>

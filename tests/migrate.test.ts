@@ -66,7 +66,7 @@ describe("migrations", () => {
   });
 });
 
-import { laserVisible, lifeSummary, lifeStreak, runsThisWeek, calendarWeekStart } from "@/lib/life";
+import { lifeSummary, lifeStreak, runsThisWeek, calendarWeekStart } from "@/lib/life";
 import { LIFE_ITEMS } from "@/lib/defaults";
 
 describe("Daily Life", () => {
@@ -105,17 +105,24 @@ describe("Daily Life", () => {
     d.settings.weekStartsOn = 1;
     expect(runsThisWeek(d, "2026-12-03")).toBe(2); // Mon Nov 30 – Sun Dec 6
   });
-  it("laser facial shows from its day until checked that month, never counts", () => {
-    const d = createDefaultData();
-    d.settings.laserDay = 3;
-    expect(laserVisible(d, "2026-12-02")).toBe(false);
-    expect(laserVisible(d, "2026-12-03")).toBe(true);
-    expect(laserVisible(d, "2026-12-10")).toBe(true);
-    d.laserDone["2026-12"] = "2026-12-05";
-    expect(laserVisible(d, "2026-12-05")).toBe(true);
-    expect(laserVisible(d, "2026-12-10")).toBe(false);
-    expect(laserVisible(d, "2027-01-03")).toBe(true);
-    expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(9);
+  it("DATA_REV 14 drops a stored monthly Laser facial item and turns the reminder off, leaving laserDay/laserDone in place", () => {
+    const base = createDefaultData();
+    const n = normalizeData({
+      ...base,
+      rev: 13,
+      settings: { ...base.settings, laserDay: 3, laserReminderEnabled: true, laserReminderTime: "10:00" },
+      lifeItems: [
+        ...base.lifeItems,
+        { id: "l-laser", label: "Laser facial", active: true },
+      ],
+      laserDone: { "2026-12": "2026-12-03" },
+    });
+    expect(n.rev).toBe(DATA_REV);
+    expect(n.lifeItems.some((i) => i.id === "l-laser" || i.label === "Laser facial" || i.label === "Laser facial (monthly)")).toBe(false);
+    expect(n.settings.laserReminderEnabled).toBe(false);
+    expect(n.settings.laserDay).toBe(3);
+    expect(n.laserDone["2026-12"]).toBe("2026-12-03");
+    expect(lifeSummary(n, undefined, "2026-12-03").total).toBe(9);
   });
   it("Neck stretch default note is 'Neck correction'", () => {
     expect(data.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("Neck correction");

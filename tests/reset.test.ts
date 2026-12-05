@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createDefaultData, DATA_REV, LIFE_ITEMS, RESET_START_DEFAULT } from "@/lib/defaults";
 import { normalizeData } from "@/lib/normalize";
 import { emptyDay } from "@/lib/completion";
-import { laserDate, laserVisible, lifeItemApplies, lifeSummary } from "@/lib/life";
-import { BOOK_ITEM_LABEL, BUL_REST, BUL_WITH_OFFSITE, dayPlan, DICT_ITEM_LABEL, FACE_LASER_LABEL, isFaceLaserSunday, labels, MONDAY_SHOWER, NIGHT_ITEMS, NIGHT_ITEMS_MON_THU, OPENING_LINES, QUIET_TIME_MON_THU_NIGHT_LABEL, ADDITIONAL_ITEMS, RESET_REMINDERS, resetDate, resetMilestone, resetStatus, RUN_SUBLINE, SUNDAY_NIGHT_ITEMS, PAY_SELF_LABEL, TRADING_LABEL, WAKE_LINE, weekPlan, wordOfWeekKey, wordOfWeekLine } from "@/lib/reset";
+import { lifeItemApplies, lifeSummary } from "@/lib/life";
+import { BODY_CHECKIN_ITEM, BODY_CHECKIN_LABEL, BODY_CHECKIN_NOTE, BOOK_ITEM_LABEL, BUL_REST, BUL_WITH_OFFSITE, dayPlan, DICT_ITEM_LABEL, FACE_LASER_LABEL, isFaceLaserSunday, labels, MONDAY_SHOWER, NIGHT_ITEMS, NIGHT_ITEMS_MON_THU, openingItems, OPENING_LINES, QUIET_TIME_MON_THU_NIGHT_LABEL, ADDITIONAL_ITEMS, RESET_REMINDERS, resetDate, resetMilestone, resetStatus, RUN_SUBLINE, SUNDAY_NIGHT_ITEMS, PAY_SELF_LABEL, TRADING_LABEL, WAKE_LINE, weekPlan, wordOfWeekKey, wordOfWeekLine } from "@/lib/reset";
 import type { AppData, DayLog } from "@/lib/types";
 
 // 2026-12-07 is a Monday (Day 1). 2026-12-04 Fri, 12-05 Sat, 12-06 Sun.
@@ -24,7 +24,7 @@ function rev5(): Partial<AppData> {
 
 describe("DATA_REV 6 migration", () => {
   it("bumps the revision and adds the 90 Day Reset items after the originals", () => {
-    expect(DATA_REV).toBe(13);
+    expect(DATA_REV).toBe(14);
     const n = normalizeData(rev5());
     expect(n.rev).toBe(DATA_REV);
     expect(n.lifeItems.length).toBe(LIFE_ITEMS.length);
@@ -179,15 +179,24 @@ describe("weekly schedule", () => {
   const d = createDefaultData();
   it("every day 0-6 morning opens with Wake up at 7, Wash, Pray, supplements, verse, and Mirroring, with no alternate wake time, including Start today and a changed reset start", () => {
     const plans = weekPlan(d, MON);
-    for (const p of plans) {
-      expect(labels(p.morning).slice(0, 6)).toEqual(OPENING_LINES);
-      expect(p.morning[0].label).toBe("Wake up at 7");
-      expect(p.morning[1].label).toBe("Wash up");
-      expect(p.morning[2].label).toBe("Pray");
-      expect(p.morning[3].label).toBe("Take your supplements, with Adderall, Armour Thyroid, peptides, and creatine");
-      expect(p.morning[4].label).toBe("Read Bible verse for the day");
-      expect(p.morning[5].label).toBe("Mirroring");
-    }
+    const expectOpening = (morning: ReturnType<typeof dayPlan>["morning"], data: typeof d, weekday: number) => {
+      const opening = openingItems(data, weekday);
+      expect(labels(morning).slice(0, opening.length)).toEqual(labels(opening));
+      expect(morning[0].label).toBe("Wake up at 7");
+      expect(morning[1].label).toBe("Wash up");
+      expect(morning[2].label).toBe("Pray");
+      expect(morning[3].label).toBe("Take your supplements, with Adderall, Armour Thyroid, peptides, and creatine");
+      if (weekday === data.settings.weighInWeekday) {
+        expect(morning[4]).toMatchObject({ id: "s-body-checkin", label: BODY_CHECKIN_LABEL, sub: BODY_CHECKIN_NOTE });
+        expect(morning[5].label).toBe("Read Bible verse for the day");
+        expect(morning[6].label).toBe("Mirroring");
+      } else {
+        expect(morning.some((i) => i.id === "s-body-checkin" || i.id === "s-weighin")).toBe(false);
+        expect(morning[4].label).toBe("Read Bible verse for the day");
+        expect(morning[5].label).toBe("Mirroring");
+      }
+    };
+    for (const p of plans) expectOpening(p.morning, d, p.weekday);
     expect(plans.map((p) => p.morning[0].label)).toEqual(Array(7).fill(WAKE_LINE));
     const started = createDefaultData();
     started.settings.resetStart = MON;
@@ -197,10 +206,10 @@ describe("weekly schedule", () => {
     for (const data of [d, started, later]) {
       for (const from of [MON, "2026-12-04", "2026-12-21", "2027-03-07"]) {
         for (const p of weekPlan(data, from)) {
-          expect(labels(p.morning).slice(0, 6)).toEqual(OPENING_LINES);
+          expectOpening(p.morning, data, p.weekday);
         }
         for (let wd = 0; wd <= 6; wd++) {
-          expect(labels(dayPlan(data, wd, data.workouts[0]).morning).slice(0, 6)).toEqual(OPENING_LINES);
+          expectOpening(dayPlan(data, wd, data.workouts[0]).morning, data, wd);
         }
       }
     }
@@ -211,9 +220,11 @@ describe("weekly schedule", () => {
     const plan = weekPlan(d, MON);
     expect(plan.map((p) => p.weekday)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     const mon = plan[1];
-    expect(labels(mon.morning)).toHaveLength(20);
-    expect(mon.morning.map((i) => i.id).indexOf("s-cold")).toBe(8);
-    expect(mon.morning.find((i) => i.id === "s-shower")?.label).toBe(MONDAY_SHOWER);
+    expect(labels(mon.morning)).toHaveLength(21);
+    expect(mon.morning[4]).toMatchObject({ id: "s-body-checkin", label: BODY_CHECKIN_LABEL, sub: BODY_CHECKIN_NOTE });
+    expect(mon.morning.map((i) => i.id).indexOf("s-cold")).toBe(9);
+    expect(mon.morning.find((i) => i.id === "s-shower")?.label).toBe("Shower");
+    expect(mon.morning.some((i) => i.id === "s-weighin")).toBe(false);
     expect(labels(mon.morning)).toContain("1 page of Bible");
     expect(labels(mon.morning)).toContain("Stretch (30 min)");
     expect(labels(mon.morning)).toContain("Neck work (10 min)");
@@ -315,6 +326,34 @@ describe("weekly schedule", () => {
     expect(labels(normalSun.morning)).not.toContain(FACE_LASER_LABEL);
     expect(normalSun.morning.some((i) => i.label === "Head home")).toBe(false);
     expect(normalSun.morning.find((i) => i.id === "s-exfoliate")?.sub).toBe("once you're back home");
+    expect(plan.every((p) => !p.morning.some((i) => i.id === "s-weighin"))).toBe(true);
+  });
+  it("puts the weekly body check-in after supplements on the weigh-in weekday only, and shower is always plain Shower", () => {
+    const data = createDefaultData();
+    const mon = dayPlan(data, 1, data.workouts[0]);
+    expect(mon.morning[3].id).toBe("s-supps");
+    expect(mon.morning[4]).toEqual(BODY_CHECKIN_ITEM);
+    expect(mon.morning[5].label).toBe("Read Bible verse for the day");
+    expect(mon.morning.find((i) => i.id === "s-shower")?.label).toBe(MONDAY_SHOWER);
+    expect(mon.morning.some((i) => i.id === "s-weighin")).toBe(false);
+    for (const wd of [0, 2, 3, 4, 5, 6]) {
+      const p = dayPlan(data, wd, data.workouts[0]);
+      expect(p.morning.some((i) => i.id === "s-body-checkin" || i.id === "s-weighin")).toBe(false);
+      const shower = p.morning.find((i) => i.id === "s-shower");
+      if (shower) expect(shower.label).toBe("Shower");
+    }
+    data.settings.weighInWeekday = 0;
+    const sun = dayPlan(data, 0, data.workouts[0], "2026-12-13");
+    expect(sun.morning[3].id).toBe("s-supps");
+    expect(sun.morning[4]).toEqual(BODY_CHECKIN_ITEM);
+    expect(sun.morning[5].label).toBe("Read Bible verse for the day");
+    expect(sun.morning.some((i) => i.id === "s-weighin")).toBe(false);
+    expect(dayPlan(data, 1, data.workouts[0]).morning.some((i) => i.id === "s-body-checkin")).toBe(false);
+    data.settings.weighInWeekday = 5;
+    const fri = dayPlan(data, 5, data.workouts[0]);
+    expect(fri.morning[3].id).toBe("s-supps");
+    expect(fri.morning[4]).toEqual(BODY_CHECKIN_ITEM);
+    expect(fri.morning).toHaveLength(13);
   });
   it("shows Face laser every 6 weeks on Sundays, anchored at 2026-12-06, and not on other Sundays or first-of-month dates", () => {
     for (const date of ["2026-12-06", "2027-01-17", "2027-02-28", "2027-04-11", "2027-05-23"]) {
@@ -385,15 +424,11 @@ describe("weekly schedule", () => {
 });
 
 describe("monthly laser facial", () => {
-  it("is on the 1st of every month of the reset and one-tap checkable that day", () => {
+  it("is no longer a Daily Life item; Face laser every 6 weeks is the only laser item", () => {
     const d = createDefaultData();
-    for (const k of ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01"]) {
-      expect(laserDate(d, k)).toBe(k);
-      expect(laserVisible(d, k)).toBe(true);
-    }
-    expect(laserVisible(d, "2027-01-02")).toBe(true); // stays until done
-    d.laserDone["2027-01"] = "2027-01-01";
-    expect(laserVisible(d, "2027-01-02")).toBe(false);
-    expect(laserVisible(d, "2027-01-01")).toBe(true);
+    expect(d.lifeItems.some((i) => /laser/i.test(i.id) || /laser/i.test(i.label))).toBe(false);
+    expect(d.settings.laserReminderEnabled).toBe(false);
+    expect(FACE_LASER_LABEL).toBe("Face laser (every 6 weeks)");
+    expect(isFaceLaserSunday("2026-12-06")).toBe(true);
   });
 });

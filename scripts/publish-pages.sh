@@ -12,7 +12,7 @@ rm -rf .next out && npm run build:pages
 rm -rf docs && cp -r out docs && touch docs/.nojekyll
 git checkout -B main
 git add -A && git -c user.name="jdiaz7102" -c user.email="jdiaz7102@users.noreply.github.com" commit -qm "Publish GitHub Pages build to /docs" || true
-gh repo create "$REPO" --public --description "FIT JAX - Everything fitness. One place. (local-first PWA)" --homepage "https://jdiaz7102.github.io/fit-jax/"
+gh repo create "$REPO" --public --description "JaxFit - Everything fitness. One place. (local-first PWA)" --homepage "https://jdiaz7102.github.io/fit-jax/"
 git remote remove origin 2>/dev/null || true
 git remote add origin "https://github.com/$REPO.git"
 # use gh as the credential helper for this push only (no global git config changes)

@@ -1,5 +1,5 @@
 /**
- * FIT JAX storage layer — local-first.
+ * JaxFit storage layer — local-first.
  *
  * All app data lives on this device:
  *   - structured data (calendar, days, workouts, settings, logs) → localStorage, one JSON document

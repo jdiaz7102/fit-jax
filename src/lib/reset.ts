@@ -68,7 +68,7 @@ export interface DayPlan {
   date?: string;
   morning: PlanItem[];
   night: PlanItem[];
-  /** Next workout in rotation, used by Mon–Thu morning item 15. */
+  /** Next workout in rotation, used by the Mon–Thu morning workout slot. */
   workout: Workout | null;
 }
 
@@ -88,7 +88,18 @@ export const OPENING_LINES = OPENING_ITEMS.map((i) => i.label);
 export const WAKE_LINE = WAKE_ITEM.label;
 export const MIRRORING_LINE = MIRRORING_ITEM.label;
 
-export const MONDAY_SHOWER = "Shower (Monday: weigh-in, body fat and BMI log first)";
+export const MONDAY_SHOWER = "Shower";
+export const BODY_CHECKIN_LABEL = "Weekly body check-in: weigh-in, BMI, measurements, progress photo";
+export const BODY_CHECKIN_NOTE = "Track weight from 160 toward 125-130 lb.";
+export const BODY_CHECKIN_ITEM: PlanItem = { id: "s-body-checkin", label: BODY_CHECKIN_LABEL, sub: BODY_CHECKIN_NOTE };
+
+/** Opening items, with the weekly body check-in inserted after supplements on the weigh-in weekday. */
+export function openingItems(data: AppData, weekday: number): PlanItem[] {
+  if (weekday !== data.settings.weighInWeekday) return OPENING_ITEMS.map((i) => ({ ...i }));
+  const items = OPENING_ITEMS.map((i) => ({ ...i }));
+  items.splice(4, 0, { ...BODY_CHECKIN_ITEM });
+  return items;
+}
 export const TRADING_LABEL = "Sit down for charts and trade, hard stop";
 export const PAY_SELF_LABEL = "Pay self";
 export const PAY_SELF_ITEM: PlanItem = { id: "s-payday", label: PAY_SELF_LABEL };
@@ -189,13 +200,13 @@ function withWordSub(item: PlanItem, data: AppData, date?: string): PlanItem {
 }
 function monThuMorning(data: AppData, weekday: number, next: Workout | null, date?: string): PlanItem[] {
   const items: PlanItem[] = [
-    ...OPENING_ITEMS,
+    ...openingItems(data, weekday),
     { id: "s-bible-page", label: "1 page of Bible" },
     { id: "s-stretch", label: "Stretch (30 min)" },
   ];
   if (weekday >= 1 && weekday <= 3) items.push({ id: "s-cold", label: "Cold plunge" });
   items.push(
-    { id: "s-shower", label: weekday === 1 ? MONDAY_SHOWER : "Shower" },
+    { id: "s-shower", label: "Shower" },
     { id: "s-breakfast", label: "Make breakfast" },
     { id: "s-coffee", label: "Make coffee" },
     { id: "s-trading", label: TRADING_LABEL },
@@ -211,9 +222,9 @@ function monThuMorning(data: AppData, weekday: number, next: Workout | null, dat
   return items;
 }
 
-function fridayMorning(data: AppData, date?: string): PlanItem[] {
+function fridayMorning(data: AppData, weekday: number, date?: string): PlanItem[] {
   return [
-    ...OPENING_ITEMS,
+    ...openingItems(data, weekday),
     { id: "s-drink", label: "Lime or lemon water (aminos optional, no food)" },
     { id: "s-beach-run", label: "Beach run" },
     NECK_ITEM,
@@ -225,7 +236,7 @@ function fridayMorning(data: AppData, date?: string): PlanItem[] {
 
 function saturdayMorning(data: AppData, weekday: number, date?: string): PlanItem[] {
   const items: PlanItem[] = [
-    ...OPENING_ITEMS,
+    ...openingItems(data, weekday),
     { id: "s-run", label: WEEKEND_RUN },
     { id: "s-cold", label: "Cold plunge after the run" },
     NECK_ITEM,
@@ -233,13 +244,12 @@ function saturdayMorning(data: AppData, weekday: number, date?: string): PlanIte
     { id: "s-home-breakfast", label: "Cook and eat" },
     withWordSub({ id: "s-bul", label: BUL_WITH_OFFSITE }, data, date),
   ];
-  if (weekday === data.settings.weighInWeekday) items.push({ id: "s-weighin", label: "Weigh-in, body fat and BMI log" });
   return items;
 }
 
 function sundayMorning(data: AppData, weekday: number, date?: string): PlanItem[] {
   const items: PlanItem[] = [
-    ...OPENING_ITEMS,
+    ...openingItems(data, weekday),
     { id: "s-run", label: WEEKEND_RUN },
     NECK_ITEM,
     { id: "s-exfoliate", label: "Exfoliate feet", sub: "once you're back home" },
@@ -248,7 +258,6 @@ function sundayMorning(data: AppData, weekday: number, date?: string): PlanItem[
   ];
   if (date && isFaceLaserSunday(date)) items.push(FACE_LASER_ITEM);
   items.push(withWordSub({ id: "s-bul", label: BUL_WITH_OFFSITE }, data, date));
-  if (weekday === data.settings.weighInWeekday) items.push({ id: "s-weighin", label: "Weigh-in, body fat and BMI log" });
   return items;
 }
 
@@ -262,7 +271,7 @@ export function dayPlan(data: AppData, weekday: number, next: Workout | null, da
   if (weekday >= 1 && weekday <= 4) {
     return { weekday, date, morning: monThuMorning(data, weekday, next, date), night: [...NIGHT_ITEMS], workout };
   }
-  if (weekday === 5) return { weekday, date, morning: fridayMorning(data, date), night: [...NIGHT_ITEMS], workout };
+  if (weekday === 5) return { weekday, date, morning: fridayMorning(data, weekday, date), night: [...NIGHT_ITEMS], workout };
   if (weekday === 6) return { weekday, date, morning: saturdayMorning(data, weekday, date), night: [...NIGHT_ITEMS], workout };
   return { weekday, date, morning: sundayMorning(data, weekday, date), night: [...SUNDAY_NIGHT_ITEMS], workout };
 }

@@ -41,8 +41,18 @@ describe("backup", () => {
     expect(back.data.weights["2026-12-01"]).toBe(158.4);
     expect(back.data.peptideEntries).toHaveLength(1);
     expect(Object.keys(back.photos)).toEqual(["a"]);
-    expect(() => parseBackup("{}")).toThrow();
+    expect(JSON.parse(txt).app).toBe("JaxFit");
+    expect(() => parseBackup("{}")).toThrow(/JaxFit backup/);
     expect(() => parseBackup("nope")).toThrow();
+  });
+  it("still imports backups that were exported as FIT JAX", () => {
+    const d = createDefaultData();
+    d.weights["2026-12-01"] = 158.4;
+    const old = JSON.parse(JSON.stringify(buildBackup(d)));
+    old.app = "FIT JAX";
+    const back = parseBackup(JSON.stringify(old));
+    expect(back.data.weights["2026-12-01"]).toBe(158.4);
+    expect(back.data.rev).toBe(createDefaultData().rev);
   });
 });
 

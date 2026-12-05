@@ -104,8 +104,8 @@ function Notifications() {
   };
   const test = async () => {
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) await reg.showNotification("FIT JAX", { body: "Notifications are working 💧", icon: asset("/icons/icon-192.png") });
-    else new Notification("FIT JAX", { body: "Notifications are working 💧", icon: asset("/icons/icon-192.png") });
+    if (reg) await reg.showNotification("JaxFit", { body: "Notifications are working 💧", icon: asset("/icons/icon-192.png") });
+    else new Notification("JaxFit", { body: "Notifications are working 💧", icon: asset("/icons/icon-192.png") });
   };
 
   return (
@@ -117,10 +117,10 @@ function Notifications() {
       <Toggle label="Supplements" checked={s.supplementRemindersEnabled} onChange={(v) => update((d) => void (d.settings.supplementRemindersEnabled = v))} />
       <p className="mt-2 text-xs text-muted">
         Permission: <b>{perm}</b>
-        {!standalone && " · On iPhone, add FIT JAX to your Home Screen first (iOS 16.4+), then turn reminders on from the installed app."}
+        {!standalone && " · On iPhone, add JaxFit to your Home Screen first (iOS 16.4+), then turn reminders on from the installed app."}
       </p>
       <p className="mt-1 text-xs text-muted">
-        Because FIT JAX keeps everything on your phone (no server), reminders fire while the app is open or recently in the background. iOS can&apos;t wake a closed web app on a timer without a push server. Water reminders stop automatically once you hit your goal. The optional peptide log reminder (set in the Peptide Log tab) only says “Time to log your peptide entry.”
+        Because JaxFit keeps everything on your phone (no server), reminders fire while the app is open or recently in the background. iOS can&apos;t wake a closed web app on a timer without a push server. Water reminders stop automatically once you hit your goal. The optional peptide log reminder (set in the Peptide Log tab) only says “Time to log your peptide entry.”
       </p>
       {perm === "granted" && (
         <button className="btn btn-ghost mt-2 w-full text-sm" onClick={test}>
@@ -345,7 +345,7 @@ function Backup() {
       <button
         className="btn btn-danger mt-4 w-full text-sm"
         onClick={async () => {
-          if (!confirm("Erase ALL FIT JAX data on this device? Export a backup first.")) return;
+          if (!confirm("Erase ALL JaxFit data on this device? Export a backup first.")) return;
           if (!confirm("Really erase everything? This can't be undone.")) return;
           await getAdapter().clearAll();
           replaceAll(createDefaultData());
@@ -362,10 +362,10 @@ function InstallHelp() {
   return (
     <Card title="Install on iPhone">
       <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
-        <li>Open FIT JAX in <b>Safari</b>.</li>
+        <li>Open JaxFit in <b>Safari</b>.</li>
         <li>Tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</li>
         <li>Make sure <b>Open as Web App</b> is on, then tap <b>Add</b>.</li>
-        <li>Open FIT JAX from the Home Screen icon. It runs full-screen and works offline.</li>
+        <li>Open JaxFit from the Home Screen icon. It runs full-screen and works offline.</li>
       </ol>
       <p className="mt-2 text-xs text-muted">The Home Screen app keeps its own storage, separate from Safari tabs. Log from the installed app, or move data with Export/Import.</p>
     </Card>
@@ -422,22 +422,6 @@ function DailyLifeSettings() {
           ))}
         </select>
       </label>
-      <h3 className="mt-4 text-sm font-semibold">Laser facial (monthly)</h3>
-      <label className="mt-1 flex items-center justify-between gap-3 text-sm">
-        Day of the month
-        <select className="field !w-24 !py-1.5" value={s.laserDay} data-testid="laser-day" onChange={(e) => update((d) => void (d.settings.laserDay = Number(e.target.value)))}>
-          {Array.from({ length: 28 }, (_, i) => (
-            <option key={i + 1}>{i + 1}</option>
-          ))}
-        </select>
-      </label>
-      <Toggle label="Remind me while the app is open" checked={s.laserReminderEnabled} testId="laser-reminder" onChange={(v) => update((d) => void (d.settings.laserReminderEnabled = v))} />
-      {s.laserReminderEnabled && (
-        <label className="flex items-center justify-between gap-3 text-sm">
-          Reminder time
-          <input type="time" className="field !w-36 !py-1.5" value={s.laserReminderTime} onChange={(e) => e.target.value && update((d) => void (d.settings.laserReminderTime = e.target.value))} />
-        </label>
-      )}
     </Card>
   );
 }

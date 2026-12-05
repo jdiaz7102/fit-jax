@@ -8,9 +8,9 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const display = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-barlow", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "FIT JAX",
+  title: "JaxFit",
   description: "Everything fitness. One place.",
-  applicationName: "FIT JAX",
+  applicationName: "JaxFit",
   manifest: asset("/manifest.webmanifest"),
   icons: {
     icon: [
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: asset("/apple-touch-icon.png"), sizes: "180x180" }],
   },
-  appleWebApp: { capable: true, title: "FIT JAX", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "JaxFit", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
   robots: { index: false, follow: false },
   other: { "mobile-web-app-capable": "yes" },

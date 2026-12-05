@@ -29,7 +29,7 @@ export default function MorePage() {
         { id: "schedule", label: "Weekly schedule", sub: "90 Day Reset, Sunday to Saturday", href: "/schedule/" },
         { id: "progress", label: "Progress photos and charts", href: "/progress/" },
         { id: "workouts", label: "Workout program", sub: "Days, exercises, videos", href: "/workouts/" },
-        { id: "settings", label: "Settings", sub: "Daily Life items, running, laser facial, reminders", href: "/settings/" },
+        { id: "settings", label: "Settings", sub: "Daily Life items, running, reminders", href: "/settings/" },
         { id: "backup", label: "Backup and export", href: "/settings/#backup" },
       ],
     },

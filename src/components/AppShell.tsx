@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { useAppData, getState, update } from "@/lib/store";
 import { todayKey } from "@/lib/dates";
-import { dueReminders, laserReminderDue, PEPTIDE_REMINDER_TEXT, peptideReminderDue, peptideReminderOn, reminderNotifyText } from "@/lib/reminders";
+import { dueReminders, PEPTIDE_REMINDER_TEXT, peptideReminderDue, peptideReminderOn, reminderNotifyText } from "@/lib/reminders";
 import { ToastHost } from "./Toast";
 import { DumbbellIcon, HomeIcon, MenuIcon } from "./Icons";
 import { LogoMark } from "./Logo";
@@ -31,7 +31,7 @@ async function notify(title: string, body: string, tag: string, url = asset("/da
   }
 }
 
-/** In-app reminder scheduler: runs while FIT JAX is open (see README for iOS limits). */
+/** In-app reminder scheduler: runs while JaxFit is open (see README for iOS limits). */
 function useReminderLoop(enabled: boolean) {
   const last = useRef<{ date: string; min: number } | null>(null);
   useEffect(() => {
@@ -43,19 +43,15 @@ function useReminderLoop(enabled: boolean) {
       const date = todayKey(now);
       const min = now.getHours() * 60 + now.getMinutes();
       const prev = last.current && last.current.date === date ? last.current.min : min; // no backlog storm on open
-      for (const r of dueReminders(data, date, prev, min)) void notify("FIT JAX", reminderNotifyText(r), r.id + date);
+      for (const r of dueReminders(data, date, prev, min)) void notify("JaxFit", reminderNotifyText(r), r.id + date);
       for (const group of ["morning", "night"] as const) {
         if (!peptideReminderDue(data, date, min, group)) continue;
         const key = group === "night" ? "peptideReminderLastFiredNight" : "peptideReminderLastFired";
         // Mark first so a slow notification can't double-fire; once per day per group.
         update((d) => void (d[key] = date));
-        void notify("FIT JAX", PEPTIDE_REMINDER_TEXT, `peptide-log-${group}-${date}`, asset(`/day/?d=${date}&tab=peptides`)).then((shown) => {
+        void notify("JaxFit", PEPTIDE_REMINDER_TEXT, `peptide-log-${group}-${date}`, asset(`/day/?d=${date}&tab=peptides`)).then((shown) => {
           if (!shown) update((d) => void (d[key] === date && delete d[key]));
         });
-      }
-      if (laserReminderDue(data, date, min)) {
-        update((d) => void (d.laserReminderLastFired = date));
-        void notify("FIT JAX", "Laser facial is due this month", `laser-${date}`, asset("/"));
       }
       last.current = { date, min };
     };
@@ -79,7 +75,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useReminderLoop(!!data && (data.settings.notificationsEnabled || peptideReminderOn(data) || data.settings.laserReminderEnabled));
+  useReminderLoop(!!data && (data.settings.notificationsEnabled || peptideReminderOn(data)));
 
   return (
     <ToastHost>

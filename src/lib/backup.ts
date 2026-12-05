@@ -3,7 +3,7 @@ import { preservePrivate, rawBackupIncludesPrivate, stripPrivate } from "./priva
 import type { AppData } from "./types";
 
 export interface BackupFile {
-  app: "FIT JAX";
+  app: "JaxFit" | "FIT JAX";
   format: 1;
   exportedAt: string;
   data: AppData;
@@ -16,7 +16,7 @@ export interface BackupFile {
 export function buildBackup(data: AppData, photos?: Record<string, string>, opts: { includePrivate?: boolean } = {}): BackupFile {
   const includePrivate = opts.includePrivate === true;
   const payload = includePrivate ? data : stripPrivate(data);
-  return { app: "FIT JAX", format: 1, exportedAt: new Date().toISOString(), data: payload, includesPrivate: includePrivate, ...(photos ? { photos } : {}) };
+  return { app: "JaxFit", format: 1, exportedAt: new Date().toISOString(), data: payload, includesPrivate: includePrivate, ...(photos ? { photos } : {}) };
 }
 
 export function parseBackup(text: string, current?: AppData | null): { data: AppData; photos: Record<string, string>; includesPrivate: boolean } {
@@ -27,7 +27,7 @@ export function parseBackup(text: string, current?: AppData | null): { data: App
     throw new Error("That file isn't valid JSON.");
   }
   const b = obj as Partial<BackupFile>;
-  if (!b || b.app !== "FIT JAX" || b.format !== 1 || !b.data) throw new Error("That file isn't a FIT JAX backup.");
+  if (!b || (b.app !== "JaxFit" && b.app !== "FIT JAX") || b.format !== 1 || !b.data) throw new Error("That file isn't a JaxFit backup.");
   const photos: Record<string, string> = {};
   if (b.photos && typeof b.photos === "object") {
     for (const [k, v] of Object.entries(b.photos)) if (typeof v === "string" && v.startsWith("data:image/")) photos[k] = v;

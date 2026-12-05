@@ -45,7 +45,8 @@ export function normalizeData(input: unknown): AppData {
       st.runDays = Array.isArray(st.runDays) ? [...new Set(st.runDays.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort() : def.settings.runDays;
       if (!Number.isInteger(st.runWeeklyMin) || st.runWeeklyMin < 1 || st.runWeeklyMin > 7) st.runWeeklyMin = def.settings.runWeeklyMin;
       if (!Number.isInteger(st.laserDay) || st.laserDay < 1 || st.laserDay > 28) st.laserDay = def.settings.laserDay;
-      st.laserReminderEnabled = st.laserReminderEnabled === true;
+      // Rev 14: the monthly laser facial reminder is retired.
+      st.laserReminderEnabled = false;
       if (typeof st.laserReminderTime !== "string" || !/^\d{2}:\d{2}$/.test(st.laserReminderTime)) st.laserReminderTime = def.settings.laserReminderTime;
       if (st.measureWeightUnit !== "lb" && st.measureWeightUnit !== "kg") st.measureWeightUnit = def.settings.measureWeightUnit;
       if (st.measureLengthUnit !== "in" && st.measureLengthUnit !== "cm") st.measureLengthUnit = def.settings.measureLengthUnit;
@@ -169,11 +170,19 @@ const OLD_PAYDAY_LABELS = ["Trading profits payday", "Trading profits payday che
 const OLD_PAYDAY_DAYS = [5];
 
 /** Daily Life items: keep the stored list (labels/active edits), add any default item that is missing, in default order.
- * Drop retired "Posture cue" (l-posture). Update the l-neck note if it is still the old default.
+ * Drop retired "Posture cue" (l-posture) and the monthly Laser facial item (l-laser).
+ * Update the l-neck note if it is still the old default.
  * Rename a stored neck label to "Neck work" when it still equals a prior default. */
+const RETIRED_LASER_IDS = new Set(["l-laser"]);
+const RETIRED_LASER_LABELS = new Set(["Laser facial", "Laser facial (monthly)"]);
+
+function isRetiredMonthlyLaser(i: { id: string; label: string }): boolean {
+  return RETIRED_LASER_IDS.has(i.id) || RETIRED_LASER_LABELS.has(i.label);
+}
+
 function migrateLife(d: Partial<AppData>): LifeItem[] {
   const stored = Array.isArray(d.lifeItems)
-    ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string" && i.id !== "l-posture")
+    ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string" && i.id !== "l-posture" && !isRetiredMonthlyLaser(i))
     : [];
   const byId = new Map(stored.map((i) => [i.id, i]));
   const out: LifeItem[] = LIFE_ITEMS.map((def) => {

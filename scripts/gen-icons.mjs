@@ -1,4 +1,4 @@
-// Generates PWA / iOS icons from the FIT JAX concept-3 mark (run: npm run icons)
+// Generates PWA / iOS icons from the JaxFit concept-3 mark (run: npm run icons)
 //   brand/fitjax-icon.svg          square black tile, mark ~70% wide  → any-purpose icons, apple-touch, favicon
 //   brand/fitjax-icon-maskable.svg square black tile, mark ~56% wide  → maskable (inside the 80% safe zone)
 //   brand/fitjax-mark-tile.svg     rounded black tile                 → in-app header logo (public/icons/logo.svg)

@@ -1,4 +1,4 @@
-// FIT JAX data model. Everything lives on the device (see storage.ts).
+// JaxFit data model. Everything lives on the device (see storage.ts).
 export type Theme = "dark" | "light";
 export type Meal = "breakfast" | "lunch" | "dinner" | "snack";
 export type Slot = "morning" | "afternoon" | "evening";

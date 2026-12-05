@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { useAppData } from "@/lib/store";
 import { fromKey, monthGrid, monthLabel, todayKey } from "@/lib/dates";
 import type { DayStatus } from "@/lib/completion";
-import { isRunDay, laserDate, laserDoneOn, lifeSummary } from "@/lib/life";
+import { isRunDay, lifeSummary } from "@/lib/life";
 import { ChevronLeft, ChevronRight } from "@/components/Icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import DailyLife from "@/components/DailyLife";
@@ -80,10 +80,8 @@ export default function HomePage() {
             const future = k > today;
             const runSched = isRunDay(data, k);
             const ran = !!data.days[k]?.run;
-            const laser = laserDate(data, k) === k;
             const pep = anyPeptideLogged(data, data.days[k], k);
             const supp = anySupplementTaken(data, data.days[k]);
-            const laserDone = laserDoneOn(data, k) === k;
             const ms = resetMilestone(data, k);
             return (
               <button
@@ -92,17 +90,16 @@ export default function HomePage() {
                 data-testid={isToday ? "day-today" : `day-${k}`}
                 data-status={s.status}
                 aria-pressed={isSel}
-                aria-label={`${fromKey(k).toDateString()}, ${s.done} of ${s.total} done${isToday ? ", today" : ""}${runSched ? ", run day" : ""}${laser ? ", laser facial" : ""}${ms ? `, Day ${ms} check-in` : ""}${pep ? ", Peptides logged" : ""}${supp ? ", Supplements taken" : ""}`}
+                aria-label={`${fromKey(k).toDateString()}, ${s.done} of ${s.total} done${isToday ? ", today" : ""}${runSched ? ", run day" : ""}${ms ? `, Day ${ms} check-in` : ""}${pep ? ", Peptides logged" : ""}${supp ? ", Supplements taken" : ""}`}
                 aria-current={isToday ? "date" : undefined}
                 className={`relative flex min-h-12 flex-col items-center justify-center rounded-xl border text-sm font-bold transition-transform active:scale-95 ${STATUS_CLASS[s.status]} ${
                   future && s.status === "empty" ? "opacity-60" : ""
                 } ${isSel ? "ring-2 ring-accent ring-offset-2 ring-offset-card" : ""}`}
               >
                 <span className={isToday && s.status !== "complete" ? "text-accent-ink" : ""}>{fromKey(k).getDate()}</span>
-                {(runSched || ran || laser || pep || supp) && (
+                {(runSched || ran || pep || supp) && (
                   <span className="absolute bottom-1 flex gap-0.5" aria-hidden>
                     {(runSched || ran) && <span data-testid={`run-mark-${k}`} className={`h-1.5 w-1.5 rounded-full border ${ran ? "border-current bg-current" : "border-current opacity-70"}`} />}
-                    {laser && <span data-testid={`laser-mark-${k}`} className={`h-1.5 w-1.5 rotate-45 ${laserDone ? "bg-current" : "border border-current"}`} />}
                     {pep && <span data-testid={`pep-mark-${k}`} className={`h-1.5 w-1.5 rounded-full ${s.status === "complete" ? "bg-on-accent" : "bg-accent"}`} />}
                     {supp && <span data-testid={`supp-mark-${k}`} className={`h-1.5 w-1.5 ${s.status === "complete" ? "bg-on-accent" : "bg-accent"}`} />}
                   </span>
@@ -121,7 +118,6 @@ export default function HomePage() {
           <Legend className="rounded-full bg-accent" label="All done" />
           <Legend className="rounded-full bg-hot" label="Some done" />
           <Legend className="rounded-full border border-muted" label="Run day" />
-          <Legend className="rotate-45 border border-muted" label="Laser facial" />
           <Legend className="rounded-full bg-accent" label="Peptides logged" />
           <Legend className="bg-accent" label="Supplements" />
           <span className="flex items-center gap-1.5">

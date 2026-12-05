@@ -155,7 +155,7 @@ export const HYDRATION_TIMES = ["07:30", "09:00", "10:30", "12:00", "13:30", "15
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
  *  5 = Breakfast rename, Self image + privacy, Weights, home Daily Goals, supplement stack, peptide/supplement calendar marks, monthly+weekly Measurements. */
-export const DATA_REV = 13;
+export const DATA_REV = 14;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -164,8 +164,9 @@ export const DATA_REV = 13;
 /** 11 = Quiet time label is 15 minutes (was 20) when the stored label is still the old default. */
 /** 12 = Quiet time is 30 min with the red light mask at night; l-dict becomes Dictionary word of the week; l-book wording. */
 /** 13 = l-neck label is Neck work; Day 3 workout no longer includes a Pickleball checklist exercise; l-payday is Pay self on Thursday only; quiet time label is Thirty minutes of quiet time / red light mask. */
+/** 14 = Monthly Laser facial is removed from Daily Life; the 6-week Face laser Sunday item is the only laser item. Stored laserDay / laserDone fields are left in place. */
 
-/** Daily Life checklist, in Jax's order. Running (weekly goal) shows after Gym; Laser facial (monthly) at the end. */
+/** Daily Life checklist, in Jax's order. Running (weekly goal) shows after Gym. */
 export const WEEKDAYS_MON_THU = [1, 2, 3, 4];
 export const WEEKDAYS_MON_FRI = [1, 2, 3, 4, 5];
 export const COLD_PLUNGE_DAYS = [1, 2, 3, 6];

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="200 15 616 474" width="616" height="474">
-  <!-- FIT JAX mark only (F + J-arrow), transparent background, for dark surfaces. -->
+  <!-- JaxFit mark only (F + J-arrow), transparent background, for dark surfaces. -->
   <g fill="none" stroke="#FFFFFF" stroke-width="66" stroke-linejoin="round" stroke-linecap="butt">
     <path d="M250 440 V130 H470"/>
     <path d="M250 285 H430"/>

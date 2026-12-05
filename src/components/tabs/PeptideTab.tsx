@@ -222,14 +222,14 @@ function PeptideReminderCard() {
     setMsg("");
     if (v) {
       if (!supported) {
-        setMsg("This browser can't show notifications. On iPhone, add FIT JAX to your Home Screen first (iOS 16.4+).");
+        setMsg("This browser can't show notifications. On iPhone, add JaxFit to your Home Screen first (iOS 16.4+).");
         return;
       }
       let p = Notification.permission;
       if (p === "default") p = await Notification.requestPermission();
       setPerm(p);
       if (p !== "granted") {
-        setMsg("Notifications are blocked for FIT JAX. Turn them on in iPhone Settings → Notifications → FIT JAX (or your browser's site settings), then try again.");
+        setMsg("Notifications are blocked for JaxFit. Turn them on in iPhone Settings → Notifications → JaxFit (or your browser's site settings), then try again.");
         return;
       }
     }
@@ -241,7 +241,7 @@ function PeptideReminderCard() {
   return (
     <Card title="Log reminders" action={<span className="text-xs text-muted">{on.length ? "On" : "Off"}</span>}>
       <p className="mb-2 text-xs text-muted">
-        Optional daily nudge to log, one per group. The notification only says &ldquo;{PEPTIDE_REMINDER_TEXT}&rdquo;, with no names or amounts. It fires once a day while FIT JAX is open.
+        Optional daily nudge to log, one per group. The notification only says &ldquo;{PEPTIDE_REMINDER_TEXT}&rdquo;, with no names or amounts. It fires once a day while JaxFit is open.
       </p>
       {GROUPS.map((g) => (
         <div key={g.id} className="mt-2 rounded-2xl border border-line bg-card-2 p-3" data-testid={`pep-reminder-group-${g.id}`}>
@@ -269,7 +269,7 @@ function PeptideReminderCard() {
           </div>
         </div>
       ))}
-      {perm === "denied" && !msg && <p className="mt-2 text-xs text-hot">Notifications are blocked for FIT JAX in your device settings, so reminders can&apos;t show.</p>}
+      {perm === "denied" && !msg && <p className="mt-2 text-xs text-hot">Notifications are blocked for JaxFit in your device settings, so reminders can&apos;t show.</p>}
       {msg && (
         <p className="mt-2 text-xs text-hot" data-testid="pep-reminder-msg">
           {msg}
