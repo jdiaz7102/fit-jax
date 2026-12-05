@@ -138,11 +138,14 @@ function migrateWorkouts(d: Partial<AppData>, defaults: Workout[]): Workout[] {
   return [...list, { ...w6, position: Math.max(6, pos) }];
 }
 
-/** Old default subtitle for Neck hump; migrate only when a stored note still equals this exact string. */
+/** Old default subtitle for the neck stretch item; migrate only when a stored note still equals this exact string. */
 const OLD_NECK_NOTE = "Lie back with a basketball under your neck.";
+/** Old default Daily Life label for l-neck; migrate only when a stored label still equals this exact string. */
+const OLD_NECK_LABEL = "Neck hump";
 
 /** Daily Life items: keep the stored list (labels/active edits), add any default item that is missing, in default order.
- * Drop retired "Posture cue" (l-posture). Update the Neck hump note if it is still the old default. */
+ * Drop retired "Posture cue" (l-posture). Update the l-neck note if it is still the old default.
+ * Rename a stored "Neck hump" label to "Neck stretch" only when it still equals that exact default. */
 function migrateLife(d: Partial<AppData>): LifeItem[] {
   const stored = Array.isArray(d.lifeItems)
     ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string" && i.id !== "l-posture")
@@ -156,6 +159,7 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
     else if (existing && !validDays(existing.days)) delete merged.days;
     if (def.reset) merged.reset = true;
     if (def.id === "l-neck" && existing?.note === OLD_NECK_NOTE) merged.note = def.note;
+    if (def.id === "l-neck" && existing?.label === OLD_NECK_LABEL) merged.label = def.label;
     // Self image is always private, even if an older store record omitted the flag.
     if (def.id === "l-selfimage") merged.private = true;
     return merged;

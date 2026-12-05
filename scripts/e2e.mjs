@@ -57,14 +57,14 @@ const labels = (await page.locator('[data-testid^="life-l-"] span.font-semibold'
 // Weekday-aware: Day trading + Breakup Lounge work are Mon-Fri only; 90 Day Reset items start 2026-12-07.
 const wd = now.getDay();
 const RESET_START = "2026-12-07";
-const orig10 = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck hump", "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge"];
+const orig10 = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck stretch", "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge"];
 const resetDaily = ["Pray for others", "Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook", "Read 1 chapter of a physical book", "Complete the Money Workbook", "20 minutes of quiet time", "Cook or meal prep", "Work towards your wealth & success"];
 const resetWeekday = (w) => ({ 1: ["Learn 1 new dictionary word"], 2: ["Learn 1 new dictionary word"], 3: ["Learn 1 new dictionary word"], 4: ["Learn 1 new dictionary word", ], 5: ["Trading profits payday"], 6: ["Grounding outdoors: nature"], 0: ["Church", "Weekly reflection (journal entry)"] })[w];
 const expectedFor = (w, date) => [...orig10.filter((l) => !(w === 0 || w === 6) || !["Day trading", "Breakup Lounge work"].includes(l)), ...(date >= RESET_START ? [...resetDaily, ...resetWeekday(w)] : [])];
 const EXPECT = expectedFor(wd, today);
 ok("Daily Life checklist in order, Pray first (exactly 'Pray'), weekday-aware", JSON.stringify(labels) === JSON.stringify(EXPECT), labels.join(" | "));
 const homeText = await page.getByTestId("daily-life").innerText();
-ok("Neck hump note is 'Neck correction' (no basketball / Posture cue)", homeText.includes("Neck correction") && !/basketball/i.test(homeText) && !homeText.includes("Posture cue"), homeText.replace(/\s+/g, " ").slice(0, 240));
+ok("Neck stretch note is 'Neck correction' (no basketball / Posture cue)", homeText.includes("Neck correction") && !/basketball/i.test(homeText) && !homeText.includes("Posture cue"), homeText.replace(/\s+/g, " ").slice(0, 240));
 ok("Self image is on the checklist with a private lock", labels.includes("Self image") && (await page.getByTestId("private-lock").count()) >= 1);
 ok("home shows Measurements and Daily Goals cards", (await page.getByTestId("measures-card").isVisible()) && (await page.getByTestId("daily-goals").isVisible()));
 ok("monthly measurements nudge shows before any monthly entry", await page.getByTestId("measures-nudge").isVisible());

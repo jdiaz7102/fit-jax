@@ -73,7 +73,7 @@ describe("Daily Life", () => {
   const data = createDefaultData();
   it("has the agreed order, Pray first (original 10 unchanged; 90 Day Reset items after)", () => {
     expect(data.lifeItems.slice(0, 10).map((i) => i.label)).toEqual([
-      "Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck hump",
+      "Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck stretch",
       "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge",
     ]);
     expect(data.lifeItems.slice(10).map((i) => i.label)).toEqual([
@@ -117,10 +117,10 @@ describe("Daily Life", () => {
     expect(laserVisible(d, "2027-01-03")).toBe(true);
     expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(10);
   });
-  it("Neck hump default note is 'Neck correction'", () => {
+  it("Neck stretch default note is 'Neck correction'", () => {
     expect(data.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("Neck correction");
   });
-  it("migrates the old Neck hump default note, but leaves a customized note alone", () => {
+  it("migrates the old Neck stretch default note, but leaves a customized note alone", () => {
     const base = createDefaultData();
     const oldNote = "Lie back with a basketball under your neck.";
     const withOld = normalizeData({
@@ -133,6 +133,23 @@ describe("Daily Life", () => {
       lifeItems: base.lifeItems.map((i) => (i.id === "l-neck" ? { ...i, note: "My own reminder" } : i)),
     });
     expect(custom.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("My own reminder");
+  });
+  it("renames the stored Neck hump label to Neck stretch, but leaves a custom label alone", () => {
+    const base = createDefaultData();
+    const withOld = normalizeData({
+      ...base,
+      rev: 6,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-neck" ? { ...i, label: "Neck hump" } : i)),
+    });
+    expect(withOld.lifeItems.find((i) => i.id === "l-neck")?.label).toBe("Neck stretch");
+    expect(withOld.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("Neck correction");
+    expect(withOld.lifeItems.find((i) => i.id === "l-neck")?.id).toBe("l-neck");
+    const custom = normalizeData({
+      ...base,
+      rev: 6,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-neck" ? { ...i, label: "My neck routine" } : i)),
+    });
+    expect(custom.lifeItems.find((i) => i.id === "l-neck")?.label).toBe("My neck routine");
   });
   it("drops Posture cue (l-posture) from stored checklists and stops counting it; old day flags stay put", () => {
     const base = createDefaultData();

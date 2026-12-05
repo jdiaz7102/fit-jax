@@ -24,9 +24,9 @@ function rev5(): Partial<AppData> {
 
 describe("DATA_REV 6 migration", () => {
   it("bumps the revision and adds the 90 Day Reset items after the originals", () => {
-    expect(DATA_REV).toBe(6);
+    expect(DATA_REV).toBe(7);
     const n = normalizeData(rev5());
-    expect(n.rev).toBe(6);
+    expect(n.rev).toBe(7);
     expect(n.lifeItems.length).toBe(LIFE_ITEMS.length);
     expect(n.lifeItems.slice(0, 10).map((i) => i.id)).toEqual(LIFE_ITEMS.slice(0, 10).map((i) => i.id));
     expect(n.lifeItems.find((i) => i.id === "l-church")).toMatchObject({ label: "Church", days: [0], reset: true, active: true });
@@ -99,7 +99,7 @@ describe("day applicability", () => {
     expect(lifeItemApplies(d, item("l-reflect"), SUN)).toBe(true);
     expect(lifeItemApplies(d, item("l-reflect"), MON)).toBe(false);
   });
-  it("reset items start on the reset date; cold plunge and neck hump stay daily", () => {
+  it("reset items start on the reset date; cold plunge and neck stretch stay daily", () => {
     expect(lifeItemApplies(d, item("l-bible"), "2026-12-06")).toBe(false);
     expect(lifeItemApplies(d, item("l-bible"), MON)).toBe(true);
     for (const k of ["2026-12-06", MON, SAT, SUN]) {
