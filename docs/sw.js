@@ -1,4 +1,4 @@
-/* FIT JAX service worker: offline app shell + notifications. No data leaves the device. */
+/* JaxFit service worker: offline app shell + notifications. No data leaves the device. */
 const VERSION = "fitjax-v7";
 // Works at the domain root or under a sub-path (e.g. GitHub Pages /fit-jax/):
 // the base comes from the scope the app registered this worker with.
@@ -72,7 +72,7 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("message", (event) => {
   const msg = event.data || {};
   if (msg.type === "notify") {
-    self.registration.showNotification(msg.title || "FIT JAX", {
+    self.registration.showNotification(msg.title || "JaxFit", {
       body: msg.body || "",
       icon: BASE + "/icons/icon-192.png",
       badge: BASE + "/icons/icon-192.png",
