@@ -91,7 +91,7 @@ describe("Daily Life", () => {
   it("running counts only on scheduled run days (Mon/Wed/Fri)", () => {
     const thu = "2026-12-03", fri = "2026-12-04";
     expect(lifeSummary(data, undefined, thu).total).toBe(10);
-    expect(lifeSummary(data, undefined, fri).total).toBe(11);
+    expect(lifeSummary(data, undefined, fri).total).toBe(10); // no Day trading on Friday; run still counts
     const all = { ...emptyDay(), life: Object.fromEntries(LIFE_ITEMS.map((i) => [i.id, true])) };
     expect(lifeSummary(data, all, thu).status).toBe("complete");
     expect(lifeSummary(data, all, fri).status).toBe("partial");
@@ -150,6 +150,22 @@ describe("Daily Life", () => {
       lifeItems: base.lifeItems.map((i) => (i.id === "l-neck" ? { ...i, label: "My neck routine" } : i)),
     });
     expect(custom.lifeItems.find((i) => i.id === "l-neck")?.label).toBe("My neck routine");
+  });
+  it("moves Day trading from Mon-Fri to Mon-Thu when the stored days are still the old default, and leaves a custom set alone", () => {
+    const base = createDefaultData();
+    const withOld = normalizeData({
+      ...base,
+      rev: 7,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-trading" ? { ...i, days: [1, 2, 3, 4, 5] } : i)),
+    });
+    expect(withOld.lifeItems.find((i) => i.id === "l-trading")?.days).toEqual([1, 2, 3, 4]);
+    expect(withOld.lifeItems.find((i) => i.id === "l-bul")?.days).toEqual([1, 2, 3, 4, 5]);
+    const custom = normalizeData({
+      ...base,
+      rev: 7,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-trading" ? { ...i, days: [1, 3] } : i)),
+    });
+    expect(custom.lifeItems.find((i) => i.id === "l-trading")?.days).toEqual([1, 3]);
   });
   it("drops Posture cue (l-posture) from stored checklists and stops counting it; old day flags stay put", () => {
     const base = createDefaultData();

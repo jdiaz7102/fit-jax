@@ -29,14 +29,25 @@ export default function SchedulePage() {
                 {weekdayName(p.weekday)}
                 {p.weekday === todayWd && <span className="ml-2 text-xs text-accent-ink">Today</span>}
               </h3>
-              {([["Morning", p.morning], ["Afternoon", p.afternoon], ["Evening", p.evening]] as const).map(([slot, items]) => (
+              {([["Morning", p.morning], ["Afternoon", p.afternoon], ["Evening", p.evening]] as const).map(([slot, items]) => {
+                const timed = slot === "Morning" && p.weekday >= 1 && p.weekday <= 5;
+                return (
                 <div key={slot} className="flex gap-3 py-1 text-[15px]">
                   <span className="w-20 shrink-0 text-xs font-bold uppercase tracking-widest text-muted">{slot}</span>
                   <span className="min-w-0 flex-1" data-testid={`sched-${p.weekday}-${slot.toLowerCase()}`}>
-                    {items.length ? items.join(" · ") : "—"}
+                    {!items.length ? "—" : timed ? (
+                      <ul className="space-y-1">
+                        {items.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      items.join(" · ")
+                    )}
                   </span>
                 </div>
-              ))}
+                );
+              })}
             </section>
           </Card>
         ))}

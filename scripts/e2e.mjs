@@ -54,13 +54,17 @@ const raw = await page.evaluate(() => ({
 ok("nav is Home / Workouts / More with base-path links", JSON.stringify(raw.nav.map((n) => n[0])) === JSON.stringify(["Home", "Workouts", "More"]) && raw.nav.every((n) => n[1].startsWith(PREFIX + "/")) && raw.logo === PREFIX + "/icons/logo.svg", JSON.stringify(raw));
 ok("today is highlighted and selected", (await page.getByTestId("day-today").getAttribute("aria-current")) === "date" && (await page.getByTestId("day-today").getAttribute("aria-pressed")) === "true");
 const labels = (await page.locator('[data-testid^="life-l-"] span.font-semibold').allInnerTexts()).map((t) => t.trim());
-// Weekday-aware: Day trading + Breakup Lounge work are Mon-Fri only; 90 Day Reset items start 2026-12-07.
+// Weekday-aware: Day trading is Mon-Thu only; Breakup Lounge work is Mon-Fri only; 90 Day Reset items start 2026-12-07.
 const wd = now.getDay();
 const RESET_START = "2026-12-07";
 const orig10 = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck stretch", "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge"];
 const resetDaily = ["Pray for others", "Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook", "Read 1 chapter of a physical book", "Complete the Money Workbook", "20 minutes of quiet time", "Cook or meal prep", "Work towards your wealth & success"];
 const resetWeekday = (w) => ({ 1: ["Learn 1 new dictionary word"], 2: ["Learn 1 new dictionary word"], 3: ["Learn 1 new dictionary word"], 4: ["Learn 1 new dictionary word", ], 5: ["Trading profits payday"], 6: ["Grounding outdoors: nature"], 0: ["Church", "Weekly reflection (journal entry)"] })[w];
-const expectedFor = (w, date) => [...orig10.filter((l) => !(w === 0 || w === 6) || !["Day trading", "Breakup Lounge work"].includes(l)), ...(date >= RESET_START ? [...resetDaily, ...resetWeekday(w)] : [])];
+const expectedFor = (w, date) => [...orig10.filter((l) => {
+  if (l === "Day trading") return w >= 1 && w <= 4;
+  if (l === "Breakup Lounge work") return w >= 1 && w <= 5;
+  return true;
+}), ...(date >= RESET_START ? [...resetDaily, ...resetWeekday(w)] : [])];
 const EXPECT = expectedFor(wd, today);
 ok("Daily Life checklist in order, Pray first (exactly 'Pray'), weekday-aware", JSON.stringify(labels) === JSON.stringify(EXPECT), labels.join(" | "));
 const homeText = await page.getByTestId("daily-life").innerText();
@@ -406,8 +410,15 @@ await page.getByTestId("week-schedule").waitFor();
 const days7 = await page.locator('[data-testid^="sched-"][aria-label]').count();
 const monAfternoon = await page.getByTestId("sched-1-afternoon").innerText();
 const satAfternoon = await page.getByTestId("sched-6-afternoon").innerText();
+const monMorning = await page.getByTestId("sched-1-morning").innerText();
+const tueMorning = await page.getByTestId("sched-2-morning").innerText();
+const friMorning = await page.getByTestId("sched-5-morning").innerText();
+const friAfternoon = await page.getByTestId("sched-5-afternoon").innerText();
 ok("Weekly schedule shows Sunday to Saturday with 'Next workout in rotation'", days7 === 7 && /Next workout in rotation/.test(monAfternoon) && /Breakup Lounge work/.test(monAfternoon) && /Run/.test(monAfternoon) && /Optional: Day 6/.test(satAfternoon) && /Rest day/.test(await page.getByTestId("sched-0-afternoon").innerText()), monAfternoon);
-ok("schedule morning: trading weekdays, grounding Sat, church Sun", /Day trading/.test(await page.getByTestId("sched-2-morning").innerText()) && /Grounding/.test(await page.getByTestId("sched-6-morning").innerText()) && /Church/.test(await page.getByTestId("sched-0-morning").innerText()));
+ok("Mon-Thu morning is the timed timeline with trading 9 to 11", monMorning.includes("6:30 AM Wake up, pray, pray for others") && monMorning.includes("8:05 AM Shower (Monday: weigh-in, body fat and BMI log first, before the shower)") && monMorning.includes("9:00 to 11:00 AM Day trading, done by 11") && tueMorning.includes("8:05 AM Shower") && !tueMorning.includes("Monday: weigh-in") && tueMorning.includes("9:00 to 11:00 AM Day trading, done by 11"));
+ok("Friday morning is the 6:00 sunrise-run timeline with the Key Biscayne/Miami Beach run and 10:45 payday, no Day trading window", friMorning.includes("6:00 AM Wake up, pray, pray for others, drink water (no food)") && friMorning.includes("7:00 AM Sunrise run (Friday run spot: Key Biscayne or Miami Beach, your pick)") && friMorning.includes("10:45 AM Trading profits payday") && !friMorning.includes("Day trading") && !friMorning.includes("9:00 to 11:00") && !friMorning.includes("5:45 AM") && !friMorning.includes("5:55 AM"));
+ok("Friday afternoon keeps the workout and Breakup Lounge work, with no afternoon Run", /Next workout in rotation/.test(friAfternoon) && /Breakup Lounge work/.test(friAfternoon) && !friAfternoon.split("·").map((s) => s.trim()).includes("Run"), friAfternoon);
+ok("weekend mornings stay untimed: grounding Sat, church Sun", /Grounding/.test(await page.getByTestId("sched-6-morning").innerText()) && !/\d+:\d+/.test(await page.getByTestId("sched-6-morning").innerText()) && /Church/.test(await page.getByTestId("sched-0-morning").innerText()) && !/\d+:\d+/.test(await page.getByTestId("sched-0-morning").innerText()));
 await shot("16-schedule", true);
 await page.goto(BASE + "/more/", { waitUntil: "networkidle" });
 ok("More links to the Weekly schedule", (await page.getByTestId("more-schedule").getAttribute("href")).endsWith("/schedule/"));

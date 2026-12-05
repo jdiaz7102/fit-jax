@@ -3,7 +3,7 @@ import { createDefaultData, DATA_REV, LIFE_ITEMS, RESET_START_DEFAULT } from "@/
 import { normalizeData } from "@/lib/normalize";
 import { emptyDay } from "@/lib/completion";
 import { laserDate, laserVisible, lifeItemApplies, lifeSummary } from "@/lib/life";
-import { dayPlan, resetDate, resetMilestone, resetStatus, weekPlan } from "@/lib/reset";
+import { dayPlan, FRIDAY_MORNING, MONDAY_SHOWER, resetDate, resetMilestone, resetStatus, weekdayMorning, weekPlan } from "@/lib/reset";
 import type { AppData, DayLog } from "@/lib/types";
 
 // 2026-12-07 is a Monday (Day 1). 2026-12-04 Fri, 12-05 Sat, 12-06 Sun.
@@ -24,9 +24,9 @@ function rev5(): Partial<AppData> {
 
 describe("DATA_REV 6 migration", () => {
   it("bumps the revision and adds the 90 Day Reset items after the originals", () => {
-    expect(DATA_REV).toBe(7);
+    expect(DATA_REV).toBe(8);
     const n = normalizeData(rev5());
-    expect(n.rev).toBe(7);
+    expect(n.rev).toBe(8);
     expect(n.lifeItems.length).toBe(LIFE_ITEMS.length);
     expect(n.lifeItems.slice(0, 10).map((i) => i.id)).toEqual(LIFE_ITEMS.slice(0, 10).map((i) => i.id));
     expect(n.lifeItems.find((i) => i.id === "l-church")).toMatchObject({ label: "Church", days: [0], reset: true, active: true });
@@ -47,7 +47,7 @@ describe("DATA_REV 6 migration", () => {
     const input = rev5();
     (input.lifeItems as unknown[]).push({ id: "l-custom", label: "Walk the dog", active: true });
     const n = normalizeData(input);
-    expect(n.lifeItems.find((i) => i.id === "l-trading")?.days).toEqual([1, 2, 3, 4, 5]);
+    expect(n.lifeItems.find((i) => i.id === "l-trading")?.days).toEqual([1, 2, 3, 4]);
     expect(n.lifeItems.find((i) => i.id === "l-bul")?.days).toEqual([1, 2, 3, 4, 5]);
     expect(n.lifeItems.find((i) => i.id === "l-custom")).toMatchObject({ label: "Walk the dog", active: true });
     expect(n.lifeItems.find((i) => i.id === "l-custom")?.days).toBeUndefined();
@@ -81,12 +81,14 @@ describe("DATA_REV 6 migration", () => {
 describe("day applicability", () => {
   const d = createDefaultData();
   const item = (id: string) => d.lifeItems.find((i) => i.id === id)!;
-  it("Day trading and Breakup Lounge work are Mon to Fri only", () => {
-    for (const id of ["l-trading", "l-bul"]) {
-      expect([MON, TUE, THU, FRI].every((k) => lifeItemApplies(d, item(id), k))).toBe(true);
-      expect(lifeItemApplies(d, item(id), SAT)).toBe(false);
-      expect(lifeItemApplies(d, item(id), SUN)).toBe(false);
-    }
+  it("Day trading is Mon to Thu only; Breakup Lounge work is Mon to Fri only", () => {
+    expect([MON, TUE, THU].every((k) => lifeItemApplies(d, item("l-trading"), k))).toBe(true);
+    expect(lifeItemApplies(d, item("l-trading"), FRI)).toBe(false);
+    expect(lifeItemApplies(d, item("l-trading"), SAT)).toBe(false);
+    expect(lifeItemApplies(d, item("l-trading"), SUN)).toBe(false);
+    expect([MON, TUE, THU, FRI].every((k) => lifeItemApplies(d, item("l-bul"), k))).toBe(true);
+    expect(lifeItemApplies(d, item("l-bul"), SAT)).toBe(false);
+    expect(lifeItemApplies(d, item("l-bul"), SUN)).toBe(false);
   });
   it("weekday items show only on their day", () => {
     expect(lifeItemApplies(d, item("l-dict"), THU)).toBe(true);
@@ -111,10 +113,10 @@ describe("day applicability", () => {
     // Before the reset: 8 always-on items (+ trading, BUL on weekdays)
     expect(lifeSummary(d, undefined, "2026-12-06").total).toBe(8); // Sunday, no trading/BUL
     expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(10); // Thursday
-    // Reset days: 8 base + 9 daily reset items = 17; + trading + BUL weekdays; + dict Mon-Thu; + run Mon/Wed/Fri
+    // Reset days: 8 base + 9 daily reset items = 17; + trading Mon-Thu; + BUL weekdays; + dict Mon-Thu; + run Mon/Wed/Fri; + payday Fri
     expect(lifeSummary(d, undefined, TUE).total).toBe(17 + 2 + 1); // Tue: trading, BUL, dict
     expect(lifeSummary(d, undefined, MON).total).toBe(17 + 2 + 1 + 1); // + run
-    expect(lifeSummary(d, undefined, FRI).total).toBe(17 + 2 + 1 + 1); // payday + run (no dict)
+    expect(lifeSummary(d, undefined, FRI).total).toBe(17 + 1 + 1 + 1); // BUL + payday + run (no trading, no dict)
     expect(lifeSummary(d, undefined, SAT).total).toBe(17 + 1); // grounding
     expect(lifeSummary(d, undefined, SUN).total).toBe(17 + 2); // church + reflection
   });
@@ -168,12 +170,19 @@ describe("weekly schedule", () => {
   it("matches the approved layout, workouts by rotation", () => {
     const plan = weekPlan(d, MON);
     expect(plan.map((p) => p.weekday)).toEqual([0, 1, 2, 3, 4, 5, 6]);
-    expect(plan[1].morning).toContain("Day trading");
-    expect(plan[1].morning).toContain("Weigh-in, body fat and BMI log");
+    expect(plan[1].morning).toEqual(weekdayMorning(1));
+    expect(plan[1].morning[6]).toBe(MONDAY_SHOWER);
+    expect(plan[1].morning).toContain("9:00 to 11:00 AM Day trading, done by 11");
+    expect(plan[2].morning).toEqual(weekdayMorning(2));
+    expect(plan[2].morning).toContain("8:05 AM Shower");
     expect(plan[1].afternoon[0]).toBe("Next workout in rotation: Day 1, Glutes + Quads + Lower Abs");
     expect(plan[1].afternoon).toEqual([plan[1].afternoon[0], "Run", "Breakup Lounge work"]);
     expect(plan[2].afternoon).toEqual([plan[2].afternoon[0], "Breakup Lounge work"]); // Tue: no run
-    expect(plan[5].morning).toEqual(["Day trading", "Trading profits payday"]);
+    expect(plan[5].morning).toEqual(FRIDAY_MORNING);
+    expect(plan[5].morning).toContain("7:00 AM Sunrise run (Friday run spot: Key Biscayne or Miami Beach, your pick)");
+    expect(plan[5].morning.some((s) => s.includes("Day trading"))).toBe(false);
+    expect(plan[5].afternoon).toEqual([plan[5].afternoon[0], "Breakup Lounge work"]); // run is in the morning timeline
+    expect(plan[5].afternoon.includes("Run")).toBe(false);
     expect(plan[5].evening).toEqual(["Free"]);
     expect(plan[6].morning).toEqual(["Grounding outdoors: nature"]);
     expect(plan[6].afternoon[0]).toMatch(/^Optional: Day 6/);

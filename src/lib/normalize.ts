@@ -157,6 +157,8 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
     // Rev 6: weekday applicability + 90 Day Reset flag come from the default unless the stored item has a valid one.
     if (def.days) merged.days = validDays(existing?.days) ?? [...def.days];
     else if (existing && !validDays(existing.days)) delete merged.days;
+    // Rev 8: Day trading drops Friday when the stored days are still the old Mon-Fri default.
+    if (def.id === "l-trading" && sameDays(validDays(existing?.days), OLD_TRADING_DAYS)) merged.days = [...def.days!];
     if (def.reset) merged.reset = true;
     if (def.id === "l-neck" && existing?.note === OLD_NECK_NOTE) merged.note = def.note;
     if (def.id === "l-neck" && existing?.label === OLD_NECK_LABEL) merged.label = def.label;
@@ -167,10 +169,17 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
   return [...out, ...stored.filter((i) => !LIFE_ITEMS.some((x) => x.id === i.id))];
 }
 
+/** Old default weekdays for Day trading (Mon-Fri) before DATA_REV 8. */
+const OLD_TRADING_DAYS = [1, 2, 3, 4, 5];
+
 function validDays(x: unknown): number[] | undefined {
   if (!Array.isArray(x)) return undefined;
   const days = [...new Set(x.filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= 6))].sort();
   return days.length ? days : undefined;
+}
+
+function sameDays(a: number[] | undefined, b: number[]): boolean {
+  return !!a && a.length === b.length && a.every((d, i) => d === b[i]);
 }
 
 function migrateSupplements(d: Partial<AppData>): Supplement[] {
