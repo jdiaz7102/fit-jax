@@ -113,17 +113,18 @@ export const WEEKDAY_MORNING_THU_EARLY = [
 
 /** Phase 2 Friday, 6:00 start. */
 export const FRIDAY_MORNING_EARLY = [
-  "6:00 AM Wake up, pray, pray for others, morning drink: water with lime + creatine (aminos optional), no food",
+  "6:00 AM Wake up, pray, pray for others, morning drink: water with lemon or lime + creatine (aminos optional), no food",
   "6:10 AM Get dressed and ready",
   "6:30 AM Leave for the beach (about a 30 min drive)",
-  "7:00 AM Beach block: walk, run, chill, sun (Friday run spot: Key Biscayne or Miami Beach, your pick)",
-  "9:30 AM Drive home",
-  "10:00 AM Home: get cold lunch ready",
-  "10:30 AM Cold lunch (pray before I eat). Fridays: lunch only, no breakfast",
-  "11:00 AM 1 page of Bible, then 20 min quiet time",
-  "11:25 AM Stretching (30 min) and neck stretch",
-  "11:55 AM Red light therapy mask",
-  "12:15 PM Trading profits payday",
+  "7:00 AM Run (Friday run spot: Key Biscayne or Miami Beach, your pick), done by 9:00 at the latest",
+  "9:00 AM Rinse off, back to the car, grab your stuff",
+  "9:15 AM Drive home",
+  "9:45 AM Home: get cold lunch ready",
+  "10:15 AM Cold lunch (pray before I eat). Fridays: lunch only, no breakfast",
+  "10:45 AM 1 page of Bible, then 20 min quiet time",
+  "11:10 AM Stretching (30 min) and neck stretch",
+  "11:40 AM Red light therapy mask",
+  "12:00 PM Trading profits payday",
 ];
 
 /** Phase 1 (Sleep-in weeks) Monday-Wednesday, 7:30 start. */
@@ -158,7 +159,8 @@ export const FRIDAY_MORNING_SLEEP = [
   "7:30 AM Wake up, pray, pray for others, morning drink: water with lime + creatine (aminos optional), no food",
   "7:40 AM Get dressed and ready",
   "8:00 AM Leave for the beach (about a 30 min drive)",
-  "8:30 AM Beach block: walk, run, chill, sun (Friday run spot: Key Biscayne or Miami Beach, your pick)",
+  "8:30 AM Run (Friday run spot: Key Biscayne or Miami Beach, your pick), done by 10:15 at the latest",
+  "10:15 AM Rinse off, back to the car, grab your stuff",
   "10:30 AM Drive home",
   "11:00 AM Home: get cold lunch ready",
   "11:30 AM Cold lunch (pray before I eat). Fridays: lunch only, no breakfast",
