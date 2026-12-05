@@ -24,7 +24,7 @@ function rev5(): Partial<AppData> {
 
 describe("DATA_REV 6 migration", () => {
   it("bumps the revision and adds the 90 Day Reset items after the originals", () => {
-    expect(DATA_REV).toBe(15);
+    expect(DATA_REV).toBe(16);
     const n = normalizeData(rev5());
     expect(n.rev).toBe(DATA_REV);
     expect(n.lifeItems.length).toBe(LIFE_ITEMS.length);

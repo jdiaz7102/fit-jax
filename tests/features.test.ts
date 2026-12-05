@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultData, DEFAULT_SUPPLEMENTS, LIFE_ITEMS, MORNING_HABITS } from "@/lib/defaults";
+import { createDefaultData, DATA_REV, DEFAULT_SUPPLEMENTS, LIFE_ITEMS, MORNING_HABITS } from "@/lib/defaults";
 import { normalizeData } from "@/lib/normalize";
 import { applyGroupLog, groupProgress, peptideDaySummary, anyPeptideLogged } from "@/lib/peptides";
 import { buildBackup, parseBackup } from "@/lib/backup";
@@ -7,7 +7,7 @@ import { emptyDay } from "@/lib/completion";
 import { applySuppGroupLog, groupSuppProgress } from "@/lib/supplements";
 import { reminderNotifyText, WATER_BREAK_LABEL, WATER_BREAK_TEXT } from "@/lib/reminders";
 import { isPhotoFile, PHOTO_ACCEPT } from "@/lib/photos";
-import { HYDRATION_TIMES, waterCheckLabel } from "@/lib/defaults";
+import { HYDRATION_TIMES, waterCheckLabel, waterCheckTimeLabel } from "@/lib/defaults";
 import { servingCount, waterOz } from "@/lib/completion";
 import { HYDRATION_TRACKER_ID, isHydrationTracker, trackerDone, trackerTarget, trackerValue, trackersProgress } from "@/lib/trackers";
 import {
@@ -271,7 +271,7 @@ describe("water reminders 10 oz and hydration-backed Daily Goals", () => {
     day.waterExtras = [{ id: "x1", oz: 16, at: "2026-12-04T12:00:00.000Z" }];
     d.days["2026-12-04"] = day;
     const n = normalizeData(d);
-    expect(n.rev).toBe(15);
+    expect(n.rev).toBe(DATA_REV);
     expect(n.settings.resetStart).toBe("2026-12-07");
     const water = n.reminders.filter((r) => r.kind === "hydration");
     expect(water.map((r) => r.time)).toEqual(["07:00", "09:15", "09:30", "10:45", "12:00", "13:15", "14:30", "15:45", "17:00", "18:30"]);
@@ -287,6 +287,46 @@ describe("water reminders 10 oz and hydration-backed Daily Goals", () => {
     expect(waterOz(day, 10)).toBe(10);
     day.servings[9] = true;
     expect(waterOz(day, 10)).toBe(20);
+  });
+
+  it("spoken times stay short for the compact checklist", () => {
+    expect(HYDRATION_TIMES.map((t) => waterCheckTimeLabel(t))).toEqual([
+      "7 AM", "8:15 AM", "9:30 AM", "10:45 AM", "Noon", "1:15 PM", "2:30 PM", "3:45 PM", "5 PM", "6:30 PM",
+    ]);
+  });
+
+  it("DATA_REV 16 drops the steps daily goal and the Water tracker, leaving servings, extras, reset start, and other goals alone", () => {
+    const d = createDefaultData();
+    d.rev = 15;
+    d.settings.resetStart = "2026-12-07";
+    d.goalDefs = [
+      { id: "g-steps", label: "10,000+ steps", kind: "steps", active: true },
+      { id: "g-water", label: "80 oz of water", kind: "water", active: true },
+      { id: "g-protein", label: "Protein-rich meals", kind: "protein", active: true },
+      { id: "g-custom", label: "Journal", kind: "custom", active: true },
+    ];
+    d.trackers = [
+      { id: HYDRATION_TRACKER_ID, label: "Water", kind: "count", target: null, active: true },
+      { id: "t-steps", label: "Steps", kind: "number", target: 10000, active: true },
+      { id: "t-read", label: "Read", kind: "check", target: null, active: true },
+    ];
+    const day = emptyDay();
+    day.servings = [true, true, true, true];
+    day.waterExtras = [{ id: "x1", oz: 16, at: "2026-12-04T12:00:00.000Z" }];
+    day.steps = 8421;
+    day.trackers = { [HYDRATION_TRACKER_ID]: 4, "t-read": true };
+    d.days["2026-12-04"] = day;
+    const n = normalizeData(d);
+    expect(n.rev).toBe(16);
+    expect(n.settings.resetStart).toBe("2026-12-07");
+    expect(n.goalDefs.map((g) => g.id)).toEqual(["g-water", "g-protein", "g-custom"]);
+    expect(n.trackers.map((t) => t.id)).toEqual(["t-read"]);
+    expect(n.days["2026-12-04"].servings).toEqual([true, true, true, true]);
+    expect(n.days["2026-12-04"].waterExtras).toEqual(day.waterExtras);
+    expect(n.days["2026-12-04"].steps).toBe(8421);
+    expect(n.days["2026-12-04"].trackers).toEqual({ [HYDRATION_TRACKER_ID]: 4, "t-read": true });
+    expect(waterOz(n.days["2026-12-04"], 10)).toBe(56);
+    expect(n.settings.stepsGoal).toBe(10000);
   });
 
   it("Daily Goals Water reads Hydration servings, not a second counter", () => {

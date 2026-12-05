@@ -1,8 +1,10 @@
 "use client";
-import { HYDRATION_TIMES, waterCheckLabel } from "@/lib/defaults";
+import { useState } from "react";
+import { HYDRATION_TIMES, waterCheckLabel, waterCheckTimeLabel } from "@/lib/defaults";
 import { updateDay, useAppData } from "@/lib/store";
-import { waterGoal, waterOz } from "@/lib/completion";
+import { waterOz } from "@/lib/completion";
 import { CheckBox, ProgressBar } from "./ui";
+import { ChevronRight } from "./Icons";
 
 export function toggleWaterSlot(date: string, index: number, on: boolean) {
   updateDay(date, (d) => {
@@ -13,23 +15,24 @@ export function toggleWaterSlot(date: string, index: number, on: boolean) {
   });
 }
 
-/** The 10 timed 10 oz water checklist items. Shared by the home Water section and the Hydration tab. */
+/** The 10 timed 10 oz water checklist items in a compact 2-column grid. */
 export function WaterChecklist({ date }: { date: string }) {
   const data = useAppData()!;
   const day = data.days[date];
   const oz = data.settings.servingOz;
 
   return (
-    <ul className="space-y-2" data-testid="water-checklist">
+    <ul className="grid grid-cols-2 gap-2" data-testid="water-checklist">
       {HYDRATION_TIMES.map((time, i) => {
         const checked = !!day?.servings[i];
+        const clock = waterCheckTimeLabel(time);
         const label = waterCheckLabel(time, oz);
         return (
           <li key={time}>
             <label
               data-testid={`water-slot-${i + 1}`}
               data-checked={checked}
-              className={`flex min-h-14 cursor-pointer select-none items-center gap-3 rounded-2xl border px-3 py-2.5 transition-colors active:scale-[0.99] ${
+              className={`flex min-h-12 cursor-pointer select-none items-center gap-2 rounded-2xl border px-2.5 py-2 transition-colors active:scale-[0.99] ${
                 checked ? "border-accent/60 bg-accent/10" : "border-line bg-card-2"
               }`}
             >
@@ -40,8 +43,11 @@ export function WaterChecklist({ date }: { date: string }) {
                 aria-label={label}
                 onChange={(e) => toggleWaterSlot(date, i, e.target.checked)}
               />
-              <CheckBox checked={checked} />
-              <span className={`min-w-0 flex-1 text-[17px] font-semibold leading-tight ${checked ? "text-fg/80" : ""}`}>{label}</span>
+              <CheckBox checked={checked} small />
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className={`block font-display text-base font-extrabold ${checked ? "text-fg/80" : ""}`}>{clock}</span>
+                <span className="block text-xs text-muted">{oz} oz</span>
+              </span>
             </label>
           </li>
         );
@@ -50,31 +56,48 @@ export function WaterChecklist({ date }: { date: string }) {
   );
 }
 
-/** Home-screen Water section: daily ounce total plus the timed checklist. */
+/**
+ * Home-screen Water section: collapsed by default.
+ * The header is a full-width toggle showing the running total out of 100 oz (10 × 10 oz slots, plus extras).
+ */
 export default function WaterSection({ date }: { date: string }) {
   const data = useAppData()!;
   const day = data.days[date];
-  const goal = waterGoal(data, day);
-  const total = waterOz(day, data.settings.servingOz);
-  const done = HYDRATION_TIMES.filter((_, i) => day?.servings[i]).length;
+  const oz = data.settings.servingOz || 10;
+  const total = waterOz(day, oz);
+  const cap = HYDRATION_TIMES.length * oz;
+  const [open, setOpen] = useState(false);
 
   return (
-    <section className="rounded-3xl border border-line bg-card p-4" data-testid="water-section" aria-labelledby="water-title">
-      <div className="mb-3 flex items-end justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-widest text-accent-ink">Water</p>
-          <h2 id="water-title" className="font-display text-xl font-extrabold" data-testid="water-section-total">
-            {total} of {goal} oz
-          </h2>
+    <section className="rounded-3xl border border-line bg-card p-2" data-testid="water-section" aria-labelledby="water-title">
+      <button
+        type="button"
+        className="flex min-h-12 w-full flex-col justify-center rounded-2xl px-2 py-2 text-left active:scale-[0.99]"
+        aria-expanded={open}
+        aria-controls="water-panel"
+        data-testid="water-toggle"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="flex items-center gap-3">
+          <span className="min-w-0 flex-1">
+            <span id="water-title" className="block text-xs font-bold uppercase tracking-widest text-accent-ink">
+              Water
+            </span>
+            <span className="font-display text-xl font-extrabold" data-testid="water-section-total">
+              {total}/{cap} oz
+            </span>
+          </span>
+          <ChevronRight size={20} className={`shrink-0 text-muted transition-transform ${open ? "rotate-90" : ""}`} />
+        </span>
+        <span className="mt-2 block">
+          <ProgressBar value={total} max={cap} label="Water progress" />
+        </span>
+      </button>
+      {open && (
+        <div id="water-panel" className="px-2 pb-2 pt-1" data-testid="water-panel">
+          <WaterChecklist date={date} />
         </div>
-        <p className="shrink-0 text-right text-sm font-semibold" data-testid="water-section-count">
-          {done} of {HYDRATION_TIMES.length} done
-        </p>
-      </div>
-      <div className="mb-3">
-        <ProgressBar value={total} max={goal} label="Water progress" />
-      </div>
-      <WaterChecklist date={date} />
+      )}
     </section>
   );
 }

@@ -207,22 +207,31 @@ const backup = JSON.parse(await (await import("node:fs/promises")).readFile(awai
 const bd = backup.data.days[today] || {};
 ok("JSON export includes Daily Life, run, workout note, Day 6", bd.life?.["l-pray"] === true && bd.run === true && bd.workoutNote?.includes("PR") && backup.data.workouts.some((w) => w.id === "w6") && backup.data.lifeItems.length === 23 && !backup.data.lifeItems.some((i) => i.id === "l-selfimage"), JSON.stringify({ life: bd.life, run: bd.run }));
 
-// Daily Goals: empty → add Water (target 8 prefilled) → count up; other day starts at 0
+// Water section: collapsed by default, expands to 10 timed slots; header total is out of 100 oz
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
+const waterToggle = page.getByTestId("water-toggle");
+ok("Water section sits on the home page", await page.getByTestId("water-section").isVisible());
+ok("Water starts collapsed", (await waterToggle.getAttribute("aria-expanded")) === "false" && (await page.getByTestId("water-checklist").count()) === 0);
+ok("Water header shows 0/100 oz", /0\s*\/\s*100 oz/.test(await page.getByTestId("water-section-total").innerText()), await page.getByTestId("water-section-total").innerText());
+await waterToggle.click();
+ok("Water expands to 10 timed items", (await waterToggle.getAttribute("aria-expanded")) === "true" && (await page.getByTestId("water-checklist").isVisible()) && (await page.locator("[data-testid^=water-slot-]").count()) === 10);
+ok("first slot is 7 AM", /7 AM/.test(await page.getByTestId("water-slot-1").innerText()));
+await page.getByTestId("water-slot-1").click();
+ok("checking 7 AM adds 10 oz to the header total", /10\s*\/\s*100 oz/.test(await page.getByTestId("water-section-total").innerText()), await page.getByTestId("water-section-total").innerText());
+await waterToggle.click();
+ok("Water collapses again and hides the checklist", (await waterToggle.getAttribute("aria-expanded")) === "false" && (await page.getByTestId("water-checklist").count()) === 0);
+
+// Daily Goals: empty → add a custom check goal; other day starts at 0
 await page.getByTestId("daily-goals").scrollIntoViewIfNeeded();
 ok("Daily Goals empty state is shown", /No goals yet/.test(await page.getByTestId("goals-count").innerText()));
+ok("Water and Steps chips are gone", (await page.getByTestId("chip-water").count()) === 0 && (await page.getByTestId("chip-steps").count()) === 0);
 await shot("05-goals-empty");
-await page.getByTestId("chip-water").click();
-await page.getByTestId("goal-plus-" + (await page.locator("[data-testid^=goal-plus-]").getAttribute("data-testid")).replace("goal-plus-", "")).click();
-// stabler: click plus twice via generic
-await page.locator("[data-testid^=goal-plus-]").click();
-const gCount = await page.getByTestId("goals-count").innerText();
-ok("count goal increments with +", /0 of 1/.test(gCount) || /0 of 1 goals/.test(gCount), gCount);
+await page.getByTestId("custom-goal").fill("Read");
+await page.getByTestId("add-custom-goal").click();
+ok("custom goal starts unchecked", /0 of 1/.test(await page.getByTestId("goals-count").innerText()), await page.getByTestId("goals-count").innerText());
 await shot("06-goals-partial");
-// fill to target 8
-const plus = page.locator("[data-testid^=goal-plus-]");
-for (let i = 0; i < 8; i++) await plus.click();
-ok("count goal completes at target", /1 of 1/.test(await page.getByTestId("goals-count").innerText()), await page.getByTestId("goals-count").innerText());
+await page.locator("[data-testid^=goal-check-]").click();
+ok("custom goal completes when checked", /1 of 1/.test(await page.getByTestId("goals-count").innerText()), await page.getByTestId("goals-count").innerText());
 await shot("07-goals-complete");
 const otherDay = (await page.locator("[data-testid^=day-2026-12-]").filter({ hasNot: page.locator("[aria-current=date]") }).first().getAttribute("data-testid"));
 await page.getByTestId(otherDay).click();

@@ -59,13 +59,23 @@ describe("completion %", () => {
     expect(servingCount(80, 8)).toBe(10);
     expect(servingCount(100, 8)).toBe(13);
   });
-  it("goals: steps, sleep, protein-rich meals, creatine", () => {
+  it("defaults no longer include a steps daily goal, and percentages count the remaining goals", () => {
+    expect(data.goalDefs.some((g) => g.id === "g-steps" || g.kind === "steps")).toBe(false);
+    expect(data.goalDefs.map((g) => g.id)).toEqual(["g-water", "g-protein", "g-creatine", "g-sleep", "g-workout"]);
+    const d = fullDay(data);
+    d.steps = 0;
+    expect(summarizeDay(data, d, "2026-01-01")).toMatchObject({ pct: 100, status: "complete" });
+    expect(summarizeDay(data, d, "2026-01-01").sections.goals).toBe(1);
+  });
+
+  it("goals: sleep, protein-rich meals, creatine; retired steps kind still evaluates", () => {
     const d = emptyDay();
     const g = (k: string) => data.goalDefs.find((x) => x.kind === k)!;
+    const stepsGoal = { id: "g-steps", label: "10,000+ steps", kind: "steps" as const, active: true };
     d.steps = 9999;
-    expect(goalMet(data, d, g("steps"))).toBe(false);
+    expect(goalMet(data, d, stepsGoal)).toBe(false);
     d.steps = 10000;
-    expect(goalMet(data, d, g("steps"))).toBe(true);
+    expect(goalMet(data, d, stepsGoal)).toBe(true);
     d.sleepHours = 6.5;
     expect(goalMet(data, d, g("sleep"))).toBe(false);
     d.sleepHours = 7;

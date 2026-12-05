@@ -3,7 +3,7 @@ import { useState } from "react";
 import { uid } from "@/lib/dates";
 import { update, updateDay, useAppData } from "@/lib/store";
 import { servingCount, waterGoal } from "@/lib/completion";
-import { activeTrackers, HYDRATION_TRACKER_ID, isHydrationTracker, trackerDone, trackerPct, trackerTarget, trackerValue, trackersProgress } from "@/lib/trackers";
+import { activeTrackers, isHydrationTracker, trackerDone, trackerPct, trackerTarget, trackerValue, trackersProgress } from "@/lib/trackers";
 import type { TrackerDef, TrackerKind } from "@/lib/types";
 import { CheckBox, ProgressBar } from "./ui";
 import { useToast } from "./Toast";
@@ -20,11 +20,6 @@ export default function DailyGoals({ date }: { date: string }) {
     if (data.trackers.some((t) => t.label.toLowerCase() === partial.label.toLowerCase() && t.active)) return;
     update((d) => void d.trackers.push({ ...partial, id: uid(), active: true }));
   };
-  const addWater = () => {
-    if (data.trackers.some((t) => isHydrationTracker(t) && t.active)) return;
-    update((d) => void d.trackers.push({ id: HYDRATION_TRACKER_ID, label: "Water", kind: "count", target: null, active: true }));
-  };
-
   return (
     <section className="rounded-3xl border border-line bg-card p-4" data-testid="daily-goals">
       <div className="mb-3 flex items-end justify-between gap-2">
@@ -40,7 +35,7 @@ export default function DailyGoals({ date }: { date: string }) {
       </div>
 
       {!items.length ? (
-        <EmptyAdd custom={custom} setCustom={setCustom} add={add} addWater={addWater} />
+        <EmptyAdd custom={custom} setCustom={setCustom} add={add} />
       ) : (
         <ul className="space-y-3">
           {items.map((t) => (
@@ -49,23 +44,15 @@ export default function DailyGoals({ date }: { date: string }) {
         </ul>
       )}
 
-      {open && <ManageSheet date={date} onClose={() => setOpen(false)} add={add} addWater={addWater} />}
+      {open && <ManageSheet date={date} onClose={() => setOpen(false)} add={add} />}
     </section>
   );
 }
 
-function EmptyAdd({ custom, setCustom, add, addWater }: { custom: string; setCustom: (s: string) => void; add: (p: Omit<TrackerDef, "id" | "active">) => void; addWater: () => void }) {
+function EmptyAdd({ custom, setCustom, add }: { custom: string; setCustom: (s: string) => void; add: (p: Omit<TrackerDef, "id" | "active">) => void }) {
   return (
     <div>
       <p className="mb-2 text-sm text-muted">Add a goal to start tracking. Nothing is added until you tap.</p>
-      <div className="mb-3 flex flex-wrap gap-2">
-        <button type="button" className="btn btn-ghost min-h-12" data-testid="chip-water" onClick={() => addWater()}>
-          Water
-        </button>
-        <button type="button" className="btn btn-ghost min-h-12" data-testid="chip-steps" onClick={() => add({ label: "Steps", kind: "number", target: 10000 })}>
-          Steps
-        </button>
-      </div>
       <div className="flex gap-2">
         <input className="field" placeholder="Custom goal" value={custom} data-testid="custom-goal" onChange={(e) => setCustom(e.target.value)} />
         <button
@@ -211,7 +198,7 @@ function GoalRow({ def, date }: { def: TrackerDef; date: string }) {
   );
 }
 
-function ManageSheet({ onClose, add, addWater }: { date?: string; onClose: () => void; add: (p: Omit<TrackerDef, "id" | "active">) => void; addWater: () => void }) {
+function ManageSheet({ onClose, add }: { date?: string; onClose: () => void; add: (p: Omit<TrackerDef, "id" | "active">) => void }) {
   const data = useAppData()!;
   const [custom, setCustom] = useState("");
   const move = (id: string, dir: -1 | 1) =>
@@ -233,14 +220,6 @@ function ManageSheet({ onClose, add, addWater }: { date?: string; onClose: () =>
           </h2>
           <button type="button" className="btn btn-ghost min-h-12" onClick={onClose} data-testid="close-manage-goals">
             Done
-          </button>
-        </div>
-        <div className="mb-3 flex flex-wrap gap-2">
-          <button type="button" className="btn btn-ghost min-h-12" data-testid="chip-water-sheet" onClick={addWater}>
-            Water
-          </button>
-          <button type="button" className="btn btn-ghost min-h-12" data-testid="chip-steps-sheet" onClick={() => add({ label: "Steps", kind: "number", target: 10000 })}>
-            Steps
           </button>
         </div>
         <div className="mb-4 flex gap-2">

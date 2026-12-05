@@ -41,7 +41,6 @@ export default function SettingsPage() {
           <Num label="Goal weight (lb)" value={s.goalWeightLb} onChange={(v) => set("goalWeightLb", v)} />
           <Num label="Protein min (g)" value={s.proteinGoalMinG} onChange={(v) => set("proteinGoalMinG", v)} />
           <Num label="Protein max (g)" value={s.proteinGoalMaxG} onChange={(v) => set("proteinGoalMaxG", v)} />
-          <Num label="Steps goal" value={s.stepsGoal} onChange={(v) => set("stepsGoal", v)} />
           <Num label="Sleep goal (h)" value={s.sleepMinH} onChange={(v) => set("sleepMinH", v)} />
         </div>
         <p className="mt-2 text-xs text-muted">A new water goal applies to today and future days; past days keep the goal they had.</p>

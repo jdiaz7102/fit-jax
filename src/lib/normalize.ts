@@ -1,7 +1,8 @@
 import { createDefaultData, DATA_REV, DEFAULT_SUPPLEMENTS, HYDRATION_TIMES, LIFE_ITEMS, MORNING_HABITS, RETIRED_MORNING_IDS } from "./defaults";
 import { emptyDay } from "./completion";
+import { isHydrationTracker } from "./trackers";
 import { isDateKey } from "./dates";
-import type { AppData, CustomMeasureDef, DayLog, Habit, LifeItem, MeasureEntry, PeptideGroup, Reminder, Supplement, TrackerDef, WordOfWeek, Workout } from "./types";
+import type { AppData, CustomMeasureDef, DayLog, GoalDef, Habit, LifeItem, MeasureEntry, PeptideGroup, Reminder, Supplement, TrackerDef, WordOfWeek, Workout } from "./types";
 
 function isObj(x: unknown): x is Record<string, unknown> {
   return !!x && typeof x === "object" && !Array.isArray(x);
@@ -63,7 +64,7 @@ export function normalizeData(input: unknown): AppData {
       return st;
     })(),
     morningHabits: migrateMorning(d),
-    goalDefs: arr(d.goalDefs, def.goalDefs),
+    goalDefs: migrateGoalDefs(d, def.goalDefs),
     supplements: migrateSupplements(d),
     workouts: migrateWorkouts(d, def.workouts),
     reminders: migrateHydrationReminders(arr(d.reminders, def.reminders)),
@@ -249,15 +250,31 @@ function migrateSupplements(d: Partial<AppData>): Supplement[] {
   return [...core, ...extras];
 }
 
+function isStepsGoalDef(g: { id?: string; kind?: string }): boolean {
+  return g.id === "g-steps" || g.kind === "steps";
+}
+
+/** Rev 16: drop the 10,000+ steps daily goal. Other goals and custom ones stay. */
+function migrateGoalDefs(d: Partial<AppData>, fallback: GoalDef[]): GoalDef[] {
+  const list = Array.isArray(d.goalDefs) ? (d.goalDefs as GoalDef[]) : fallback;
+  return list.filter((g) => g && typeof g.id === "string" && typeof g.label === "string" && !isStepsGoalDef(g));
+}
+
+function isStockStepsTracker(t: TrackerDef): boolean {
+  return t.kind === "number" && t.label === "Steps";
+}
+
 function migrateTrackers(d: Partial<AppData>): TrackerDef[] {
   if (!Array.isArray(d.trackers)) return [];
-  return (d.trackers as TrackerDef[]).filter((t) => t && typeof t.id === "string" && typeof t.label === "string" && (t.kind === "check" || t.kind === "count" || t.kind === "number")).map((t) => ({
-    id: t.id,
-    label: t.label.slice(0, 60),
-    kind: t.kind,
-    target: typeof t.target === "number" && t.target > 0 ? t.target : null,
-    active: t.active !== false,
-  }));
+  return (d.trackers as TrackerDef[])
+    .filter((t) => t && typeof t.id === "string" && typeof t.label === "string" && (t.kind === "check" || t.kind === "count" || t.kind === "number") && !isStockStepsTracker(t) && !isHydrationTracker(t))
+    .map((t) => ({
+      id: t.id,
+      label: t.label.slice(0, 60),
+      kind: t.kind,
+      target: typeof t.target === "number" && t.target > 0 ? t.target : null,
+      active: t.active !== false,
+    }));
 }
 
 function numOrNull(v: unknown, min: number, max: number): number | null {
