@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { update, updateDay, useAppData } from "@/lib/store";
 import { goalProgress, latestWeight, monthlySummaries, weeklySummaries, weightSeries } from "@/lib/body";
 import { shortDate, todayKey, uid, weekStart } from "@/lib/dates";
-import { compressImage, PHOTO_ACCEPT, usePhotoUrl } from "@/lib/photos";
+import { compressImage, PHOTO_ACCEPT } from "@/lib/photos";
+import { LockedPhoto, PhotoAreaGate } from "./PhotoPin";
 import { getAdapter } from "@/lib/storage";
 import type { AppData, Measurements, PhotoAngle, PhotoMeta } from "@/lib/types";
 import { bodyFatDone, isWeighInDay, measurementsEditable, weighInDayName, weightDone, WEEKDAYS } from "@/lib/weighin";
@@ -305,12 +306,10 @@ function WeightChart() {
 }
 
 function PhotoThumb({ meta, onDelete }: { meta?: PhotoMeta; onDelete?: () => void }) {
-  const url = usePhotoUrl(meta?.id);
   if (!meta) return null;
   return (
     <div className="relative h-full w-full">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url ? <img src={url} alt={`${meta.angle} progress photo ${meta.date}`} className="h-full w-full object-cover" /> : <div className="h-full w-full animate-pulse bg-card-2" />}
+      <LockedPhoto id={meta.id} alt={`${meta.angle} progress photo ${meta.date}`} className="h-full w-full object-cover" />
       {onDelete && (
         <button
           aria-label="Delete photo"
@@ -363,7 +362,7 @@ export function ProgressPhotos({ date }: { date: string }) {
   };
 
   return (
-    <>
+    <PhotoAreaGate>
       <Card title="Weekly progress photos" action={<span className="text-xs text-muted">Week of {shortDate(week)}</span>}>
         <p className="mb-3 flex items-center gap-1.5 text-xs text-muted">
           <LockIcon size={14} /> Photos stay on this device only (never uploaded).
@@ -435,7 +434,7 @@ export function ProgressPhotos({ date }: { date: string }) {
           </>
         )}
       </Card>
-    </>
+    </PhotoAreaGate>
   );
 }
 

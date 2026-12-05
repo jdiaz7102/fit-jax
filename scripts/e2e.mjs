@@ -36,6 +36,23 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+const TEST_PIN = "2468";
+const NEW_PIN = "1357";
+const createPhotoPin = async (pin = TEST_PIN) => {
+  await page.getByTestId("photo-pin-dialog").waitFor();
+  ok("photo area prompts Create a 4-digit PIN when none is set", /Create a 4-digit PIN/.test(await page.getByTestId("photo-pin-dialog").innerText()));
+  await page.getByTestId("photo-pin-input").fill(pin);
+  await page.getByTestId("photo-pin-confirm").fill(pin);
+  await page.getByTestId("photo-pin-submit").click();
+  await page.getByTestId("photo-pin-dialog").waitFor({ state: "hidden" });
+};
+const enterPhotoPin = async (pin = TEST_PIN) => {
+  await page.getByTestId("photo-pin-dialog").waitFor();
+  await page.getByTestId("photo-pin-input").fill(pin);
+  await page.getByTestId("photo-pin-submit").click();
+  await page.getByTestId("photo-pin-dialog").waitFor({ state: "hidden" });
+};
+
 const shot = async (name, full = false) => {
   const p = `${OUT}/${name}.png`;
   await page.waitForTimeout(250);
@@ -260,6 +277,7 @@ ok("quick weekly log shows on the home card and does not satisfy the monthly nud
   /24\.2%/.test(await page.getByTestId("measures-latest").innerText()) && (await page.getByTestId("measures-nudge").count()) === (nudged ? 1 : 1),
   await page.getByTestId("measures-latest").innerText());
 await page.getByTestId("open-measures").click();
+await createPhotoPin();
 await page.getByTestId("log-monthly").click();
 await page.getByTestId("monthly-date").fill("2026-11-02");
 await page.getByTestId("meas-weightLb").fill("155");
@@ -282,14 +300,44 @@ ok("goal photo picker accepts PNG", /image\/png/i.test(photoAccept) && /\.png/i.
 await page.getByTestId("goal-photo-input").setInputFiles({ name: "IMG_1919.PNG", mimeType: "image/png", buffer: png });
 await page.getByTestId("goal-photo").waitFor({ timeout: 8000 });
 ok("goal photo appears after picking a file", await page.getByTestId("goal-photo").isVisible());
+ok("unlocked goal photo has a real image source", ((await page.getByTestId("goal-photo").getAttribute("src")) || "").startsWith("blob:"));
 await shot("13-measures-photo");
 await page.reload({ waitUntil: "networkidle" });
+await page.getByTestId("photo-pin-dialog").waitFor();
+ok("photos stay hidden after reload until the PIN is entered", (await page.getByTestId("goal-photo").count()) === 0 && (await page.locator('img[alt="Goal photo"]').count()) === 0 && (await page.getByTestId("goal-photo-locked").count()) === 1);
+await page.getByTestId("photo-pin-input").fill("0000");
+await page.getByTestId("photo-pin-submit").click();
+await page.waitForTimeout(200);
+ok("wrong PIN shows an error and keeps photos hidden", (await page.getByTestId("photo-pin-error").count()) === 1 && (await page.getByTestId("goal-photo").count()) === 0);
+await enterPhotoPin();
 await page.getByTestId("goal-photo").waitFor({ timeout: 8000 });
-ok("goal photo persists after reload", await page.getByTestId("goal-photo").isVisible());
+ok("goal photo is visible again after unlocking", await page.getByTestId("goal-photo").isVisible());
 page.once("dialog", (d) => d.accept());
 await page.getByTestId("remove-goal-photo").click();
 await page.waitForTimeout(300);
 ok("goal photo can be removed", (await page.getByTestId("goal-photo").count()) === 0);
+
+// Change PIN in Settings, then unlock with the new one
+await page.goto(BASE + "/settings/", { waitUntil: "networkidle" });
+await page.getByTestId("photo-pin-settings").waitFor();
+ok("Settings shows Change PIN when a PIN is set", (await page.getByTestId("photo-pin-change").count()) === 1 && (await page.getByTestId("photo-pin-create").count()) === 0);
+await page.getByTestId("photo-pin-change").click();
+await page.getByTestId("photo-pin-dialog").waitFor();
+await page.getByTestId("photo-pin-current").fill(TEST_PIN);
+await page.getByTestId("photo-pin-input").fill(NEW_PIN);
+await page.getByTestId("photo-pin-confirm").fill(NEW_PIN);
+await page.getByTestId("photo-pin-submit").click();
+await page.getByTestId("photo-pin-dialog").waitFor({ state: "hidden" });
+ok("Change PIN closes after saving a new PIN", (await page.getByTestId("photo-pin-dialog").count()) === 0);
+await page.goto(BASE + "/progress/", { waitUntil: "networkidle" });
+await page.getByTestId("photo-pin-dialog").waitFor();
+ok("progress photos stay locked after a reload until the new PIN is entered", /Enter PIN/.test(await page.getByTestId("photo-pin-dialog").innerText()) && (await page.locator("img[alt*='progress photo']").count()) === 0);
+await page.getByTestId("photo-pin-input").fill(TEST_PIN);
+await page.getByTestId("photo-pin-submit").click();
+await page.waitForTimeout(200);
+ok("old PIN is rejected after a change", (await page.getByTestId("photo-pin-error").count()) === 1);
+await enterPhotoPin(NEW_PIN);
+ok("new PIN unlocks progress photos", (await page.getByTestId("photo-pin-dialog").count()) === 0);
 
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 ok("monthly nudge is gone after a monthly entry this month", (await page.getByTestId("measures-nudge").count()) === 0);

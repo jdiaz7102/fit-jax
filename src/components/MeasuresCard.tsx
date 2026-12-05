@@ -16,7 +16,7 @@ import {
   weightGoalStatus,
 } from "@/lib/measures";
 import { useAppData } from "@/lib/store";
-import { usePhotoUrl } from "@/lib/photos";
+import { LockedPhoto } from "./PhotoPin";
 import { ChevronRight } from "./Icons";
 import QuickWeeklyForm from "./QuickWeeklyForm";
 
@@ -29,7 +29,6 @@ export default function MeasuresCard({ date }: { date: string }) {
   const latestW = latestPoint(entries, "weightLb");
   const startW = firstMonthlyWeight(entries);
   const goal = weightGoalStatus(latestW?.value ?? null, startW, s.weightGoalLowLb, s.weightGoalHighLb);
-  const photo = usePhotoUrl(data.goalPhotoId);
   const month = latestMonthly(entries);
 
   return (
@@ -39,9 +38,8 @@ export default function MeasuresCard({ date }: { date: string }) {
           <p className="text-xs font-bold uppercase tracking-widest text-accent-ink">Measurements</p>
           <h2 className="font-display text-xl font-extrabold">Monthly check-in</h2>
         </div>
-        {photo && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="Goal photo" className="h-14 w-14 rounded-2xl object-cover" data-testid="goal-photo-thumb" />
+        {data.goalPhotoId && (
+          <LockedPhoto id={data.goalPhotoId} alt="Goal photo" className="h-14 w-14 shrink-0 rounded-2xl object-cover" testId="goal-photo-thumb" />
         )}
       </div>
 

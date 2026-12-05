@@ -11,6 +11,7 @@ import { Card, NumberField, PageHeader, Toggle } from "@/components/ui";
 import { TrashIcon } from "@/components/Icons";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { asset } from "@/lib/paths";
+import { PhotoPinSettings } from "@/components/PhotoPin";
 
 export default function SettingsPage() {
   const data = useAppData()!;
@@ -48,6 +49,7 @@ export default function SettingsPage() {
 
       <DailyLifeSettings />
       <Notifications />
+      <PhotoPinSettings />
       <ReminderEditor kind="hydration" title="Hydration reminders" />
       <ReminderEditor kind="meal" title="Meal reminders" />
       <ReminderEditor kind="supplement" title="Supplement reminders" />

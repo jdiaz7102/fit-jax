@@ -8,6 +8,7 @@ import { dueReminders, PEPTIDE_REMINDER_TEXT, peptideReminderDue, peptideReminde
 import { ToastHost } from "./Toast";
 import { DumbbellIcon, HomeIcon, MenuIcon } from "./Icons";
 import { LogoMark } from "./Logo";
+import { PhotoPinProvider } from "./PhotoPin";
 import { asset } from "@/lib/paths";
 
 /** Minimal nav: Home (calendar + today's checklist), Workouts, More (everything else). */
@@ -79,6 +80,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <ToastHost>
+    <PhotoPinProvider>
     <div className="mx-auto min-h-dvh w-full max-w-xl">
       <main className="pb-nav px-4">
         {data ? (
@@ -96,6 +98,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <NavWithTab path={path} />
       </Suspense>
     </div>
+    </PhotoPinProvider>
     </ToastHost>
   );
 }

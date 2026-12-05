@@ -2,7 +2,8 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { todayKey, uid } from "@/lib/dates";
-import { compressImage, isPhotoFile, PHOTO_ACCEPT, usePhotoUrl } from "@/lib/photos";
+import { compressImage, isPhotoFile, PHOTO_ACCEPT } from "@/lib/photos";
+import { LockedPhoto, PhotoAreaGate, usePhotoPin } from "@/components/PhotoPin";
 import { getAdapter } from "@/lib/storage";
 import { update, useAppData } from "@/lib/store";
 import {
@@ -74,7 +75,8 @@ export default function MeasuresPage() {
   const [customUnit, setCustomUnit] = useState("in");
   const fileRef = useRef<HTMLInputElement>(null);
   const [photoError, setPhotoError] = useState("");
-  const photo = usePhotoUrl(data.goalPhotoId);
+  const hasGoal = !!data.goalPhotoId;
+  const { unlocked } = usePhotoPin();
   const nudge = needsMonthlyNudge(data.measureEntries, today);
   const latestW = latestPoint(data.measureEntries, "weightLb");
   const goal = weightGoalStatus(latestW?.value ?? null, firstMonthlyWeight(data.measureEntries), s.weightGoalLowLb, s.weightGoalHighLb);
@@ -215,23 +217,23 @@ export default function MeasuresPage() {
         </p>
       )}
 
+      <PhotoAreaGate>
       <section className="rounded-3xl border border-line bg-card p-4">
         <h2 className="font-display text-sm font-bold uppercase tracking-wider">Goal photo</h2>
         <p className="mb-2 text-xs text-muted">Stored only on this device. Not uploaded, and left out of backups unless you include private items.</p>
         <div className="flex items-center gap-3">
-          {photo ? (
-            <button type="button" onClick={() => setEnlarge(true)} className="shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo} alt="Goal photo" className="h-24 w-24 rounded-2xl object-cover" data-testid="goal-photo" />
-            </button>
+          {hasGoal ? (
+            <div className="shrink-0">
+              <LockedPhoto id={data.goalPhotoId} alt="Goal photo" className="h-24 w-24 rounded-2xl object-cover" testId="goal-photo" onOpen={() => setEnlarge(true)} />
+            </div>
           ) : (
             <div className="grid h-24 w-24 place-items-center rounded-2xl border border-dashed border-line text-xs text-muted">No photo</div>
           )}
           <div className="space-y-2">
             <button type="button" className="btn btn-ghost min-h-12 w-full" data-testid="add-goal-photo" onClick={() => fileRef.current?.click()}>
-              {photo ? "Replace photo" : "Add photo"}
+              {hasGoal ? "Replace photo" : "Add photo"}
             </button>
-            {photo && (
+            {hasGoal && (
               <button type="button" className="btn btn-ghost min-h-12 w-full text-hot" data-testid="remove-goal-photo" onClick={() => void removePhoto()}>
                 Remove
               </button>
@@ -254,6 +256,7 @@ export default function MeasuresPage() {
           </div>
         </div>
       </section>
+      </PhotoAreaGate>
 
       <section className="rounded-3xl border border-line bg-card p-4">
         <h2 className="font-display text-sm font-bold uppercase tracking-wider">Weight goal</h2>
@@ -438,10 +441,9 @@ export default function MeasuresPage() {
       </section>
 
       {quick && <QuickWeeklyForm defaultDate={today} onClose={() => setQuick(false)} />}
-      {enlarge && photo && (
+      {enlarge && hasGoal && unlocked && (
         <button type="button" className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4" onClick={() => setEnlarge(false)} data-testid="goal-photo-large">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo} alt="Goal photo, enlarged" className="max-h-[90dvh] max-w-full rounded-2xl" />
+          <LockedPhoto id={data.goalPhotoId} alt="Goal photo, enlarged" className="max-h-[90dvh] max-w-full rounded-2xl" />
         </button>
       )}
       <p className="text-center text-xs text-muted">
