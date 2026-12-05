@@ -114,9 +114,30 @@ export const WEEKDAY_MORNING_THU_EARLY = [
 /** Phase 2 Friday, 6:00 start. */
 export const FRIDAY_AFTER_RUN = [
   "After the run: Rinse off, back to the car, grab your stuff",
-  "Then: Sit-down breakfast outside near the beach (pray before I eat): coffee, a good meal, hang out, no time limit",
+  "Then: Drive home, make a nice breakfast and eat (pray before I eat)",
   "Anytime Friday: Trading profits payday",
 ];
+
+export const WEEKEND_WAKE = "Wake up naturally, at peace (alarm 8:00 AM at the latest); pray, pray for others";
+export const WEEKEND_HOME_BREAKFAST = "Then: Home, make a nice breakfast and eat (pray before I eat)";
+export const REST_OF_DAY_BUL = "Rest of the day: Breakup Lounge work (no end time)";
+export const OPTIONAL_OFFSITE = "Optional: work off-site instead of home: the Doral place, a Starbucks or similar study spot, or Office Edge. Bring the computer and two screens.";
+
+export const SATURDAY_MORNING = [
+  WEEKEND_WAKE,
+  "Run at a park of your choice: the beach, Amelia Earhart Park or Peacock Park, no time crunch (counts as grounding outdoors)",
+  "Cold plunge (after the run)",
+  WEEKEND_HOME_BREAKFAST,
+];
+
+export const SUNDAY_MORNING = [
+  WEEKEND_WAKE,
+  "Run at a park of your choice: the beach, Amelia Earhart Park or Peacock Park, no time crunch",
+  WEEKEND_HOME_BREAKFAST,
+  "Church",
+];
+
+export const WEEKEND_AFTERNOON = [REST_OF_DAY_BUL, OPTIONAL_OFFSITE];
 
 export const FRIDAY_MORNING_EARLY = [
   "6:00 AM Wake up, pray, pray for others, morning drink: water with lemon or lime + creatine (aminos optional), no food",
@@ -184,32 +205,28 @@ export function weekdayMorning(weekday: number, phase: MorningPhase = 2): string
  * The approved weekly layout for one weekday. Workouts rotate by completion, so the gym slot is
  * "Next workout in rotation" (named from `next`), never a hard-assigned day.
  * Monday-Friday mornings are a timed timeline for the current phase (display text only).
- * Weekends stay untimed, except Saturday's 7:55 AM Cold plunge next to grounding.
+ * Weekend mornings and afternoons are the same in both phases (display text only).
  */
-export function dayPlan(data: AppData, weekday: number, next: Workout | null, strongman?: Workout, phase: MorningPhase = 2): DayPlan {
+export function dayPlan(data: AppData, weekday: number, next: Workout | null, _strongman?: Workout, phase: MorningPhase = 2): DayPlan {
   const morning: string[] = weekdayMorning(weekday, phase);
   const afternoon: string[] = [];
   const evening: string[] = [];
-  if (weekday === 6) {
-    morning.push("Grounding outdoors: nature");
-    morning.push("7:55 AM Cold plunge");
-  }
-  if (weekday === 0) morning.push("Church");
+  if (weekday === 6) morning.push(...SATURDAY_MORNING);
+  if (weekday === 0) morning.push(...SUNDAY_MORNING);
   // Weekends only: keep the existing untimed weigh-in line. Monday already has it on the shower line.
   if ((weekday === 0 || weekday === 6) && weekday === data.settings.weighInWeekday) {
     morning.push("Weigh-in, body fat and BMI log");
   }
-  // Friday has no gym slot: Breakup Lounge is the rest of the day.
+  // Friday and weekends have no gym slot: Breakup Lounge is the rest of the day.
   if (weekday >= 1 && weekday <= 4) afternoon.push(`Next workout in rotation${next ? `: ${next.name}, ${next.focus}` : ""}`);
-  if (weekday === 6) afternoon.push(`Optional: ${strongman ? `${strongman.name}, ${strongman.focus}` : "Day 6 Strongman"}`);
-  if (weekday === 0) afternoon.push("Rest day");
   // Friday's run lives on the morning timeline; Mon/Wed afternoon Run is unchanged. Friday still counts as a run day.
   if (data.settings.runDays.includes(weekday) && weekday !== 5) afternoon.push("Run");
   if (weekday >= 1 && weekday <= 4) afternoon.push("Breakup Lounge work");
-  if (weekday === 5) afternoon.push("Rest of the day: Breakup Lounge work");
+  if (weekday === 5) afternoon.push("Rest of the day: Breakup Lounge work (no end time)");
+  if (weekday === 0 || weekday === 6) afternoon.push(...WEEKEND_AFTERNOON);
   if (weekday >= 1 && weekday <= 4) evening.push("Learn 1 new dictionary word");
   if (weekday === 0) evening.push("Weekly reflection (journal entry)");
-  if (weekday === 5 || weekday === 6) evening.push("Free");
+  if (weekday === 5) evening.push("Free");
   return { weekday, morning, afternoon, evening };
 }
 

@@ -159,7 +159,7 @@ describe("Daily Life", () => {
       lifeItems: base.lifeItems.map((i) => (i.id === "l-trading" ? { ...i, days: [1, 2, 3, 4, 5] } : i)),
     });
     expect(withOld.lifeItems.find((i) => i.id === "l-trading")?.days).toEqual([1, 2, 3, 4]);
-    expect(withOld.lifeItems.find((i) => i.id === "l-bul")?.days).toEqual([1, 2, 3, 4, 5]);
+    expect(withOld.lifeItems.find((i) => i.id === "l-bul")?.days).toBeUndefined();
     const custom = normalizeData({
       ...base,
       rev: 7,
@@ -181,6 +181,21 @@ describe("Daily Life", () => {
       lifeItems: base.lifeItems.map((i) => (i.id === "l-cold" ? { ...i, days: [0, 5] } : i)),
     });
     expect(custom.lifeItems.find((i) => i.id === "l-cold")?.days).toEqual([0, 5]);
+  });
+  it("makes Breakup Lounge work daily when the stored days are still the old Mon-Fri default, and leaves a custom set alone", () => {
+    const base = createDefaultData();
+    const withOld = normalizeData({
+      ...base,
+      rev: 9,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-bul" ? { ...i, days: [1, 2, 3, 4, 5] } : i)),
+    });
+    expect(withOld.lifeItems.find((i) => i.id === "l-bul")?.days).toBeUndefined();
+    const custom = normalizeData({
+      ...base,
+      rev: 9,
+      lifeItems: base.lifeItems.map((i) => (i.id === "l-bul" ? { ...i, days: [1, 3] } : i)),
+    });
+    expect(custom.lifeItems.find((i) => i.id === "l-bul")?.days).toEqual([1, 3]);
   });
   it("drops Posture cue (l-posture) from stored checklists and stops counting it; old day flags stay put", () => {
     const base = createDefaultData();

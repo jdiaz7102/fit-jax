@@ -156,11 +156,12 @@ export const HYDRATION_TIMES = ["07:30", "09:00", "10:30", "12:00", "13:30", "15
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
  *  5 = Breakfast rename, Self image + privacy, Weights, home Daily Goals, supplement stack, peptide/supplement calendar marks, monthly+weekly Measurements. */
-export const DATA_REV = 9;
+export const DATA_REV = 10;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
 /** 9 = Cold plunge (l-cold) is Mon, Tue, Wed and Saturday only. */
+/** 10 = Breakup Lounge work (l-bul) applies every day, including Saturday and Sunday. */
 
 /** Daily Life checklist, in Jax's order. Running (weekly goal) shows after Gym; Laser facial (monthly) at the end. */
 export const WEEKDAYS_MON_THU = [1, 2, 3, 4];
@@ -182,7 +183,7 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-pray", label: "Pray", active: true },
   { id: "l-trading", label: "Day trading", active: true, days: WEEKDAYS_MON_THU },
   { id: "l-gym", label: "Gym", active: true },
-  { id: "l-bul", label: "Breakup Lounge work", active: true, days: WEEKDAYS_MON_FRI },
+  { id: "l-bul", label: "Breakup Lounge work", active: true },
   { id: "l-stretch", label: "Stretching (30 minutes minimum)", active: true },
   { id: "l-neck", label: "Neck stretch", note: "Neck correction", active: true },
   { id: "l-foot", label: "Foot scrub", active: true },

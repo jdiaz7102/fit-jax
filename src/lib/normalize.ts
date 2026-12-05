@@ -159,6 +159,8 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
     else if (existing && !validDays(existing.days)) delete merged.days;
     // Rev 8: Day trading drops Friday when the stored days are still the old Mon-Fri default.
     if (def.id === "l-trading" && sameDays(validDays(existing?.days), OLD_TRADING_DAYS)) merged.days = [...def.days!];
+    // Rev 10: Breakup Lounge work becomes daily when the stored days are still the old Mon-Fri default.
+    if (def.id === "l-bul" && sameDays(validDays(existing?.days), OLD_TRADING_DAYS)) delete merged.days;
     if (def.reset) merged.reset = true;
     if (def.id === "l-neck" && existing?.note === OLD_NECK_NOTE) merged.note = def.note;
     if (def.id === "l-neck" && existing?.label === OLD_NECK_LABEL) merged.label = def.label;

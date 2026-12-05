@@ -54,7 +54,7 @@ const raw = await page.evaluate(() => ({
 ok("nav is Home / Workouts / More with base-path links", JSON.stringify(raw.nav.map((n) => n[0])) === JSON.stringify(["Home", "Workouts", "More"]) && raw.nav.every((n) => n[1].startsWith(PREFIX + "/")) && raw.logo === PREFIX + "/icons/logo.svg", JSON.stringify(raw));
 ok("today is highlighted and selected", (await page.getByTestId("day-today").getAttribute("aria-current")) === "date" && (await page.getByTestId("day-today").getAttribute("aria-pressed")) === "true");
 const labels = (await page.locator('[data-testid^="life-l-"] span.font-semibold').allInnerTexts()).map((t) => t.trim());
-// Weekday-aware: Day trading is Mon-Thu only; Breakup Lounge work is Mon-Fri only; 90 Day Reset items start 2026-12-07.
+// Weekday-aware: Day trading is Mon-Thu only; Breakup Lounge work is every day; 90 Day Reset items start 2026-12-07.
 const wd = now.getDay();
 const RESET_START = "2026-12-07";
 const orig10 = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck stretch", "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge"];
@@ -62,7 +62,6 @@ const resetDaily = ["Pray for others", "Pray before I eat", "Read 1 page of the 
 const resetWeekday = (w) => ({ 1: ["Learn 1 new dictionary word"], 2: ["Learn 1 new dictionary word"], 3: ["Learn 1 new dictionary word"], 4: ["Learn 1 new dictionary word", ], 5: ["Trading profits payday"], 6: ["Grounding outdoors: nature"], 0: ["Church", "Weekly reflection (journal entry)"] })[w];
 const expectedFor = (w, date) => [...orig10.filter((l) => {
   if (l === "Day trading") return w >= 1 && w <= 4;
-  if (l === "Breakup Lounge work") return w >= 1 && w <= 5;
   return true;
 }), ...(date >= RESET_START ? [...resetDaily, ...resetWeekday(w)] : [])];
 const EXPECT = expectedFor(wd, today);
@@ -379,7 +378,7 @@ const sat = futureOnly(6), sun = futureOnly(0);
 if (sat) {
   await page.getByTestId(sat === today ? "day-today" : `day-${sat}`).click();
   const t = await page.getByTestId("daily-life").innerText();
-  ok("Saturday: grounding shows, trading/Breakup Lounge/church do not", t.includes("Grounding outdoors: nature") && !t.includes("Day trading") && !t.includes("Breakup Lounge work") && !t.includes("Church") && !t.includes("dictionary"));
+  ok("Saturday: grounding and Breakup Lounge work show; trading and church do not", t.includes("Grounding outdoors: nature") && t.includes("Breakup Lounge work") && !t.includes("Day trading") && !t.includes("Church") && !t.includes("dictionary"));
 }
 if (sun) {
   await page.getByTestId(sun === today ? "day-today" : `day-${sun}`).click();
@@ -415,12 +414,18 @@ const tueMorning = await page.getByTestId("sched-2-morning").innerText();
 const thuMorning = await page.getByTestId("sched-4-morning").innerText();
 const friMorning = await page.getByTestId("sched-5-morning").innerText();
 const friAfternoon = await page.getByTestId("sched-5-afternoon").innerText();
-ok("Weekly schedule shows Sunday to Saturday with 'Next workout in rotation'", days7 === 7 && /Next workout in rotation/.test(monAfternoon) && /Breakup Lounge work/.test(monAfternoon) && /Run/.test(monAfternoon) && /Optional: Day 6/.test(satAfternoon) && /Rest day/.test(await page.getByTestId("sched-0-afternoon").innerText()), monAfternoon);
+ok("Weekly schedule shows Sunday to Saturday with 'Next workout in rotation' on weekdays", days7 === 7 && /Next workout in rotation/.test(monAfternoon) && /Breakup Lounge work/.test(monAfternoon) && /Run/.test(monAfternoon), monAfternoon);
 ok("schedule phase is Sleep-in weeks until Day 15", /Sleep-in weeks/.test(await page.getByTestId("schedule-phase").innerText()) && /Day 15/.test(await page.getByTestId("schedule-phase").innerText()), await page.getByTestId("schedule-phase").innerText());
 ok("Phase 1 Mon-Thu mornings start at 7:30 with trading 9 to 11; Thu has no cold plunge", monMorning.includes("7:30 AM Wake up, pray, pray for others") && monMorning.includes("8:10 AM Cold plunge") && monMorning.includes("8:20 AM Shower (Monday: weigh-in, body fat and BMI log first)") && monMorning.includes("9:00 to 11:00 AM Day trading, done by 11") && tueMorning.includes("8:10 AM Cold plunge") && tueMorning.includes("8:20 AM Shower") && !tueMorning.includes("Monday: weigh-in") && thuMorning.includes("8:10 AM Shower") && !thuMorning.includes("Cold plunge") && !monMorning.includes("6:30 AM Wake up"));
-ok("Phase 1 Friday is the 7:30 beach-run timeline with untimed breakfast and payday, no home lunch or Day trading", friMorning.includes("7:30 AM Wake up, pray, pray for others, morning drink: water with lemon or lime + creatine (aminos optional), no food") && friMorning.includes("8:00 AM Leave for the beach (about a 30 min drive)") && friMorning.includes("8:30 AM Run (Friday run spot: Key Biscayne or Miami Beach, your pick), done by 10:30 at the latest") && friMorning.includes("After the run: Rinse off, back to the car, grab your stuff") && friMorning.includes("Then: Sit-down breakfast outside near the beach (pray before I eat): coffee, a good meal, hang out, no time limit") && friMorning.includes("Anytime Friday: Trading profits payday") && !friMorning.includes("Day trading") && !friMorning.includes("9:00 to 11:00") && !friMorning.includes("Cold plunge") && !friMorning.includes("Drive home") && !friMorning.includes("cold lunch") && !friMorning.includes("lunch only") && !/tanning|Beach block/i.test(friMorning) && !friMorning.includes("6:00 AM"));
-ok("Friday afternoon is Breakup Lounge for the rest of the day, with no workout or Run", friAfternoon.includes("Rest of the day: Breakup Lounge work") && !/Next workout in rotation/.test(friAfternoon) && !friAfternoon.split("·").map((s) => s.trim()).includes("Run"), friAfternoon);
-ok("Saturday morning keeps grounding plus 7:55 AM Cold plunge; Sunday church stays untimed", /Grounding/.test(await page.getByTestId("sched-6-morning").innerText()) && (await page.getByTestId("sched-6-morning").innerText()).includes("7:55 AM Cold plunge") && /Church/.test(await page.getByTestId("sched-0-morning").innerText()) && !/\d+:\d+/.test(await page.getByTestId("sched-0-morning").innerText()));
+ok("Phase 1 Friday is the 7:30 beach-run timeline, then drive home for breakfast and payday, no Day trading", friMorning.includes("7:30 AM Wake up, pray, pray for others, morning drink: water with lemon or lime + creatine (aminos optional), no food") && friMorning.includes("8:00 AM Leave for the beach (about a 30 min drive)") && friMorning.includes("8:30 AM Run (Friday run spot: Key Biscayne or Miami Beach, your pick), done by 10:30 at the latest") && friMorning.includes("After the run: Rinse off, back to the car, grab your stuff") && friMorning.includes("Then: Drive home, make a nice breakfast and eat (pray before I eat)") && friMorning.includes("Anytime Friday: Trading profits payday") && !friMorning.includes("Day trading") && !friMorning.includes("9:00 to 11:00") && !friMorning.includes("Cold plunge") && !friMorning.includes("cold lunch") && !friMorning.includes("lunch only") && !friMorning.includes("Sit-down breakfast") && !/tanning|Beach block/i.test(friMorning) && !friMorning.includes("6:00 AM"));
+ok("Friday afternoon is Breakup Lounge for the rest of the day, with no workout or Run", friAfternoon.includes("Rest of the day: Breakup Lounge work (no end time)") && !/Next workout in rotation/.test(friAfternoon) && !friAfternoon.split("·").map((s) => s.trim()).includes("Run"), friAfternoon);
+const satMorning = await page.getByTestId("sched-6-morning").innerText();
+const sunMorning = await page.getByTestId("sched-0-morning").innerText();
+const sunAfternoon = await page.getByTestId("sched-0-afternoon").innerText();
+ok("Saturday morning is the park-run, grounding, cold plunge and breakfast plan", satMorning.includes("Wake up naturally, at peace (alarm 8:00 AM at the latest); pray, pray for others") && satMorning.includes("Run at a park of your choice: the beach, Amelia Earhart Park or Peacock Park, no time crunch (counts as grounding outdoors)") && satMorning.includes("Cold plunge (after the run)") && satMorning.includes("Then: Home, make a nice breakfast and eat (pray before I eat)") && !satMorning.includes("7:55 AM"));
+ok("Sunday morning is the park-run, breakfast and church plan", sunMorning.includes("Wake up naturally, at peace (alarm 8:00 AM at the latest); pray, pray for others") && sunMorning.includes("Run at a park of your choice: the beach, Amelia Earhart Park or Peacock Park, no time crunch") && sunMorning.includes("Then: Home, make a nice breakfast and eat (pray before I eat)") && sunMorning.includes("Church"));
+ok("Weekend afternoons are Breakup Lounge plus the optional off-site note, not Rest day or Strongman", satAfternoon.includes("Rest of the day: Breakup Lounge work (no end time)") && satAfternoon.includes("Optional: work off-site instead of home: the Doral place, a Starbucks or similar study spot, or Office Edge. Bring the computer and two screens.") && sunAfternoon.includes("Rest of the day: Breakup Lounge work (no end time)") && sunAfternoon.includes("Optional: work off-site instead of home") && !/Rest day/.test(sunAfternoon) && !/Optional: Day 6/.test(satAfternoon) && !/Strongman/.test(satAfternoon));
+ok("Sunday evening keeps Weekly reflection", /Weekly reflection \(journal entry\)/.test(await page.getByTestId("sched-0-evening").innerText()));
 await shot("16-schedule", true);
 await page.goto(BASE + "/more/", { waitUntil: "networkidle" });
 ok("More links to the Weekly schedule", (await page.getByTestId("more-schedule").getAttribute("href")).endsWith("/schedule/"));
