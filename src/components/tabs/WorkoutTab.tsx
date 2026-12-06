@@ -9,6 +9,7 @@ import type { DayLog, Exercise, ExerciseSection, SetLog, Workout } from "@/lib/t
 import { Card, CheckBox, Pill, ProgressBar } from "../ui";
 import { StarIcon } from "../Icons";
 import VideoDemo from "../VideoDemo";
+import PlanNotes from "../PlanNotes";
 
 const SECTION_LABEL: Record<ExerciseSection, string> = {
   warmup: "Warm-up",
@@ -133,6 +134,7 @@ function ProgramPreview({ workout }: { workout: Workout }) {
           </li>
         ))}
       </ul>
+      <PlanNotes className="mt-3" />
     </Card>
   );
 }
@@ -169,6 +171,7 @@ function ActiveWorkout({ date, workout, day, order }: { date: string; workout: W
           <ProgressBar value={completed ? 1 : prog.done} max={completed ? 1 : prog.total || 1} label="Workout progress" />
         </div>
         {workout.note && <p className="mt-2 text-sm text-muted">{workout.note}</p>}
+        <PlanNotes className="mt-2" />
         <div className="mt-3 flex flex-wrap gap-2">
           <select
             aria-label="Switch workout"

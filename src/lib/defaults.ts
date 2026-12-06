@@ -31,16 +31,13 @@ export const DEFAULT_WORKOUTS: Workout[] = [
     active: true,
     exercises: [
       ex("w1-warm", "Incline Treadmill Walk, Jog or Row", "warmup", 1, "10+ min", { video: "Incline Treadmill Walk" }),
-      ex("w1-hipthrust", "Barbell Hip Thrusts", "main", 4, "10–12", { priority: true, video: "Barbell Hip Thrust" }),
-      ex("w1-bss", "Bulgarian Split Squats", "main", 3, "10 each leg", { video: "Bulgarian Split Squat" }),
-      ex("w1-legpress", "Leg Press", "main", 4, "12", { video: "Leg Press" }),
-      ex("w1-lunges", "Walking Lunges", "main", 3, "20 steps", { video: "Walking Lunges" }),
-      ex("w1-legext", "Leg Extensions", "main", 3, "15", { video: "Leg Extension" }),
-      ex("w1-kickback", "Cable Kickbacks", "main", 3, "15 each leg", { video: "Cable Glute Kickback" }),
-      ex("w1-abductor", "Hip Abductor Machine", "main", 3, "20", { video: "Hip Abductor Machine" }),
-      ex("w1-hkr", "Hanging Knee Raises", "core", 3, "15", { video: "Hanging Knee Raise" }),
-      ex("w1-revcrunch", "Reverse Crunches", "core", 3, "15", { video: "Reverse Crunch" }),
-      ex("w1-deadbug", "Dead Bugs", "core", 3, "20", { video: "Dead Bug" }),
+      ex("w1-hipthrust", "Barbell Hip Thrusts", "main", 3, "8", { priority: true, video: "Barbell Hip Thrust" }),
+      ex("w1-bss", "Bulgarian Split Squats", "main", 3, "8 each leg", { video: "Bulgarian Split Squat" }),
+      ex("w1-legpress", "Leg Press", "main", 3, "8", { video: "Leg Press" }),
+      ex("w1-lunges", "Walking Lunges", "main", 3, "8 each leg", { video: "Walking Lunges" }),
+      ex("w1-abductor", "Hip Abductor Machine", "main", 3, "8", { video: "Hip Abductor Machine" }),
+      ex("w1-hkr", "Hanging Knee Raises", "core", 3, "8", { video: "Hanging Knee Raise" }),
+      ex("w1-deadbug", "Dead Bugs", "core", 3, "8", { video: "Dead Bug" }),
       ex("w1-finish", "Ski Machine", "finish", 1, "10+ min", { video: "Ski Machine" }),
     ],
   },
@@ -52,16 +49,13 @@ export const DEFAULT_WORKOUTS: Workout[] = [
     active: true,
     exercises: [
       ex("w2-warm", "Row Machine", "warmup", 1, "10+ min", { video: "Row Machine" }),
-      ex("w2-latpd", "Lat Pulldowns", "main", 4, "10", { priority: true, video: "Lat Pulldown" }),
-      ex("w2-seatedrow", "Neutral Grip Seated Row", "main", 4, "12", { video: "Neutral Grip Seated Cable Row" }),
-      ex("w2-dbrow", "Single Arm Dumbbell Row", "main", 3, "10", { video: "Single Arm Dumbbell Row" }),
-      ex("w2-reardelt", "Rear Delt Fly", "main", 3, "15", { video: "Rear Delt Fly" }),
-      ex("w2-facepull", "Face Pulls", "main", 3, "15", { video: "Face Pull" }),
-      ex("w2-sapd", "Straight Arm Pulldowns", "main", 3, "15", { video: "Straight Arm Pulldown" }),
-      ex("w2-dbpress", "Dumbbell Shoulder Press", "main", 3, "10", { video: "Dumbbell Shoulder Press" }),
-      ex("w2-latraise", "Lateral Raises", "main", 3, "15", { priority: true, video: "Dumbbell Lateral Raise" }),
-      ex("w2-pallof", "Pallof Press", "core", 3, "12 each side", { video: "Pallof Press" }),
-      ex("w2-woodchop", "Cable Woodchoppers", "core", 3, "15 each side", { video: "Cable Woodchopper" }),
+      ex("w2-latpd", "Lat Pulldowns", "main", 3, "8", { priority: true, video: "Lat Pulldown" }),
+      ex("w2-seatedrow", "Neutral Grip Seated Row", "main", 3, "8", { video: "Neutral Grip Seated Cable Row" }),
+      ex("w2-dbrow", "Single Arm Dumbbell Row", "main", 3, "8", { video: "Single Arm Dumbbell Row" }),
+      ex("w2-facepull", "Face Pulls", "main", 3, "8", { video: "Face Pull" }),
+      ex("w2-dbpress", "Dumbbell Shoulder Press", "main", 3, "8", { video: "Dumbbell Shoulder Press" }),
+      ex("w2-latraise", "Lateral Raises", "main", 3, "8", { priority: true, video: "Dumbbell Lateral Raise" }),
+      ex("w2-pallof", "Pallof Press", "core", 3, "8 each side", { video: "Pallof Press" }),
       ex("w2-sideplank", "Side Plank", "core", 3, "30 sec each side", { video: "Side Plank" }),
       ex("w2-finish", "Run", "finish", 1, "1+ mile"),
     ],
@@ -77,9 +71,9 @@ export const DEFAULT_WORKOUTS: Workout[] = [
       ex("w3-incline", "Incline Walk", "cardio", 1, "1+ mile", { video: "Incline Treadmill Walk" }),
       ex("w3-run", "Run", "cardio", 1, "1+ mile"),
       ex("w3-ski", "Ski Machine", "cardio", 1, "15+ min", { video: "Ski Machine" }),
-      ex("w3-hlr", "Hanging Leg Raises", "core", 3, "15", { video: "Hanging Leg Raise" }),
-      ex("w3-cablecrunch", "Cable Crunches", "core", 3, "15", { video: "Cable Crunch" }),
-      ex("w3-twist", "Russian Twists", "core", 3, "20", { video: "Russian Twist" }),
+      ex("w3-hlr", "Hanging Leg Raises", "core", 3, "8", { video: "Hanging Leg Raise" }),
+      ex("w3-cablecrunch", "Cable Crunches", "core", 3, "8", { video: "Cable Crunch" }),
+      ex("w3-twist", "Russian Twists", "core", 3, "8", { video: "Russian Twist" }),
       ex("w3-plank", "Plank", "core", 3, "60 sec", { video: "Plank" }),
       ex("w3-vacuum", "Vacuum Holds", "core", 3, "20 sec", { video: "Stomach Vacuum" }),
       ex("w3-stretch", "Stretching", "finish", 1, "Finish"),
@@ -93,15 +87,14 @@ export const DEFAULT_WORKOUTS: Workout[] = [
     active: true,
     exercises: [
       ex("w4-warm", "Incline Treadmill Walk", "warmup", 1, "10+ min", { video: "Incline Treadmill Walk" }),
-      ex("w4-rdl", "Romanian Deadlifts", "main", 4, "10", { priority: true, video: "Romanian Deadlift" }),
-      ex("w4-hipthrust", "Heavy Hip Thrusts", "main", 4, "8", { priority: true, video: "Barbell Hip Thrust" }),
-      ex("w4-hamcurl", "Hamstring Curl", "main", 4, "12", { video: "Lying Hamstring Curl" }),
-      ex("w4-stepup", "Step Ups", "main", 3, "12 each leg", { video: "Dumbbell Step Up" }),
-      ex("w4-lunges", "Walking Lunges", "main", 3, "20 steps", { video: "Walking Lunges" }),
-      ex("w4-cableabd", "Cable Hip Abduction", "main", 3, "15", { video: "Cable Hip Abduction" }),
-      ex("w4-bridge", "Glute Bridge Pulses", "main", 3, "20", { video: "Glute Bridge Pulses" }),
-      ex("w4-calf", "Seated Calf Raises", "main", 3, "20", { video: "Seated Calf Raise" }),
-      ex("w4-hkr", "Hanging Knee Raises", "core", 3, "15", { video: "Hanging Knee Raise" }),
+      ex("w4-rdl", "Romanian Deadlifts", "main", 3, "8", { priority: true, video: "Romanian Deadlift" }),
+      ex("w4-hipthrust", "Heavy Hip Thrusts", "main", 3, "8", { priority: true, video: "Barbell Hip Thrust" }),
+      ex("w4-hamcurl", "Hamstring Curl", "main", 3, "8", { video: "Lying Hamstring Curl" }),
+      ex("w4-stepup", "Step Ups", "main", 3, "8 each leg", { video: "Dumbbell Step Up" }),
+      ex("w4-lunges", "Walking Lunges", "main", 3, "8 each leg", { video: "Walking Lunges" }),
+      ex("w4-cableabd", "Cable Hip Abduction", "main", 3, "8", { video: "Cable Hip Abduction" }),
+      ex("w4-calf", "Seated Calf Raises", "main", 3, "8", { video: "Seated Calf Raise" }),
+      ex("w4-hkr", "Hanging Knee Raises", "core", 3, "8", { video: "Hanging Knee Raise" }),
       ex("w4-finish", "Run", "finish", 1, "1+ mile"),
     ],
   },
@@ -113,18 +106,14 @@ export const DEFAULT_WORKOUTS: Workout[] = [
     active: true,
     exercises: [
       ex("w5-warm", "Row Machine", "warmup", 1, "10+ min", { video: "Row Machine" }),
-      ex("w5-incline", "Incline Dumbbell Press", "main", 3, "12", { video: "Incline Dumbbell Press" }),
-      ex("w5-fly", "Chest Fly", "main", 3, "12", { video: "Cable Chest Fly" }),
-      ex("w5-dbpress", "Dumbbell Shoulder Press", "main", 3, "10", { video: "Dumbbell Shoulder Press" }),
-      ex("w5-latraise", "Lateral Raises", "main", 3, "15", { priority: true, video: "Dumbbell Lateral Raise" }),
-      ex("w5-cablelat", "Cable Lateral Raises", "main", 3, "15", { video: "Cable Lateral Raise" }),
-      ex("w5-leanaway", "Lean-Away Lateral Raises", "main", 2, "15", { video: "Lean Away Lateral Raise" }),
-      ex("w5-pushdown", "Rope Pushdowns", "main", 3, "15", { video: "Rope Tricep Pushdown" }),
-      ex("w5-ohext", "Overhead Cable Extensions", "main", 3, "12", { video: "Overhead Cable Tricep Extension" }),
-      ex("w5-curl", "Bicep Curls", "main", 3, "12", { video: "Dumbbell Bicep Curl" }),
-      ex("w5-cablecrunch", "Cable Crunches", "core", 3, "15", { video: "Cable Crunch" }),
-      ex("w5-pallof", "Pallof Press", "core", 3, "12", { video: "Pallof Press" }),
-      ex("w5-taps", "Plank Shoulder Taps", "core", 3, "20", { video: "Plank Shoulder Taps" }),
+      ex("w5-incline", "Incline Dumbbell Press", "main", 3, "8", { video: "Incline Dumbbell Press" }),
+      ex("w5-dbpress", "Dumbbell Shoulder Press", "main", 3, "8", { video: "Dumbbell Shoulder Press" }),
+      ex("w5-latraise", "Lateral Raises", "main", 3, "8", { priority: true, video: "Dumbbell Lateral Raise" }),
+      ex("w5-cablelat", "Cable Lateral Raises", "main", 3, "8", { video: "Cable Lateral Raise" }),
+      ex("w5-pushdown", "Rope Pushdowns", "main", 3, "8", { video: "Rope Tricep Pushdown" }),
+      ex("w5-ohext", "Overhead Cable Extensions", "main", 3, "8", { video: "Overhead Cable Tricep Extension" }),
+      ex("w5-curl", "Bicep Curls", "main", 3, "8", { video: "Dumbbell Bicep Curl" }),
+      ex("w5-cablecrunch", "Cable Crunches", "core", 3, "8", { video: "Cable Crunch" }),
       ex("w5-finish", "Ski Machine", "finish", 1, "15+ min", { video: "Ski Machine" }),
     ],
   },
@@ -137,18 +126,21 @@ export const DEFAULT_WORKOUTS: Workout[] = [
     exercises: [
       ex("w6-warm", "Row Machine or Incline Walk", "warmup", 1, "10 min", { video: "Row Machine" }),
       ex("w6-sledpush", "Sled Push (heavy)", "main", 5, "40 ft"),
-      ex("w6-tire", "Tire Flips", "main", 4, "6"),
+      ex("w6-tire", "Tire Flips", "main", 3, "8"),
       ex("w6-farmer", "Farmer's Carry", "main", 4, "60 ft"),
       ex("w6-sandbag", "Sandbag Carry or Sandbag Over-the-Shoulder", "main", 4, "10 ft / 8 reps"),
       ex("w6-sleddrag", "Sled Drag (backward)", "main", 3, "60 ft"),
-      ex("w6-deadlift", "Deadlift or Trap Bar Deadlift", "main", 4, "6", { priority: true }),
+      ex("w6-deadlift", "Deadlift or Trap Bar Deadlift", "main", 3, "8", { priority: true }),
       ex("w6-ropes", "Battle Ropes", "main", 4, "30 sec"),
-      ex("w6-suitcase", "Suitcase Carry", "core", 3, "40 ft each side"),
       ex("w6-plank", "Plank", "core", 3, "60 sec", { video: "Plank" }),
       ex("w6-finish", "Stretching or Easy Walk", "finish", 1, "10 min"),
     ],
   },
 ];
+
+/** Short plain-language training notes shown wherever the plan or a workout is shown (not stored per workout). */
+export const PROGRESSION_NOTE = "When all 3 sets hit 8 reps for 2 sessions in a row on a lift, add 5 lb (lower body) or 2.5 lb (upper body) next session.";
+export const DELOAD_NOTE = "Every 4–6 weeks, take a deload week: same exercises, about 40% less weight or sets.";
 
 export const HYDRATION_TIMES = ["07:00", "08:15", "09:30", "10:45", "12:00", "13:15", "14:30", "15:45", "17:00", "18:30"];
 
@@ -168,7 +160,7 @@ export function waterCheckLabel(hhmm: string, oz = 10): string {
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
  *  5 = Breakfast rename, Self image + privacy, Weights, home Daily Goals, supplement stack, peptide/supplement calendar marks, monthly+weekly Measurements. */
-export const DATA_REV = 16;
+export const DATA_REV = 17;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -180,6 +172,7 @@ export const DATA_REV = 16;
 /** 14 = Monthly Laser facial is removed from Daily Life; the 6-week Face laser Sunday item is the only laser item. Stored laserDay / laserDone fields are left in place. */
 /** 15 = Timed Water checklist (10 × 10 oz). Stock hydration reminder times move to the new slots when they still match the prior defaults. Existing servings, extras, and the Dec 7 reset start are left in place. */
 /** 16 = Drop the 10,000+ steps daily goal (g-steps) and the home Daily Goals Water tracker. Stored steps history, stepsGoal, servings, and water extras are left in place. */
+/** 17 = Workout plan: 3×8 on rep-based lifts, 6–8 exercises per day, progression + deload notes. Stored stock exercises that still match the old defaults are updated or trimmed; edited and custom exercises, logs, and weights are left in place. */
 
 /** Daily Life checklist, in Jax's order. Running (weekly goal) shows after Gym. */
 export const WEEKDAYS_MON_THU = [1, 2, 3, 4];

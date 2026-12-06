@@ -317,7 +317,7 @@ describe("water reminders 10 oz and hydration-backed Daily Goals", () => {
     day.trackers = { [HYDRATION_TRACKER_ID]: 4, "t-read": true };
     d.days["2026-12-04"] = day;
     const n = normalizeData(d);
-    expect(n.rev).toBe(16);
+    expect(n.rev).toBe(DATA_REV);
     expect(n.settings.resetStart).toBe("2026-12-07");
     expect(n.goalDefs.map((g) => g.id)).toEqual(["g-water", "g-protein", "g-custom"]);
     expect(n.trackers.map((t) => t.id)).toEqual(["t-read"]);

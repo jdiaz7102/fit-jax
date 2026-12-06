@@ -1,4 +1,5 @@
 "use client";
+import PlanNotes from "@/components/PlanNotes";
 import Link from "next/link";
 import { useState } from "react";
 import { update, useAppData } from "@/lib/store";
@@ -48,6 +49,8 @@ export default function WorkoutsPage() {
           Go to today&apos;s workout
         </Link>
       </Card>
+
+      <PlanNotes className="mb-4 px-1" />
 
       <div className="space-y-3">
         {order.map((w) => (

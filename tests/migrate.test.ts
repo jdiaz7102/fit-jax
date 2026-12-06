@@ -252,3 +252,107 @@ describe("Daily Life", () => {
     expect(lifeStreak(d, "2026-12-03")).toBe(2);
   });
 });
+
+describe("DATA_REV 17 workout plan", () => {
+  const rev16 = () => {
+    const base = createDefaultData();
+    // Rebuild the rev 16 stock plan: 4 sets x old reps for a few lifts plus the since-trimmed items.
+    const w1 = base.workouts.find((w) => w.id === "w1")!;
+    w1.exercises = [
+      { id: "w1-warm", name: "Incline Treadmill Walk, Jog or Row", section: "warmup", sets: 1, reps: "10+ min", priority: false },
+      { id: "w1-hipthrust", name: "Barbell Hip Thrusts", section: "main", sets: 4, reps: "10–12", priority: true },
+      { id: "w1-legext", name: "Leg Extensions", section: "main", sets: 3, reps: "15", priority: false },
+      { id: "w1-kickback", name: "Cable Kickbacks", section: "main", sets: 3, reps: "15 each leg", priority: false },
+      { id: "w1-legpress", name: "Leg Press", section: "main", sets: 4, reps: "15", priority: false }, // Jax changed reps 12 → 15
+      { id: "w1-custom", name: "Her Own Move", section: "main", sets: 5, reps: "5", priority: false },
+      { id: "w1-hkr", name: "Hanging Knee Raises", section: "core", sets: 3, reps: "15", priority: false },
+    ];
+    const w6 = base.workouts.find((w) => w.id === "w6")!;
+    w6.exercises = [
+      { id: "w6-sledpush", name: "Sled Push (heavy)", section: "main", sets: 5, reps: "40 ft", priority: false },
+      { id: "w6-tire", name: "Tire Flips", section: "main", sets: 4, reps: "6", priority: false },
+      { id: "w6-suitcase", name: "Suitcase Carry", section: "core", sets: 4, reps: "40 ft each side", priority: false }, // edited sets: kept
+      { id: "w6-deadlift", name: "Deadlift or Trap Bar Deadlift", section: "main", sets: 4, reps: "6", priority: true },
+    ];
+    return {
+      ...base,
+      rev: 16,
+      weights: { "2026-12-01": 160 },
+      settings: { ...base.settings, resetStart: "2026-12-07", stepsGoal: 7000 } as typeof base.settings,
+      days: {
+        "2026-12-02": {
+          ...emptyDay(),
+          servings: [true, true],
+          waterExtras: [{ id: "x1", oz: 8, at: "2026-12-02T10:00:00" }],
+          workout: {
+            kind: "workout" as const,
+            workoutId: "w1",
+            status: "completed" as const,
+            sets: {
+              "w1-hipthrust": [{ weight: 135, reps: 10, done: true }],
+              "w1-legext": [{ weight: 60, reps: 15, done: true }],
+            },
+          },
+        },
+      },
+    };
+  };
+
+  it("updates untouched stock items, trims cut ones, and keeps edited and custom exercises", () => {
+    const n = normalizeData(rev16());
+    expect(n.rev).toBe(DATA_REV);
+    expect(DATA_REV).toBe(17);
+    const w1 = n.workouts.find((w) => w.id === "w1")!;
+    expect(w1.exercises.map((e) => e.id)).toEqual(["w1-warm", "w1-hipthrust", "w1-legpress", "w1-custom", "w1-hkr"]);
+    const get = (id: string) => w1.exercises.find((e) => e.id === id)!;
+    expect([get("w1-hipthrust").sets, get("w1-hipthrust").reps, get("w1-hipthrust").priority]).toEqual([3, "8", true]);
+    expect([get("w1-legpress").sets, get("w1-legpress").reps]).toEqual([3, "15"]); // reps edited by Jax, sets still stock
+    expect([get("w1-custom").sets, get("w1-custom").reps]).toEqual([5, "5"]);
+    expect([get("w1-hkr").sets, get("w1-hkr").reps]).toEqual([3, "8"]);
+    expect([get("w1-warm").sets, get("w1-warm").reps]).toEqual([1, "10+ min"]);
+    const w6 = n.workouts.find((w) => w.id === "w6")!;
+    const g6 = (id: string) => w6.exercises.find((e) => e.id === id)!;
+    expect([g6("w6-sledpush").sets, g6("w6-sledpush").reps]).toEqual([5, "40 ft"]);
+    expect([g6("w6-tire").sets, g6("w6-tire").reps]).toEqual([3, "8"]);
+    expect([g6("w6-deadlift").sets, g6("w6-deadlift").reps, g6("w6-deadlift").priority]).toEqual([3, "8", true]);
+    expect(g6("w6-suitcase").sets).toBe(4); // edited, so not trimmed
+  });
+
+  it("leaves history, weights, servings, water extras, resetStart and stepsGoal untouched", () => {
+    const input = rev16();
+    const n = normalizeData(input);
+    expect(n.days["2026-12-02"].workout?.sets).toEqual(input.days["2026-12-02"].workout.sets);
+    expect(n.days["2026-12-02"].servings).toEqual([true, true]);
+    expect(n.days["2026-12-02"].waterExtras).toEqual([{ id: "x1", oz: 8, at: "2026-12-02T10:00:00" }]);
+    expect(n.weights).toEqual({ "2026-12-01": 160 });
+    expect(n.settings.resetStart).toBe("2026-12-07");
+    expect((n.settings as unknown as Record<string, unknown>).stepsGoal).toBe((input.settings as unknown as Record<string, unknown>).stepsGoal);
+  });
+
+  it("is idempotent, and does not re-run on rev 17 data", () => {
+    const once = normalizeData(rev16());
+    expect(normalizeData(JSON.parse(JSON.stringify(once))).workouts).toEqual(once.workouts);
+    const edited = createDefaultData();
+    edited.workouts[0].exercises.push({ id: "w1-legext", name: "Leg Extensions", section: "main", sets: 3, reps: "15", priority: false });
+    expect(normalizeData(JSON.parse(JSON.stringify(edited))).workouts[0].exercises.some((e) => e.id === "w1-legext")).toBe(true);
+  });
+
+  it("new defaults: 6-8 main+core per day (Day 3 has 5), 3x8 on rep lifts, no foot wording, priority lifts flagged", () => {
+    const ws = createDefaultData().workouts;
+    const counts = ws.map((w) => w.exercises.filter((e) => e.section === "main" || e.section === "core").length);
+    expect(counts).toEqual([7, 8, 5, 8, 8, 8]);
+    const flagged = ws.flatMap((w) => w.exercises.filter((e) => e.priority).map((e) => e.id)).sort();
+    expect(flagged).toEqual(["w1-hipthrust", "w2-latpd", "w2-latraise", "w4-hipthrust", "w4-rdl", "w5-latraise", "w6-deadlift"]);
+    for (const id of ["w1-lunges", "w4-stepup", "w4-lunges", "w4-calf", "w6-sledpush", "w6-tire", "w6-farmer", "w6-sandbag", "w6-sleddrag", "w6-deadlift"]) {
+      expect(ws.flatMap((w) => w.exercises).some((e) => e.id === id)).toBe(true);
+    }
+    expect(JSON.stringify(ws).toLowerCase()).not.toContain("foot");
+    expect(ws.flatMap((w) => w.exercises).filter((e) => e.sets === 3 && e.reps === "8").length).toBeGreaterThan(25);
+  });
+
+  it("progression and deload notes use the requested wording", async () => {
+    const { PROGRESSION_NOTE, DELOAD_NOTE } = await import("@/lib/defaults");
+    expect(PROGRESSION_NOTE).toBe("When all 3 sets hit 8 reps for 2 sessions in a row on a lift, add 5 lb (lower body) or 2.5 lb (upper body) next session.");
+    expect(DELOAD_NOTE).toBe("Every 4–6 weeks, take a deload week: same exercises, about 40% less weight or sets.");
+  });
+});

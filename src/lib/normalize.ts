@@ -142,13 +142,134 @@ function stripPickleballExercise(list: Workout[]): Workout[] {
   });
 }
 
+/**
+ * Rev 17: the stock workout plan moves to 3×8 on rep-based lifts and 6–8 exercises per day.
+ * Only stock exercises (same id, section, sets and reps as the rev 16 defaults) are touched:
+ * unedited ones are updated or trimmed, anything Jax edited or added herself is kept as is.
+ * Logged sets are keyed by exercise id in days[], so history and weights are never rewritten.
+ */
+const REV16_STOCK: Record<string, [id: string, section: string, sets: number, reps: string][]> = {
+  w1: [
+    ["w1-warm", "warmup", 1, "10+ min"],
+    ["w1-hipthrust", "main", 4, "10–12"],
+    ["w1-bss", "main", 3, "10 each leg"],
+    ["w1-legpress", "main", 4, "12"],
+    ["w1-lunges", "main", 3, "20 steps"],
+    ["w1-legext", "main", 3, "15"],
+    ["w1-kickback", "main", 3, "15 each leg"],
+    ["w1-abductor", "main", 3, "20"],
+    ["w1-hkr", "core", 3, "15"],
+    ["w1-revcrunch", "core", 3, "15"],
+    ["w1-deadbug", "core", 3, "20"],
+    ["w1-finish", "finish", 1, "10+ min"],
+  ],
+  w2: [
+    ["w2-warm", "warmup", 1, "10+ min"],
+    ["w2-latpd", "main", 4, "10"],
+    ["w2-seatedrow", "main", 4, "12"],
+    ["w2-dbrow", "main", 3, "10"],
+    ["w2-reardelt", "main", 3, "15"],
+    ["w2-facepull", "main", 3, "15"],
+    ["w2-sapd", "main", 3, "15"],
+    ["w2-dbpress", "main", 3, "10"],
+    ["w2-latraise", "main", 3, "15"],
+    ["w2-pallof", "core", 3, "12 each side"],
+    ["w2-woodchop", "core", 3, "15 each side"],
+    ["w2-sideplank", "core", 3, "30 sec each side"],
+    ["w2-finish", "finish", 1, "1+ mile"],
+  ],
+  w3: [
+    ["w3-incline", "cardio", 1, "1+ mile"],
+    ["w3-run", "cardio", 1, "1+ mile"],
+    ["w3-ski", "cardio", 1, "15+ min"],
+    ["w3-hlr", "core", 3, "15"],
+    ["w3-cablecrunch", "core", 3, "15"],
+    ["w3-twist", "core", 3, "20"],
+    ["w3-plank", "core", 3, "60 sec"],
+    ["w3-vacuum", "core", 3, "20 sec"],
+    ["w3-stretch", "finish", 1, "Finish"],
+  ],
+  w4: [
+    ["w4-warm", "warmup", 1, "10+ min"],
+    ["w4-rdl", "main", 4, "10"],
+    ["w4-hipthrust", "main", 4, "8"],
+    ["w4-hamcurl", "main", 4, "12"],
+    ["w4-stepup", "main", 3, "12 each leg"],
+    ["w4-lunges", "main", 3, "20 steps"],
+    ["w4-cableabd", "main", 3, "15"],
+    ["w4-bridge", "main", 3, "20"],
+    ["w4-calf", "main", 3, "20"],
+    ["w4-hkr", "core", 3, "15"],
+    ["w4-finish", "finish", 1, "1+ mile"],
+  ],
+  w5: [
+    ["w5-warm", "warmup", 1, "10+ min"],
+    ["w5-incline", "main", 3, "12"],
+    ["w5-fly", "main", 3, "12"],
+    ["w5-dbpress", "main", 3, "10"],
+    ["w5-latraise", "main", 3, "15"],
+    ["w5-cablelat", "main", 3, "15"],
+    ["w5-leanaway", "main", 2, "15"],
+    ["w5-pushdown", "main", 3, "15"],
+    ["w5-ohext", "main", 3, "12"],
+    ["w5-curl", "main", 3, "12"],
+    ["w5-cablecrunch", "core", 3, "15"],
+    ["w5-pallof", "core", 3, "12"],
+    ["w5-taps", "core", 3, "20"],
+    ["w5-finish", "finish", 1, "15+ min"],
+  ],
+  w6: [
+    ["w6-warm", "warmup", 1, "10 min"],
+    ["w6-sledpush", "main", 5, "40 ft"],
+    ["w6-tire", "main", 4, "6"],
+    ["w6-farmer", "main", 4, "60 ft"],
+    ["w6-sandbag", "main", 4, "10 ft / 8 reps"],
+    ["w6-sleddrag", "main", 3, "60 ft"],
+    ["w6-deadlift", "main", 4, "6"],
+    ["w6-ropes", "main", 4, "30 sec"],
+    ["w6-suitcase", "core", 3, "40 ft each side"],
+    ["w6-plank", "core", 3, "60 sec"],
+    ["w6-finish", "finish", 1, "10 min"],
+  ],
+};
+
+function migrateWorkoutPlan17(list: Workout[], defaults: Workout[]): Workout[] {
+  return list.map((w) => {
+    const stock = w && REV16_STOCK[w.id];
+    const def = defaults.find((x) => x.id === w?.id);
+    if (!stock || !def || !Array.isArray(w.exercises)) return w;
+    const exercises: Workout["exercises"] = [];
+    for (const e of w.exercises) {
+      const old = e && stock.find((s) => s[0] === e.id);
+      if (!old) {
+        exercises.push(e);
+        continue;
+      }
+      const nu = def.exercises.find((x) => x.id === e.id);
+      const unedited = e.section === old[1] && e.sets === old[2] && e.reps === old[3];
+      if (!nu) {
+        // Trimmed from the stock plan: drop it only if it is still the untouched stock item.
+        if (!unedited) exercises.push(e);
+        continue;
+      }
+      exercises.push({
+        ...e,
+        sets: e.sets === old[2] ? nu.sets : e.sets,
+        reps: e.reps === old[3] ? nu.reps : e.reps,
+      });
+    }
+    return { ...w, exercises };
+  });
+}
+
 function migrateWorkouts(d: Partial<AppData>, defaults: Workout[]): Workout[] {
   if (!Array.isArray(d.workouts)) return stripPickleballExercise(defaults);
   const list = d.workouts as Workout[];
-  if ((d.rev ?? 1) >= 3 || list.some((w) => w && w.id === "w6")) return stripPickleballExercise(list);
+  const plan = (l: Workout[]) => ((d.rev ?? 1) < 17 ? migrateWorkoutPlan17(l, defaults) : l);
+  if ((d.rev ?? 1) >= 3 || list.some((w) => w && w.id === "w6")) return plan(stripPickleballExercise(list));
   const w6 = defaults.find((w) => w.id === "w6")!;
   const pos = Math.max(0, ...list.map((w) => (typeof w?.position === "number" ? w.position : 0))) + 1;
-  return stripPickleballExercise([...list, { ...w6, position: Math.max(6, pos) }]);
+  return plan(stripPickleballExercise([...list, { ...w6, position: Math.max(6, pos) }]));
 }
 
 /** Old default subtitle for the neck stretch item; migrate only when a stored note still equals this exact string. */
