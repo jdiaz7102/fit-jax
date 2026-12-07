@@ -3,7 +3,7 @@ export type PepSlot = "morning" | "night";
 /** Jax's pasted weekly peptide schedule (0 = Sunday). Names and doses are exactly as pasted. */
 export const PEPTIDE_SCHEDULE: Record<number, { morning: string[]; night: string[] }> = {
   0: { morning: ["Retatrutide 2 mg (50 units)"], night: ["BPC-157 1 mg (20 units)", "GHK-Cu 2.5 mg (10 units)"] },
-  1: { morning: [], night: ["BPC-157 1 mg (20 units)", "GHK-Cu 2.5 mg (10 units)", "Ipamorelin 200 mcg (4 units)", "CJC - 200 mcg (4 Units)"] },
+  1: { morning: ["BPC-157 1 mg (20 units)", "GHK-Cu 2.5 mg (10 units)"], night: ["Ipamorelin 200 mcg (4 units)", "CJC - 200 mcg (4 Units)"] },
   2: { morning: ["MOTS-C 2.5 mg (50 units)"], night: ["TB-500 2 mg (40 units)", "Ipamorelin 200 mcg (4 units)", "CJC - 200 mcg (4 Units)"] },
   3: { morning: [], night: ["BPC-157 1 mg (20 units)", "GHK-Cu 2.5 mg (10 units)", "Ipamorelin 200 mcg (4 units)", "CJC - 200 mcg (4 Units)"] },
   4: { morning: [], night: ["TB-500 2 mg (40 units)", "Ipamorelin 200 mcg (4 units)", "CJC - 200 mcg (4 Units)"] },

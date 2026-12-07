@@ -94,7 +94,7 @@ await page.waitForTimeout(400);
 
 const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), DATA_KEY);
 const day = stored.days[today];
-ok("migration: rev 31", stored.rev === 31, String(stored.rev));
+ok("migration: rev 32", stored.rev === 32, String(stored.rev));
 ok("migration: l-running dropped", !stored.lifeItems.some((i) => i.id === "l-running"));
 ok("migration: l-checkin dropped", !stored.lifeItems.some((i) => i.id === "l-checkin"));
 ok("migration: l-cook dropped", !stored.lifeItems.some((i) => i.id === "l-cook"));
@@ -182,12 +182,22 @@ ok("Check-in always shows Morning and Night sections",
   (await page.getByTestId("peptide-slot-morning").count()) === 1 &&
   (await page.getByTestId("peptide-slot-night").count()) === 1);
 if (wd === 1) {
-  ok("Monday check-in shows no morning doses and lists night doses",
-    /No morning doses today/.test(await page.getByTestId("peptide-morning-empty").innerText()) &&
+  const monM = await page.getByTestId("peptide-slot-morning").innerText();
+  const monN = await page.getByTestId("peptide-slot-night").innerText();
+  ok("Monday check-in morning is BPC-157 and GHK-Cu; night is only Ipamorelin and CJC",
+    (await page.getByTestId("peptide-morning-empty").count()) === 0 &&
     (await page.getByTestId("peptide-night-empty").count()) === 0 &&
-    /BPC-157 1 mg \(20 units\)/.test(await page.getByTestId("peptide-slot-night").innerText()));
+    /BPC-157 1 mg \(20 units\)/.test(monM) &&
+    /GHK-Cu 2.5 mg \(10 units\)/.test(monM) &&
+    !/Ipamorelin/.test(monM) &&
+    !/CJC/.test(monM) &&
+    /Ipamorelin 200 mcg \(4 units\)/.test(monN) &&
+    /CJC - 200 mcg \(4 Units\)/.test(monN) &&
+    !/BPC-157/.test(monN) &&
+    !/GHK-Cu/.test(monN),
+    (monM + " | " + monN).replace(/\s+/g, " ").slice(0, 300));
   await page.getByTestId("peptide-checkin").evaluate((el) => el.scrollIntoView({ block: "start" }));
-  await shot("fitjax-peptides-checkin-mon-v31", "/workspace/fitjax-peptides-checkin-mon-v31.png");
+  await shot("fitjax-peptides-checkin-mon-v32", "/workspace/fitjax-peptides-checkin-mon-v32.png");
 }
 await page.getByTestId("peptide-week-toggle").click();
 const weekText = await page.getByTestId("peptide-week").innerText();
@@ -451,9 +461,15 @@ ok("Peptide log shows Morning and Night quick-log sections",
   (await page.getByTestId("pep-quick-night").count()) === 1);
 let afterQuick = 0;
 if (wd === 1) {
-  ok("Monday Peptide log morning is empty and night has scheduled doses",
-    /No morning doses/.test(await page.getByTestId("pep-quick-morning-empty").innerText()) &&
-    (await page.getByTestId("pep-quick-night-0").count()) === 1);
+  ok("Monday Peptide log morning has BPC-157 and GHK-Cu; night has Ipamorelin and CJC",
+    (await page.getByTestId("pep-quick-morning-empty").count()) === 0 &&
+    (await page.getByTestId("pep-quick-night-empty").count()) === 0 &&
+    /BPC-157/.test(await page.getByTestId("pep-quick-morning").innerText()) &&
+    /GHK-Cu/.test(await page.getByTestId("pep-quick-morning").innerText()) &&
+    /Ipamorelin/.test(await page.getByTestId("pep-quick-night").innerText()) &&
+    /CJC/.test(await page.getByTestId("pep-quick-night").innerText()) &&
+    !/Ipamorelin/.test(await page.getByTestId("pep-quick-morning").innerText()) &&
+    !/BPC-157/.test(await page.getByTestId("pep-quick-night").innerText()));
   await page.getByTestId("pep-quick-night-0").click();
   ok("Quick log saves one entry and marks the button logged",
     (await page.getByTestId("pep-entry").count()) === 1 &&
@@ -511,6 +527,32 @@ ok("Peptide log has no reminder toggle, paste table, or Log all taken",
   await tue.getByTestId("peptide-checkin").evaluate((el) => el.scrollIntoView({ block: "start" }));
   await tue.screenshot({ path: "/workspace/fitjax-peptides-checkin-tue-v31.png", fullPage: false });
   await tueCtx.close();
+}
+
+// Wednesday still has no morning doses (Monday no longer does)
+{
+  const wedCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await wedCtx.addInitScript(({ iso }) => {
+    const Real = Date;
+    const fixed = new Real(iso).getTime();
+    const Mock = class extends Real {
+      constructor(...args) { if (args.length === 0) super(fixed); else super(...args); }
+      static now() { return fixed; }
+    };
+    Mock.UTC = Real.UTC; Mock.parse = Real.parse;
+    window.Date = Mock;
+  }, { iso: "2026-12-09T12:00:00" });
+  const wed = await wedCtx.newPage();
+  await wed.goto(BASE + "/", { waitUntil: "networkidle" });
+  const morn = wed.getByTestId("life-group-panel-morning");
+  if (!(await morn.count())) await wed.getByTestId("life-group-toggle-morning").click();
+  await wed.getByTestId("peptide-open").click();
+  await wed.getByTestId("peptide-panel").waitFor();
+  ok("Wednesday check-in shows no morning doses today",
+    /No morning doses today/.test(await wed.getByTestId("peptide-morning-empty").innerText()) &&
+    (await wed.getByTestId("peptide-slot-night").count()) === 1 &&
+    (await wed.getByTestId("peptide-night-empty").count()) === 0);
+  await wedCtx.close();
 }
 
 const realErrors = errors.filter((e) => !/youtube|ERR_INTERNET_DISCONNECTED|Failed to load resource|hydration|ResizeObserver/i.test(e));
