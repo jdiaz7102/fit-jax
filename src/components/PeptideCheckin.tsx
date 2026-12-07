@@ -81,13 +81,15 @@ export default function PeptideCheckin({ date, day }: { date: string; day: DayLo
             </button>
           </div>
           {!week ? (
-            keys.length === 0 ? (
-              <p className="text-sm text-muted" data-testid="peptide-none">No peptides scheduled today.</p>
-            ) : (
               <div className="space-y-3">
-                {SLOTS.filter((s) => sched[s.id].length > 0).map((s) => (
+                {SLOTS.map((s) => (
                   <div key={s.id} data-testid={`peptide-slot-${s.id}`}>
                     <p className="mb-1 text-sm font-bold">{s.label}</p>
+                    {sched[s.id].length === 0 ? (
+                      <p className="text-sm text-muted" data-testid={`peptide-${s.id}-empty`}>
+                        {s.id === "morning" ? "No morning doses today" : "No night doses today"}
+                      </p>
+                    ) : (
                     <ul className="space-y-1.5">
                       {sched[s.id].map((n) => {
                         const k = pepKey(s.id, n);
@@ -103,10 +105,10 @@ export default function PeptideCheckin({ date, day }: { date: string; day: DayLo
                         );
                       })}
                     </ul>
+                    )}
                   </div>
                 ))}
               </div>
-            )
           ) : (
             <div className="space-y-3" data-testid="peptide-week">
               {PEPTIDE_WEEK_ORDER.map((wd) => {

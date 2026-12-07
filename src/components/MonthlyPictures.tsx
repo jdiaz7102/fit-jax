@@ -22,7 +22,7 @@ function monthLabel(ym: string) {
   return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }
 
-/** Collapsible, PIN-gated Monthly pictures. Reuses PhotoPin (hashed PIN, Change PIN, forgot-PIN RESET in Settings). */
+/** Collapsible, PIN-gated Monthly photos. Reuses PhotoPin (hashed PIN, Change PIN, forgot-PIN RESET in Settings). */
 export default function MonthlyPictures() {
   const data = useAppData()!;
   const { unlocked, openGate, openChange, lock } = usePhotoPin();
@@ -37,9 +37,10 @@ export default function MonthlyPictures() {
     () =>
       data.photos
         .filter(includePhoto)
+        .filter((p) => p.date === date)
         .slice()
         .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
-    [data.photos],
+    [data.photos, date],
   );
 
   const groups = useMemo(() => {
@@ -123,7 +124,7 @@ export default function MonthlyPictures() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[17px] font-semibold leading-tight" data-testid="monthly-pictures-title">
-            Monthly pictures
+            Monthly photos
           </span>
           <span className="mt-0.5 flex items-center gap-1 text-xs text-muted">
             <LockIcon size={12} />
@@ -133,12 +134,12 @@ export default function MonthlyPictures() {
       </button>
       {reveal && (
         <div id="monthly-pictures-panel" className="space-y-3 px-3 pb-3" data-testid="monthly-pictures-panel">
-          <p className="text-xs text-muted">Photos stay on this device only (never uploaded). Add as many as you want. Each photo keeps its date and is grouped by month.</p>
+          <p className="text-xs text-muted">Photos stay on this device only (never uploaded). Add as many as you want. Each photo keeps its date. Only photos for the selected date are shown.</p>
           <label className="block text-xs text-muted">
-            Date for new photo
+            Date
             <input type="date" className="field mt-1" value={date} data-testid="monthly-picture-date" onChange={(e) => e.target.value && setDate(e.target.value)} />
           </label>
-          <Pickers busy={busy} multiple onFiles={(files) => void onFiles(files)} testKey="monthly" label="Monthly picture" />
+          <Pickers busy={busy} multiple onFiles={(files) => void onFiles(files)} testKey="monthly" label="Monthly photos" />
           {adding > 0 && (
             <p className="text-sm text-muted" data-testid="monthly-pictures-adding" role="status">
               Adding {adding} {adding === 1 ? "photo" : "photos"}
@@ -151,7 +152,7 @@ export default function MonthlyPictures() {
           )}
           {groups.length === 0 ? (
             <p className="text-sm text-muted" data-testid="monthly-no-photos">
-              No monthly pictures yet.
+              No monthly photos for this date.
             </p>
           ) : (
             <div className="space-y-4" data-testid="monthly-photo-list">

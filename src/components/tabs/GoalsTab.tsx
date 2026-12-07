@@ -36,9 +36,9 @@ export default function GoalsTab({ date }: { date: string }) {
             );
           else if (g.kind === "protein")
             detail = (
-              <Link href={`/day/?d=${date}&tab=nutrition`} className="text-sm text-accent-ink">
-                Meals →
-              </Link>
+              <span className="text-sm text-muted">
+                {s.proteinGoalMinG}–{s.proteinGoalMaxG} g
+              </span>
             );
           else if (g.kind === "creatine")
             detail = (

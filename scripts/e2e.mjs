@@ -94,7 +94,7 @@ await page.waitForTimeout(400);
 
 const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), DATA_KEY);
 const day = stored.days[today];
-ok("migration: rev 30", stored.rev === 30, String(stored.rev));
+ok("migration: rev 31", stored.rev === 31, String(stored.rev));
 ok("migration: l-running dropped", !stored.lifeItems.some((i) => i.id === "l-running"));
 ok("migration: l-checkin dropped", !stored.lifeItems.some((i) => i.id === "l-checkin"));
 ok("migration: l-cook dropped", !stored.lifeItems.some((i) => i.id === "l-cook"));
@@ -103,6 +103,12 @@ ok("migration: gymDone/runDone kept", day?.gymDone === true && day?.runDone === 
 ok("migration: selfImageText kept", day?.selfImageText === "I feel strong today");
 ok("migration: Self image inactive", stored.lifeItems.some((i) => i.id === "l-selfimage" && i.active === false));
 ok("migration: Pray before I eat reactivated in Reminders", stored.lifeItems.some((i) => i.id === "l-pray-meal" && i.active === true && i.group === "reminders"));
+ok("migration: Sit with God added to Night before Quiet time",
+  (() => {
+    const ids = stored.lifeItems.map((i) => i.id);
+    const item = stored.lifeItems.find((i) => i.id === "l-sit-with-god");
+    return item && item.label === "Sit with God" && item.group === "night" && item.active && ids.indexOf("l-sit-with-god") === ids.indexOf("l-quiet") - 1;
+  })());
 ok("migration: Posture added as l-posture-reminder", stored.lifeItems.some((i) => i.id === "l-posture-reminder" && i.active === true && i.group === "reminders" && i.label === "Posture") && !stored.lifeItems.some((i) => i.id === "l-posture" || i.id === "l-posture-aware"));
 
 const raw = await page.evaluate(() => ({
@@ -127,6 +133,14 @@ ok("Home has no calendar, reset card, goals, or measurements card",
 
 const groupToggles = await page.locator('[data-testid^="life-group-toggle-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid").replace("life-group-toggle-", "")));
 ok("Home has Morning, Afternoon, Night, and Reminders groups", JSON.stringify(groupToggles) === JSON.stringify(["morning", "afternoon", "night", "reminders"]), groupToggles.join(" | "));
+const monthName = now.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+ok("Home month strip is above the group cards",
+  (await page.getByTestId("month-strip").count()) === 1 &&
+  (await page.getByTestId("month-label").innerText()).trim() === monthName &&
+  (await page.getByTestId("day-today").count()) === 1 &&
+  (await page.getByTestId("month-legend").count()) === 1 &&
+  (await page.getByTestId("calendar-grid").count()) === 0,
+  (await page.getByTestId("month-label").innerText()).trim());
 
 await openGroups();
 const wd = now.getDay();
@@ -136,7 +150,7 @@ const morningExpect = ["Pray", "Supplements", "Read Bible", "Inversion table", "
   return true;
 });
 const afternoonExpect = ["Creatine", "Aminos", "Gym", "Stretching 30 minutes", "Lunch", "Audiobook", "Money workbook", "App Dev"];
-const nightExpect = ["Word of the week", "Arts and crafts", "Exfoliate feet", "Facial", "Neck work", "Quiet time / red light mask 30 minutes"].filter((l) => {
+const nightExpect = ["Word of the week", "Arts and crafts", "Exfoliate feet", "Facial", "Neck work", "Sit with God", "Quiet time / red light mask 30 minutes"].filter((l) => {
   if (l === "Word of the week") return wd >= 1 && wd <= 4;
   return true;
 });
@@ -145,7 +159,7 @@ const afternoon = await labelsIn("afternoon");
 const night = await labelsIn("night");
 ok("Morning order", JSON.stringify(morning) === JSON.stringify(morningExpect), morning.join(" | "));
 ok("Afternoon order has no standalone Running", JSON.stringify(afternoon) === JSON.stringify(afternoonExpect), afternoon.join(" | "));
-ok("Night order includes Neck work and Exfoliate feet", JSON.stringify(night) === JSON.stringify(nightExpect), night.join(" | "));
+ok("Night order has Sit with God directly before Quiet time", JSON.stringify(night) === JSON.stringify(nightExpect), night.join(" | "));
 const remindersExpect = ["Pray before I eat", "Posture"];
 const reminders = await labelsIn("reminders");
 ok("Reminders order is Pray before I eat, then Posture", JSON.stringify(reminders) === JSON.stringify(remindersExpect), reminders.join(" | "));
@@ -164,6 +178,17 @@ ok("Peptides row opens check-in", (await page.getByTestId("peptide-open").count(
 await page.getByTestId("peptide-open").click();
 await page.getByTestId("peptide-panel").waitFor();
 ok("Peptide panel opens from Home", (await page.getByTestId("peptide-panel").count()) === 1);
+ok("Check-in always shows Morning and Night sections",
+  (await page.getByTestId("peptide-slot-morning").count()) === 1 &&
+  (await page.getByTestId("peptide-slot-night").count()) === 1);
+if (wd === 1) {
+  ok("Monday check-in shows no morning doses and lists night doses",
+    /No morning doses today/.test(await page.getByTestId("peptide-morning-empty").innerText()) &&
+    (await page.getByTestId("peptide-night-empty").count()) === 0 &&
+    /BPC-157 1 mg \(20 units\)/.test(await page.getByTestId("peptide-slot-night").innerText()));
+  await page.getByTestId("peptide-checkin").evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await shot("fitjax-peptides-checkin-mon-v31", "/workspace/fitjax-peptides-checkin-mon-v31.png");
+}
 await page.getByTestId("peptide-week-toggle").click();
 const weekText = await page.getByTestId("peptide-week").innerText();
 ok("Full week peptide schedule lists every weekday",
@@ -182,6 +207,34 @@ for (const g of ["morning", "afternoon", "night", "reminders"]) {
 await shot("fitjax-home-v30", "/workspace/fitjax-home-v30.png");
 await shot("fitjax-nav", "/workspace/fitjax-nav.png");
 await shot("fitjax-home", "/workspace/fitjax-home.png");
+await shot("fitjax-home-v31", "/workspace/fitjax-home-v31.png");
+
+const sat = new Date(now);
+const back = (sat.getDay() + 1) % 7 || 7;
+sat.setDate(sat.getDate() - back);
+const pastSat = `${sat.getFullYear()}-${pad(sat.getMonth() + 1)}-${pad(sat.getDate())}`;
+await page.getByTestId(`day-${pastSat}`).scrollIntoViewIfNeeded();
+await page.getByTestId(`day-${pastSat}`).click();
+ok("Selecting a past Saturday updates the day header and shows Today",
+  (await page.getByTestId("home-day-date").innerText()).includes(String(sat.getDate())) &&
+  (await page.getByTestId("back-to-today").count()) === 1,
+  await page.getByTestId("home-day-date").innerText());
+await openGroups(["night"]);
+const arts = page.getByTestId("life-l-arts");
+await arts.scrollIntoViewIfNeeded();
+await arts.click();
+await page.waitForTimeout(200);
+const storedAfter = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), DATA_KEY);
+ok("Checking an item on a past date saves to that date, not today",
+  storedAfter.days[pastSat]?.life?.["l-arts"] === true &&
+  storedAfter.days[today]?.life?.["l-arts"] !== true,
+  JSON.stringify({ sat: storedAfter.days[pastSat]?.life, today: storedAfter.days[today]?.life }));
+await page.getByTestId("life-group-night").evaluate((el) => el.scrollIntoView({ block: "start" }));
+await shot("fitjax-home-v31-saturday", "/workspace/fitjax-home-v31-saturday.png");
+await page.getByTestId("back-to-today").click();
+ok("Today chip returns to today",
+  (await page.getByTestId("home-day-date").innerText()).includes(String(now.getDate())) &&
+  (await page.getByTestId("back-to-today").count()) === 0);
 
 // One group expanded + Reminders close-up (header at top of the viewport so checkboxes are visible)
 await openGroups(["afternoon"]);
@@ -191,6 +244,9 @@ await shot("fitjax-home-v30-open", "/workspace/fitjax-home-v30-open.png");
 await openGroups(["reminders"]);
 await page.getByTestId("life-group-reminders").evaluate((el) => el.scrollIntoView({ block: "start", inline: "nearest" }));
 await shot("fitjax-home-v30-reminders", "/workspace/fitjax-home-v30-reminders.png");
+await openGroups(["night"]);
+await page.getByTestId("life-group-night").evaluate((el) => el.scrollIntoView({ block: "start", inline: "nearest" }));
+await shot("fitjax-night-v31", "/workspace/fitjax-night-v31.png");
 
 // More
 await page.getByTestId("nav-more").click();
@@ -212,29 +268,32 @@ ok("Weekly weigh-in is a tappable row, not a dropdown or inline form",
   (await page.getByTestId("more-weekly-weighin").innerText()).includes("Weekly weigh-in, Monday morning") &&
   (await page.getByTestId("weekly-weigh-in").count()) === 0 &&
   (await page.getByTestId("weekly-weighin-weight").count()) === 0);
-ok("Progress, Settings, and Backup are plain rows, not dropdowns",
-  (await page.getByTestId("more-progress").count()) === 1 &&
+ok("Settings and Backup are plain rows, Progress photos is gone from More",
+  (await page.getByTestId("more-progress").count()) === 0 &&
   (await page.getByTestId("more-settings").count()) === 1 &&
   (await page.getByTestId("more-backup").count()) === 1 &&
-  JSON.stringify(moreSetup) === JSON.stringify(["Weekly weigh-in, Monday morning", "Progress photos and charts", "Settings", "Backup and export"]),
+  JSON.stringify(moreSetup) === JSON.stringify(["Weekly weigh-in, Monday morning", "Settings", "Backup and export"]) &&
+  !moreSetup.includes("Progress photos and charts"),
   moreSetup.join(" | "));
-ok("Monthly pictures is a collapsed dropdown with no photos visible",
-  (await page.getByTestId("monthly-pictures-title").innerText()).trim() === "Monthly pictures" &&
+ok("Monthly photos is a collapsed dropdown with no photos visible",
+  (await page.getByTestId("monthly-pictures-title").innerText()).trim() === "Monthly photos" &&
   (await page.getByTestId("monthly-pictures-panel").count()) === 0 &&
   (await page.locator('[data-testid="monthly-photo-list"] li[data-testid^="monthly-photo-"]').count()) === 0 &&
   (await page.getByTestId("monthly-picture-date").count()) === 0);
+await shot("fitjax-monthly-1-collapsed", "/workspace/fitjax-monthly-1-collapsed.png");
 
 // PIN gate: first expand creates a PIN; locked state shows no images
 await page.getByTestId("monthly-pictures-toggle").click();
 await page.getByTestId("photo-pin-dialog").waitFor();
-ok("First Monthly pictures expand prompts Create a 4-digit PIN", /Create a 4-digit PIN/.test(await page.getByTestId("photo-pin-dialog").innerText()));
+await shot("fitjax-monthly-2-pin", "/workspace/fitjax-monthly-2-pin.png");
+ok("First Monthly photos expand prompts Create a 4-digit PIN", /Create a 4-digit PIN/.test(await page.getByTestId("photo-pin-dialog").innerText()));
 await page.getByTestId("photo-pin-input").fill(TEST_PIN);
 await page.getByTestId("photo-pin-confirm").fill(TEST_PIN);
 await page.getByTestId("photo-pin-submit").click();
 await page.getByTestId("photo-pin-dialog").waitFor({ state: "hidden" });
 await page.getByTestId("monthly-pictures-panel").waitFor();
-ok("Right PIN reveals Monthly pictures contents", (await page.getByTestId("monthly-pictures-panel").count()) === 1 && (await page.getByTestId("monthly-picture-date").count()) === 1);
-ok("Monthly pictures library picker accepts multiple image files",
+ok("Right PIN reveals Monthly photos contents", (await page.getByTestId("monthly-pictures-panel").count()) === 1 && (await page.getByTestId("monthly-picture-date").count()) === 1);
+ok("Monthly photos library picker accepts multiple image files",
   (await page.getByTestId("checkin-file-monthly").getAttribute("multiple")) !== null &&
   ((await page.getByTestId("checkin-file-monthly").getAttribute("accept")) || "").includes("image/*"));
 ok("Change PIN is inside the unlocked box", (await page.getByTestId("monthly-pictures-change-pin").count()) === 1);
@@ -247,9 +306,20 @@ await page.getByTestId("checkin-file-monthly").setInputFiles([
 await page.locator('[data-testid="monthly-photo-list"] li[data-testid^="monthly-photo-"]').nth(2).waitFor({ timeout: 20000 });
 const adding = page.getByTestId("monthly-pictures-adding");
 if (await adding.count()) await adding.waitFor({ state: "hidden", timeout: 20000 });
-ok("Monthly pictures saves 3 files from one library pick",
+ok("Monthly photos saves 3 files from one library pick",
   (await page.locator('[data-testid="monthly-photo-list"] li[data-testid^="monthly-photo-"]').count()) === 3,
   String(await page.locator('[data-testid="monthly-photo-list"] li[data-testid^="monthly-photo-"]').count()));
+await shot("fitjax-monthly-3-open", "/workspace/fitjax-monthly-3-open.png", true);
+
+// Per-date filter: a date with no photos is empty (photos stay stored)
+await page.getByTestId("monthly-picture-date").fill("2026-10-01");
+ok("Empty date shows no photos from other dates",
+  (await page.locator('[data-testid="monthly-photo-list"] li[data-testid^="monthly-photo-"]').count()) === 0 &&
+  /No monthly photos for this date/.test(await page.getByTestId("monthly-no-photos").innerText()));
+await shot("fitjax-monthly-4-empty", "/workspace/fitjax-monthly-4-empty.png", true);
+await page.getByTestId("monthly-picture-date").fill(today);
+ok("Switching back to the photo date shows the 3 photos",
+  (await page.locator('[data-testid="monthly-photo-list"] li[data-testid^="monthly-photo-"]').count()) === 3);
 
 // Relock on collapse; wrong PIN fails; right PIN reveals again
 await page.getByTestId("monthly-pictures-toggle").click();
@@ -288,10 +358,11 @@ await page.getByTestId("photo-pin-input").fill(currentPin);
 await page.getByTestId("photo-pin-submit").click();
 await page.getByTestId("photo-pin-dialog").waitFor({ state: "hidden" });
 await page.getByTestId("monthly-pictures-panel").waitFor();
-ok("New PIN unlocks Monthly pictures", (await page.getByTestId("monthly-pictures-panel").count()) === 1);
+ok("New PIN unlocks Monthly photos", (await page.getByTestId("monthly-pictures-panel").count()) === 1);
 await page.getByTestId("monthly-pictures-toggle").click(); // collapse for the More screenshot
 ok("More has no Other measurements row", (await page.getByTestId("more-other-measures").count()) === 0 && !moreSetup.includes("Other measurements"));
 await shot("fitjax-more", "/workspace/fitjax-more.png", true);
+await shot("fitjax-more-v31", "/workspace/fitjax-more-v31.png", true);
 
 await page.goto(BASE + "/measures/", { waitUntil: "networkidle" });
 await dismissPin();
@@ -354,7 +425,93 @@ for (const path of ["/", "/more/", "/measures/", "/settings/", "/progress/", "/d
 // Water tab still present
 await page.goto(BASE + "/water/", { waitUntil: "networkidle" });
 await shot("fitjax-water", "/workspace/fitjax-water.png", true);
+await shot("fitjax-water-v31", "/workspace/fitjax-water-v31.png", true);
 ok("Water tab still loads", /water/i.test(await page.locator("body").innerText()) && (await page.getByTestId("nav-water").count()) === 1);
+const waterLabels = [];
+for (let i = 1; i <= 10; i++) waterLabels.push(((await page.getByTestId("water-slot-" + i).innerText()) || "").split("\n")[0].trim());
+ok("Water times spread from 7 AM to 8 PM",
+  JSON.stringify(waterLabels) === JSON.stringify(["7 AM", "8:25 AM", "9:55 AM", "11:20 AM", "12:45 PM", "2:15 PM", "3:40 PM", "5:05 PM", "6:35 PM", "8 PM"]),
+  waterLabels.join(" | "));
+
+// Nutrition must not appear as a DayView tab (component and meal data stay)
+await page.goto(BASE + "/day/", { waitUntil: "networkidle" });
+await dismissPin();
+const dayTabs = (await page.locator('[role="tablist"] [role="tab"]').allInnerTexts()).map((t) => t.trim());
+ok("DayView tab strip has no Nutrition label", !dayTabs.some((t) => /nutrition/i.test(t)), dayTabs.join(" | "));
+await page.goto(BASE + "/day/?tab=nutrition", { waitUntil: "networkidle" });
+ok("tab=nutrition does not render the Nutrition screen",
+  !(await page.locator("body").innerText()).includes("Protein goal") &&
+  (await page.locator('[role="tab"][aria-selected="true"]').innerText().catch(() => "")).trim() !== "Nutrition");
+
+// Peptide log rebuild (standalone, not merged with the Home check-in)
+await page.goto(BASE + `/day/?d=${today}&tab=peptides`, { waitUntil: "networkidle" });
+await page.getByTestId("peptide-disclaimer").waitFor();
+ok("Peptide log shows Morning and Night quick-log sections",
+  (await page.getByTestId("pep-quick-morning").count()) === 1 &&
+  (await page.getByTestId("pep-quick-night").count()) === 1);
+let afterQuick = 0;
+if (wd === 1) {
+  ok("Monday Peptide log morning is empty and night has scheduled doses",
+    /No morning doses/.test(await page.getByTestId("pep-quick-morning-empty").innerText()) &&
+    (await page.getByTestId("pep-quick-night-0").count()) === 1);
+  await page.getByTestId("pep-quick-night-0").click();
+  ok("Quick log saves one entry and marks the button logged",
+    (await page.getByTestId("pep-entry").count()) === 1 &&
+    (await page.getByTestId("pep-quick-night-0").getAttribute("data-logged")) === "true");
+  afterQuick = 1;
+}
+const beforeManual = await page.getByTestId("pep-entry").count();
+await page.getByTestId("pep-amount").fill("1.25");
+await page.getByTestId("pep-save").dblclick();
+await page.waitForTimeout(700);
+const afterManual = await page.getByTestId("pep-entry").count();
+ok("Manual save double tap adds only one entry", afterManual === beforeManual + 1, `${beforeManual} -> ${afterManual}`);
+await page.getByTestId("pep-date").fill("2026-11-20");
+await page.getByTestId("pep-amount").fill("2");
+await page.getByTestId("pep-save").click();
+ok("Saved entries are grouped by day",
+  (await page.getByTestId(`pep-day-${today}`).count()) === 1 &&
+  (await page.getByTestId("pep-day-2026-11-20").count()) === 1);
+await page.goto(BASE + `/day/?d=${today}&tab=peptides`, { waitUntil: "networkidle" });
+ok("Reload does not duplicate peptide log entries",
+  (await page.getByTestId("pep-entry").count()) === afterManual + 1,
+  String(await page.getByTestId("pep-entry").count()));
+await shot("fitjax-peptide-log-v31", "/workspace/fitjax-peptide-log-v31.png", true);
+ok("Peptide log has no reminder toggle, paste table, or Log all taken",
+  (await page.getByTestId("schedule-paste").count()) === 0 &&
+  (await page.getByTestId("pep-reminder-group-morning").count()) === 0 &&
+  !/Log all taken/i.test(await page.locator("body").innerText()));
+
+// Tuesday Home check-in (mocked local date): MOTS-C in Morning, both sections visible
+{
+  const tueCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await tueCtx.addInitScript(({ iso }) => {
+    const Real = Date;
+    const fixed = new Real(iso).getTime();
+    const Mock = class extends Real {
+      constructor(...args) { if (args.length === 0) super(fixed); else super(...args); }
+      static now() { return fixed; }
+    };
+    Mock.UTC = Real.UTC; Mock.parse = Real.parse;
+    window.Date = Mock;
+  }, { iso: "2026-12-08T12:00:00" });
+  const tue = await tueCtx.newPage();
+  await tue.goto(BASE + "/", { waitUntil: "networkidle" });
+  const morn = tue.getByTestId("life-group-panel-morning");
+  if (!(await morn.count())) await tue.getByTestId("life-group-toggle-morning").click();
+  await tue.getByTestId("peptide-open").click();
+  await tue.getByTestId("peptide-panel").waitFor();
+  const tueMorning = await tue.getByTestId("peptide-slot-morning").innerText();
+  ok("Tuesday check-in shows Morning, Night, and MOTS-C",
+    (await tue.getByTestId("peptide-slot-morning").count()) === 1 &&
+    (await tue.getByTestId("peptide-slot-night").count()) === 1 &&
+    (await tue.getByTestId("peptide-morning-empty").count()) === 0 &&
+    /MOTS-C 2\.5 mg \(50 units\)/.test(tueMorning),
+    tueMorning.replace(/\s+/g, " ").slice(0, 200));
+  await tue.getByTestId("peptide-checkin").evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await tue.screenshot({ path: "/workspace/fitjax-peptides-checkin-tue-v31.png", fullPage: false });
+  await tueCtx.close();
+}
 
 const realErrors = errors.filter((e) => !/youtube|ERR_INTERNET_DISCONNECTED|Failed to load resource|hydration|ResizeObserver/i.test(e));
 ok("no page/console errors", realErrors.length === 0, realErrors.slice(0, 3).join(" | "));

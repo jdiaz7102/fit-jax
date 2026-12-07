@@ -485,6 +485,8 @@ const OLD_WATER_LABEL = "Water break — 8 oz";
 const NEW_WATER_LABEL = "Water break — 10 oz";
 /** Prior default hydration times (before DATA_REV 15). */
 const OLD_HYDRATION_TIMES = ["07:30", "09:00", "10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:00", "20:00"];
+/** Stock times from DATA_REV 25 (Calendar list), before the even 7 AM–8 PM spread in DATA_REV 31. */
+const REV25_HYDRATION_TIMES = ["07:00", "08:15", "09:30", "10:45", "12:00", "13:15", "14:30", "15:45", "17:00", "18:30"];
 
 /** Update stock hydration reminder labels and, for DATA_REV 15, stock times that still match the prior defaults. */
 function migrateHydrationReminders(list: Reminder[], rev = DATA_REV): Reminder[] {
@@ -497,7 +499,7 @@ function migrateHydrationReminders(list: Reminder[], rev = DATA_REV): Reminder[]
     const m = /^r-water-(\d+)$/.exec(r.id);
     if (m) {
       const i = Number(m[1]) - 1;
-      if (i >= 0 && i < HYDRATION_TIMES.length && r.time === OLD_HYDRATION_TIMES[i]) {
+      if (i >= 0 && i < HYDRATION_TIMES.length && (r.time === OLD_HYDRATION_TIMES[i] || r.time === REV25_HYDRATION_TIMES[i])) {
         next = { ...next, time: HYDRATION_TIMES[i] };
       }
     }

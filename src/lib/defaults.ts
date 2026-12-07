@@ -142,7 +142,7 @@ export const DEFAULT_WORKOUTS: Workout[] = [
 export const PROGRESSION_NOTE = "When all 3 sets hit 8 reps for 2 sessions in a row on a lift, add 5 lb (lower body) or 2.5 lb (upper body) next session.";
 export const DELOAD_NOTE = "Every 4–6 weeks, take a deload week: same exercises, about 40% less weight or sets.";
 
-export const HYDRATION_TIMES = ["07:00", "08:15", "09:30", "10:45", "12:00", "13:15", "14:30", "15:45", "17:00", "18:30"];
+export const HYDRATION_TIMES = ["07:00", "08:25", "09:55", "11:20", "12:45", "14:15", "15:40", "17:05", "18:35", "20:00"];
 
 /** Spoken time for a hydration slot, e.g. "7 AM", "8:15 AM", "Noon". */
 export function waterCheckTimeLabel(hhmm: string): string {
@@ -176,7 +176,8 @@ export const LEMON_WATER_LABEL = "Water break — 10 oz + 🍋 lemon";
 /** 28 = 9-tab nav (Home, Workouts, Streak, Water, Word, Night, Pray before I eat, Posture, More). Home groups Morning + Afternoon (no subtitles). Night tab: Word of the week, Arts and crafts, Exfoliate feet (was Foot scrub), Facial (new), Neck work (moved from Home, note kept), Quiet time. Morning adds Mirroring (l-mirroring, every day) immediately before Day trading prayer. Pray-before-I-eat tab (/pray/, l-pray-meal only). Empty Posture tab (/posture/, header only, no items). Combined Reminders tab and l-posture-aware are removed; retired l-posture stays dropped. No Things to remember on Home. l-bul is App Dev, last in Afternoon (migrates Breakup Lounge work / App work / Founder). l-wealth dropped. Gym is two independent checkboxes (gymDone/runDone); l-running has a per-day note. Winning Streak is multi-entry (winningNotes, keeps winningNote). Monthly weigh-in and Monthly pictures split; weekly log shares the scale photo. */
 /** 29 = Home is only Morning, Afternoon and Night groups. 6-tab nav (Home, Workouts, Streak, Water, Word, More). Night moves onto Home; /night/, /pray/, /posture/, /schedule/ redirect. Standalone Running (l-running) retired and runningNote dropped. l-checkin and l-cook retired (photos/logs kept). Self image and Pray before I eat are inactive (write-ins and history kept). Audiobook and Money workbook stay in Afternoon without a reset flag. 90 Day Reset is removed from the UI (start-date setting, ResetCard, pills, schedule, monthly weigh-in/pictures labels) without deleting stored photos, measurements, or logs. */
 /** 30 = Home visual refresh: four group cards (Morning amber, Afternoon teal, Night indigo, Reminders lavender) with icon badges, "X of Y done" counts, progress bars, and a day header with the date plus a whole-day ring from those counts; expanded checkboxes use each group's color. Reminders sits under Night with reactivated l-pray-meal (history kept) and new l-posture-reminder (label "Posture", no note). Retired l-posture and l-posture-aware stay filtered. More display-only removals: Morning routine, Nutrition, Workout program, Supplements, Daily habits, Daily goals (Settings editors and data kept). Weekly weigh-in, Progress photos and charts, Settings, and Backup and export are plain rows; Monthly pictures is the only dropdown (PIN-gated, Change PIN, relock, multi-select upload). Settings Goals shows Water, Start weight, Goal weight, Sleep (protein and serving size hidden, data kept). Water slot times and ids are unchanged. No notification code. */
-export const DATA_REV = 30;
+/** 31 = Night item "Sit with God" (l-sit-with-god) directly before Quiet time / red light mask 30 minutes (new for existing data). Water stock slots r-water-1..10 move to 07:00, 08:25, 09:55, 11:20, 12:45, 14:15, 15:40, 17:05, 18:35, 20:00 when they still match the prior Calendar defaults; 10 oz, ids, and logged servings stay. More: Progress photos and charts removed (route and data kept); Monthly pictures renamed Monthly photos with per-date filtering. Nutrition tab and other Nutrition labels removed from display (meal data kept). Peptide check-in always shows Morning and Night sections. Peptide log on More rebuilt (manual entry + schedule quick-log). Home month strip picks a date for the four group cards. No notification code. */
+export const DATA_REV = 31;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -244,6 +245,7 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-foot", label: "Exfoliate feet", active: true, group: "night" },
   { id: "l-facial", label: "Facial", active: true, group: "night" },
   { id: "l-neck", label: "Neck work", note: "Neck correction", active: true, group: "night" },
+  { id: "l-sit-with-god", label: "Sit with God", active: true, group: "night" },
   { id: "l-quiet", label: "Quiet time / red light mask 30 minutes", active: true, reset: true, group: "night" },
   // Reminders (Home dropdown, directly under Night). Plain checklist only; no notification code.
   { id: "l-pray-meal", label: "Pray before I eat", active: true, group: "reminders" },

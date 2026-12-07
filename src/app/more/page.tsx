@@ -22,7 +22,6 @@ export default function MorePage() {
       title: "Progress & setup",
       items: [
         { id: "weekly-weighin", label: "Weekly weigh-in, Monday morning", href: "/measures/" },
-        { id: "progress", label: "Progress photos and charts", href: "/progress/" },
         { id: "settings", label: "Settings", sub: "Daily Life items, reminders", href: "/settings/" },
         { id: "backup", label: "Backup and export", href: "/settings/#backup" },
       ],

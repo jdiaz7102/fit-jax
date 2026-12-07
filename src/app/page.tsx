@@ -1,10 +1,14 @@
 "use client";
+import { useState } from "react";
 import { todayKey } from "@/lib/dates";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import DailyLife from "@/components/DailyLife";
+import MonthStrip from "@/components/MonthStrip";
 
-/** Home: only the Morning, Afternoon, Night and Reminders checklists, plus app chrome. */
+/** Home: month strip plus the Morning, Afternoon, Night and Reminders checklists. */
 export default function HomePage() {
+  const today = todayKey();
+  const [selected, setSelected] = useState(today);
   return (
     <div className="space-y-5">
       <header className="safe-top flex items-center gap-3 pt-2">
@@ -13,7 +17,8 @@ export default function HomePage() {
         </span>
         <Wordmark className="!text-[1.7rem] !leading-none tracking-tight" />
       </header>
-      <DailyLife date={todayKey()} />
+      <MonthStrip selected={selected} onSelect={setSelected} />
+      <DailyLife date={selected} />
     </div>
   );
 }
