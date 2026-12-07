@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import {
   BODY_KEYS,
@@ -17,7 +16,7 @@ import {
 } from "@/lib/measures";
 import { useAppData } from "@/lib/store";
 import { LockedPhoto, PhotoAreaGate } from "./PhotoPin";
-import { ChevronRight, LockIcon } from "./Icons";
+import { LockIcon } from "./Icons";
 import QuickWeeklyForm from "./QuickWeeklyForm";
 import { BodyPhotos, PhotoCompare } from "./PhotoList";
 
@@ -115,9 +114,6 @@ export default function MeasuresCard({ date }: { date: string }) {
         <button type="button" className="btn btn-primary min-h-12 w-full" data-testid="quick-weekly" onClick={() => setQuick(true)}>
           Quick weekly log
         </button>
-        <Link href="/measures/" className="btn btn-ghost min-h-12 w-full" data-testid="open-measures">
-          Log measurements <ChevronRight size={16} />
-        </Link>
       </div>
       {quick && <QuickWeeklyForm defaultDate={date} onClose={() => setQuick(false)} />}
     </section>

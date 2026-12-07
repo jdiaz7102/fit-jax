@@ -201,23 +201,20 @@ ok("Weekly weigh-in box is on More under its own name",
 ok("Monthly pictures box is on More",
   (await page.getByTestId("monthly-pictures-title").innerText()).trim() === "Monthly pictures" &&
   (await page.getByTestId("monthly-picture-date").count()) === 1);
-ok("Other measurements is linked from More", (await page.getByTestId("more-other-measures").innerText()).includes("Other measurements"));
-ok("Progress & setup order", JSON.stringify(moreSetup) === JSON.stringify(["Other measurements", "Progress photos and charts", "Workout program", "Settings", "Backup and export"]), moreSetup.join(" | "));
+ok("More has no Other measurements row", (await page.getByTestId("more-other-measures").count()) === 0 && !moreSetup.includes("Other measurements"));
+ok("Progress & setup order", JSON.stringify(moreSetup) === JSON.stringify(["Progress photos and charts", "Workout program", "Settings", "Backup and export"]), moreSetup.join(" | "));
 await shot("fitjax-more", "/workspace/fitjax-more.png", true);
 await page.getByTestId("weekly-weigh-in").scrollIntoViewIfNeeded();
 await shot("fitjax-weekly-weighin", "/workspace/fitjax-weekly-weighin.png");
 
-// Other measurements page keeps neck/waist etc. and does not use Monthly headings
-await page.getByTestId("more-other-measures").click();
-await page.getByTestId("other-measurements-title").waitFor();
-await page.getByTestId("log-monthly").click();
-await page.getByTestId("monthly-form").waitFor();
-const measText = await page.locator("body").innerText();
-ok("Other measurements page has waist and no Monthly weigh-in / Monthly pictures headings",
-  /Waist/.test(measText) && /Hips/.test(measText) && !/Monthly weigh-in/.test(measText) &&
-  (await page.getByTestId("monthly-pictures").count()) === 0 &&
-  (await page.getByTestId("other-measurements-title").innerText()).trim() === "Other measurements",
-  measText.replace(/\s+/g, " ").slice(0, 280));
+await page.goto(BASE + "/measures/", { waitUntil: "networkidle" });
+await dismissPin();
+ok("/measures/ still has Weekly weigh-in and no Other measurements UI",
+  (await page.getByTestId("weekly-weigh-in-title").innerText()).trim() === "Weekly weigh-in, Monday morning" &&
+  (await page.getByTestId("other-measurements-title").count()) === 0 &&
+  (await page.getByTestId("log-monthly").count()) === 0 &&
+  (await page.getByTestId("monthly-form").count()) === 0 &&
+  !/Other measurements/.test(await page.locator("body").innerText()));
 
 // Settings: no 90 Day Reset start date
 await page.goto(BASE + "/settings/", { waitUntil: "networkidle" });
@@ -239,6 +236,14 @@ for (const path of ["/", "/more/", "/measures/", "/settings/", "/progress/", "/d
   const t = await page.locator("body").innerText();
   const hasResetUi = /90 Day Reset|Day \d+ of 90|Monthly weigh-in|Next check-in/.test(t);
   ok(`no 90 Day Reset UI on ${path}`, !hasResetUi, hasResetUi ? t.replace(/\s+/g, " ").slice(0, 200) : "");
+}
+
+// Other measurements must not render on any current route
+for (const path of ["/", "/more/", "/measures/", "/settings/", "/progress/", "/day/", "/day/?tab=body", "/workouts/", "/streak/", "/water/", "/word/"]) {
+  await page.goto(BASE + path, { waitUntil: "networkidle" });
+  await dismissPin();
+  const t = await page.locator("body").innerText();
+  ok(`no Other measurements UI on ${path}`, !/Other measurements/.test(t) && (await page.getByTestId("more-other-measures").count()) === 0 && (await page.getByTestId("other-measurements-title").count()) === 0 && (await page.getByTestId("open-measures").count()) === 0, /Other measurements/.test(t) ? t.replace(/\s+/g, " ").slice(0, 200) : "");
 }
 
 // Water tab still present

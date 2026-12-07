@@ -26,7 +26,6 @@ export default function MorePage() {
     {
       title: "Progress & setup",
       items: [
-        { id: "other-measures", label: "Other measurements", sub: "Neck, waist, and other body measurements", href: "/measures/" },
         { id: "progress", label: "Progress photos and charts", href: "/progress/" },
         { id: "workouts", label: "Workout program", sub: "Days, exercises, videos", href: "/workouts/" },
         { id: "settings", label: "Settings", sub: "Daily Life items, reminders", href: "/settings/" },
