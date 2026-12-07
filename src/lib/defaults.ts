@@ -154,8 +154,12 @@ export function waterCheckTimeLabel(hhmm: string): string {
 
 /** Checklist label for a hydration slot, e.g. "7 AM — 10 oz water". */
 export function waterCheckLabel(hhmm: string, oz = 10): string {
-  return `${waterCheckTimeLabel(hhmm)} — ${oz} oz water`;
+  return `${waterCheckTimeLabel(hhmm)} — ${oz} oz ${hhmm === LEMON_WATER_TIME ? "lemon water" : "water"}`;
 }
+
+/** The first hydration slot (7 AM) is lemon water; all others are plain water. */
+export const LEMON_WATER_TIME = "07:00";
+export const LEMON_WATER_LABEL = "Lemon water — 10 oz";
 
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
@@ -293,7 +297,7 @@ export function createDefaultData(): AppData {
     customMeasureDefs: [],
     workouts: structuredClone(DEFAULT_WORKOUTS),
     reminders: [
-      ...HYDRATION_TIMES.map((t, i) => ({ id: `r-water-${i + 1}`, kind: "hydration" as const, label: "Water break — 10 oz", time: t, enabled: true })),
+      ...HYDRATION_TIMES.map((t, i) => ({ id: `r-water-${i + 1}`, kind: "hydration" as const, label: i === 0 ? LEMON_WATER_LABEL : "Water break — 10 oz", time: t, enabled: true })),
       { id: "r-meal-breakfast", kind: "meal", label: "Breakfast: protein, carbs, fats", time: "08:00", enabled: true },
       { id: "r-meal-lunch", kind: "meal", label: "Lunch: protein, carbs, fats", time: "12:30", enabled: true },
       { id: "r-meal-dinner", kind: "meal", label: "Dinner: protein, carbs, fats", time: "18:30", enabled: true },

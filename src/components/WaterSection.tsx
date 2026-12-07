@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { HYDRATION_TIMES, waterCheckLabel, waterCheckTimeLabel } from "@/lib/defaults";
+import { HYDRATION_TIMES, LEMON_WATER_TIME, waterCheckLabel, waterCheckTimeLabel } from "@/lib/defaults";
 import { updateDay, useAppData } from "@/lib/store";
 import { waterOz } from "@/lib/completion";
 import { CheckBox, ProgressBar } from "./ui";
@@ -46,7 +46,7 @@ export function WaterChecklist({ date }: { date: string }) {
               <CheckBox checked={checked} small />
               <span className="min-w-0 flex-1 leading-tight">
                 <span className={`block font-display text-base font-extrabold ${checked ? "text-fg/80" : ""}`}>{clock}</span>
-                <span className="block text-xs text-muted">{oz} oz</span>
+                <span className="block text-xs text-muted">{oz} oz{time === LEMON_WATER_TIME ? " lemon water 🍋" : ""}</span>
               </span>
             </label>
           </li>
