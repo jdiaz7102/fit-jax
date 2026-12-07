@@ -321,6 +321,9 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
     // Rev 10: Breakup Lounge work becomes daily when the stored days are still the old Mon-Fri default.
     if (def.id === "l-bul" && sameDays(validDays(existing?.days), OLD_TRADING_DAYS)) delete merged.days;
     if (def.reset) merged.reset = true;
+    else delete merged.reset;
+    // Rev 23: Pray carries no note or verse; Bible page and Pray before I eat sit directly under it.
+    if (def.id === "l-pray") delete merged.note;
     if (def.id === "l-neck" && existing?.note === OLD_NECK_NOTE) merged.note = def.note;
     if (def.id === "l-neck" && existing && OLD_NECK_LABELS.includes(existing.label)) merged.label = def.label;
     if (def.id === "l-quiet" && existing && OLD_QUIET_LABELS.includes(existing.label)) merged.label = def.label;

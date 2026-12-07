@@ -168,7 +168,8 @@ export const LEMON_WATER_LABEL = "Water break — 10 oz + 🍋 lemon";
 /** 20 = Standalone "Red light therapy mask" (l-redlight) removed (kept inside "Thirty minutes of quiet time / red light mask"); Winning Streak moves to the very end, after the 90 Day Reset items. */
 /** 21 = Inversion table (l-inversion): a daily item directly under Cold plunge. */
 /** 22 = Day 1/30/60/90 check-in (l-checkin) first in the 90 Day Reset section on check-in days; Winning Streak renders at the very bottom of Daily Life; 7 AM water label uses the lemon emoji. */
-export const DATA_REV = 22;
+/** 23 = Read 1 page of the Bible and Pray before I eat move directly under Pray (out of the 90 Day Reset); Pray loses any note. */
+export const DATA_REV = 23;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -202,6 +203,9 @@ export const REFLECTION_PROMPTS = [
 
 export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-pray", label: "Pray", active: true },
+  // Directly under Pray (moved out of the 90 Day Reset section, Dec 7 2026).
+  { id: "l-bible", label: "Read 1 page of the Bible", active: true },
+  { id: "l-pray-meal", label: "Pray before I eat", active: true },
   { id: "l-sunlight", label: "Morning sunlight", note: "Step outside or sit by a window for natural light soon after waking.", active: true },
   { id: "l-trading", label: "Day trading", active: true, days: WEEKDAYS_MON_THU },
   { id: "l-gym", label: "Gym", active: true },
@@ -214,8 +218,6 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-inversion", label: "Inversion table", active: true },
   // 90 Day Reset section (applies from the reset start date)
   { id: "l-checkin", label: "Check-in", note: "Progress photo, weigh-in, body fat, BMI, measurements", active: true, reset: true, checkin: true },
-  { id: "l-pray-meal", label: "Pray before I eat", active: true, reset: true },
-  { id: "l-bible", label: "Read 1 page of the Bible", active: true, reset: true },
   { id: "l-audiobook", label: "Listen to 1 chapter of an audiobook", active: true, reset: true },
   { id: "l-book", label: "Read one chapter of a physical book", active: true, reset: true },
   { id: "l-money", label: "Complete the Money Workbook", active: true, reset: true },
