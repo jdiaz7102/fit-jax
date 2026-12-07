@@ -173,7 +173,8 @@ export const LEMON_WATER_LABEL = "Water break — 10 oz + 🍋 lemon";
 /** 27 = Navigation + home restructure: tabs Home, Workouts, Winning streak, Water, Word of the week, More; Pray..Day trading in one collapsible Morning group; check-in (l-checkin) is a weekly Monday check-in (days [1], label "Monday check-in", note "Progress photo, weigh-in, body fat") with Progress photos + Scale sections; photo kinds "scale" and "other" (+ optional label) added; DayLog.selfImageText (private Self image write-in) added, no data migration needed. Past milestone data is kept. */
 /** 26 = Peptides supplements (l-peptide-supps) opens a per-day peptide check-in from Jax's pasted schedule (stored in DayLog.peptideSched); Morning/Night groups, Full week toggle. No data migration needed. */
 /** 25 = Water reminders match Google Calendar one to one: stock slots r-water-1..10 at 07:00, 08:15, 09:30, 10:45, 12:00, 13:15, 14:30, 15:45, 17:00, 18:30 (10 oz each), switched on, missing slots restored. The Day N check-in item (l-checkin) note is just "Progress photo, weigh-in". */
-export const DATA_REV = 27;
+/** 28 = 9-tab nav (Home, Workouts, Streak, Water, Word, Night, Pray before I eat, Posture, More). Home groups Morning + Afternoon (no subtitles). Night tab: Word of the week, Arts and crafts, Exfoliate feet (was Foot scrub), Facial (new), Neck work (moved from Home, note kept), Quiet time. Morning adds Mirroring (l-mirroring, every day) immediately before Day trading prayer. Pray-before-I-eat tab (/pray/, l-pray-meal only). Empty Posture tab (/posture/, header only, no items). Combined Reminders tab and l-posture-aware are removed; retired l-posture stays dropped. No Things to remember on Home. l-bul is App Dev, last in Afternoon (migrates Breakup Lounge work / App work / Founder). l-wealth dropped. Gym is two independent checkboxes (gymDone/runDone); l-running has a per-day note. Winning Streak is multi-entry (winningNotes, keeps winningNote). Monthly weigh-in and Monthly pictures split; weekly log shares the scale photo. */
+export const DATA_REV = 28;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -205,39 +206,59 @@ export const REFLECTION_PROMPTS = [
   "What actions will I take to show up better next week?",
 ];
 
+export const LIFE_GROUPS: { id: string; label: string; home?: boolean }[] = [
+  { id: "morning", label: "Morning" },
+  { id: "afternoon", label: "Afternoon" },
+  { id: "night", label: "Night", home: false },
+  { id: "pray", label: "Pray before I eat", home: false },
+];
+
 export const LIFE_ITEMS: LifeItem[] = [
-  // Top of the list (Dec 7 2026): Pray, Pray before I eat, Morning sunlight, Bible page, sermon, Peptides supplements, then Day trading.
-  { id: "l-pray", label: "Pray", active: true },
-  { id: "l-pray-meal", label: "Pray before I eat", active: true },
-  { id: "l-sunlight", label: "Morning sunlight", note: "Step outside or sit by a window for natural light soon after waking.", active: true },
-  { id: "l-bible", label: "Read 1 page of the Bible", active: true },
-  { id: "l-sermon", label: "Watch a sermon", active: true },
-  { id: "l-peptide-supps", label: "Peptides supplements", active: true },
-  { id: "l-trading", label: "Day trading", active: true, days: WEEKDAYS_MON_THU },
-  { id: "l-gym", label: "Gym", active: true },
-  { id: "l-bul", label: "Breakup Lounge work", active: true },
-  { id: "l-stretch", label: "Stretching (30 minutes minimum)", active: true },
-  { id: "l-neck", label: "Neck work", note: "Neck correction", active: true },
-  { id: "l-foot", label: "Foot scrub", active: true },
+  // Morning (Home dropdown, no subtitle)
+  { id: "l-pray", label: "Pray", active: true, group: "morning" },
+  { id: "l-supps", label: "Supplements", active: true, group: "morning" },
+  { id: "l-bible", label: "Read Bible", active: true, group: "morning" },
+  { id: "l-inversion", label: "Inversion table", active: true, group: "morning" },
+  { id: "l-cold", label: "Cold plunge", active: true, days: COLD_PLUNGE_DAYS, group: "morning" },
+  { id: "l-sunlight", label: "Morning sunlight", active: true, group: "morning" },
+  { id: "l-peptide-supps", label: "Peptides", active: true, group: "morning" },
+  { id: "l-breakfast", label: "Breakfast", active: true, group: "morning" },
+  { id: "l-sermon", label: "Watch a sermon", active: true, group: "morning" },
+  { id: "l-mirroring", label: "Mirroring", active: true, group: "morning" },
+  { id: "l-trade-prayer", label: "Day trading prayer", note: "A little prayer before I sit down to trade.", active: true, days: WEEKDAYS_MON_THU, group: "morning" },
+  { id: "l-trading", label: "Day trading", active: true, days: WEEKDAYS_MON_THU, group: "morning" },
+  // Afternoon (Home dropdown, no subtitle)
+  { id: "l-creatine", label: "Creatine", active: true, group: "afternoon" },
+  { id: "l-aminos", label: "Aminos", active: true, group: "afternoon" },
+  { id: "l-gym", label: "Gym", active: true, group: "afternoon" },
+  { id: "l-running", label: "Running", active: true, group: "afternoon" },
+  { id: "l-stretch", label: "Stretching 30 minutes", active: true, group: "afternoon" },
+  { id: "l-lunch", label: "Lunch", active: true, group: "afternoon" },
+  { id: "l-audiobook", label: "Audiobook", active: true, reset: true, group: "afternoon" },
+  { id: "l-money", label: "Money workbook", active: true, reset: true, group: "afternoon" },
+  { id: "l-bul", label: "App Dev", active: true, group: "afternoon" },
+  // Reminders tab (not shown on the Home Daily Life list; still counts toward the day)
+  { id: "l-pray-meal", label: "Pray before I eat", active: true, group: "pray" },
   { id: "l-selfimage", label: "Self image", note: "Take a moment to check in with how you see yourself today.", active: true, private: true },
-  { id: "l-cold", label: "Cold plunge", active: true, days: COLD_PLUNGE_DAYS },
-  { id: "l-inversion", label: "Inversion table", active: true },
-  // 90 Day Reset section (applies from the reset start date)
+  // 90 Day Reset items that still appear on Home
   { id: "l-checkin", label: "Check-in", note: "Progress photo, weigh-in, body fat", active: true, reset: true, checkin: true, days: [1] },
-  { id: "l-audiobook", label: "Listen to 1 chapter of an audiobook", active: true, reset: true },
   { id: "l-book", label: "Read one chapter of a physical book", active: true, reset: true },
-  { id: "l-money", label: "Complete the Money Workbook", active: true, reset: true },
-  { id: "l-quiet", label: "Thirty minutes of quiet time / red light mask", active: true, reset: true },
   { id: "l-cook", label: "Cook or meal prep", active: true, reset: true },
-  { id: "l-wealth", label: "Work towards your wealth & success", active: true, reset: true },
-  { id: "l-dict", label: "Dictionary word of the week", note: "1 new word a week: pick a fresh word Monday, use the same word Monday through Thursday.", active: true, reset: true, days: [1, 2, 3, 4] },
   { id: "l-payday", label: "Pay self", active: true, reset: true, days: [4] },
   { id: "l-grounding", label: "Grounding outdoors: nature", active: true, reset: true, days: [6] },
   { id: "l-church", label: "Church", active: true, reset: true, days: [0] },
   { id: "l-reflect", label: "Weekly reflection (journal entry)", active: true, reset: true, days: [0] },
+  // Night tab (not shown on the Home Daily Life list; still counts toward the day)
+  { id: "l-dict", label: "Word of the week", note: "1 new word a week: pick a fresh word Monday, use the same word Monday through Thursday.", active: true, reset: true, days: [1, 2, 3, 4], group: "night" },
+  { id: "l-arts", label: "Arts and crafts", active: true, group: "night" },
+  { id: "l-foot", label: "Exfoliate feet", active: true, group: "night" },
+  { id: "l-facial", label: "Facial", active: true, group: "night" },
+  { id: "l-neck", label: "Neck work", note: "Neck correction", active: true, group: "night" },
+  { id: "l-quiet", label: "Quiet time / red light mask 30 minutes", active: true, reset: true, group: "night" },
   // Last item of the day: rendered at the very bottom of Daily Life, below supplements.
   { id: "l-winning", label: "Winning Streak", active: true },
 ];
+
 export const MORNING_HABITS = [
   { id: "m-selfimage", label: "Self-image", active: true },
   { id: "m-breakfast", label: "Breakfast", active: true },

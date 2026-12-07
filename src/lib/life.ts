@@ -75,12 +75,19 @@ export interface LifeSummary {
 export const WINNING_ID = "l-winning";
 
 /** A Winning Streak day counts when the line is non-empty (whitespace-only does not count). */
+export function winningEntries(day: DayLog | undefined): string[] {
+  if (day?.winningNotes && day.winningNotes.length) return day.winningNotes;
+  if (typeof day?.winningNote === "string") return [day.winningNote];
+  return [];
+}
+
 export function winningFilled(day: DayLog | undefined): boolean {
-  return !!day?.winningNote?.trim();
+  return winningEntries(day).some((s) => s.trim().length > 0);
 }
 
 export function lifeItemDone(day: DayLog | undefined, item: LifeItem): boolean {
   if (item.id === WINNING_ID) return winningFilled(day);
+  if (item.id === "l-gym") return !!(day?.gymDone || day?.runDone || day?.life?.["l-gym"]);
   return !!day?.life?.[item.id];
 }
 
@@ -100,9 +107,8 @@ export function winningStreak(data: AppData, today: string): number {
 
 export function lifeSummary(data: AppData, day: DayLog | undefined, date: string): LifeSummary {
   const items = activeLifeItems(data, date);
-  const runCounts = isRunDay(data, date);
-  const total = items.length + (runCounts ? 1 : 0);
-  const done = items.filter((i) => lifeItemDone(day, i)).length + (runCounts && day?.run ? 1 : 0);
+  const total = items.length;
+  const done = items.filter((i) => lifeItemDone(day, i)).length;
   const pct = total ? Math.round((done / total) * 100) : 0;
   let status: DayStatus = "empty";
   if (total && done === total) status = "complete";

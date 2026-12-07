@@ -38,6 +38,7 @@ page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 const TEST_PIN = "2468";
 const NEW_PIN = "1357";
+let currentPin = TEST_PIN;
 const createPhotoPin = async (pin = TEST_PIN) => {
   await page.getByTestId("photo-pin-dialog").waitFor();
   ok("photo area prompts Create a 4-digit PIN when none is set", /Create a 4-digit PIN/.test(await page.getByTestId("photo-pin-dialog").innerText()));
@@ -53,9 +54,22 @@ const enterPhotoPin = async (pin = TEST_PIN) => {
   await page.getByTestId("photo-pin-dialog").waitFor({ state: "hidden" });
 };
 
+const dismissPin = async () => {
+  const dlg = page.getByTestId("photo-pin-dialog");
+  if (!(await dlg.count())) return;
+  const text = await dlg.innerText();
+  if (/Create a 4-digit PIN/.test(text)) await createPhotoPin();
+  else await enterPhotoPin(currentPin);
+};
+if (typeof page.addLocatorHandler === "function") {
+  await page.addLocatorHandler(page.getByTestId("photo-pin-dialog"), dismissPin);
+}
+
 // Home groups Pray..Day trading in one collapsed dropdown; open it before touching those rows.
 const openMorning = async () => {
-  if ((await page.getByTestId("morning-group-panel").count()) === 0) await page.getByTestId("morning-group-toggle").click();
+  await dismissPin();
+  if ((await page.getByTestId("life-group-panel-morning").count()) === 0) await page.getByTestId("life-group-toggle-morning").click();
+  if ((await page.getByTestId("life-group-panel-afternoon").count()) === 0) await page.getByTestId("life-group-toggle-afternoon").click();
 };
 const shot = async (name, full = false) => {
   const p = `${OUT}/${name}.png`;
@@ -72,22 +86,23 @@ const raw = await page.evaluate(() => ({
   logo: document.querySelector('img[alt="JaxFit"]')?.getAttribute("src"),
   nav: [...document.querySelectorAll("nav a")].map((a) => [a.textContent.trim(), a.getAttribute("href")]),
 }));
-ok("nav is Home / Workouts / Streak / Water / Word / More with base-path links", JSON.stringify(raw.nav.map((n) => n[0])) === JSON.stringify(["Home", "Workouts", "Streak", "Water", "Word", "More"]) && raw.nav.every((n) => n[1].startsWith(PREFIX + "/")) && raw.logo === PREFIX + "/icons/logo.svg", JSON.stringify(raw));
+ok("nav is Home / Workouts / Streak / Water / Word / Night / Pray before I eat / Posture / More with base-path links", JSON.stringify(raw.nav.map((n) => n[0].replace(/\s+/g, " "))) === JSON.stringify(["Home", "Workouts", "Streak", "Water", "Word", "Night", "Pray before I eat", "Posture", "More"]) && raw.nav.every((n) => n[1].startsWith(PREFIX + "/")) && raw.logo === PREFIX + "/icons/logo.svg", JSON.stringify(raw));
 ok("today is highlighted and selected", (await page.getByTestId("day-today").getAttribute("aria-current")) === "date" && (await page.getByTestId("day-today").getAttribute("aria-pressed")) === "true");
 await openMorning();
 const labels = (await page.locator('[data-testid^="life-l-"] span.font-semibold').allInnerTexts()).map((t) => t.trim());
 // Weekday-aware: Day trading is Mon-Thu only; Breakup Lounge work is every day; 90 Day Reset items start 2026-12-07.
 const wd = now.getDay();
 const RESET_START = "2026-12-07";
-const MORNING = ["Pray", "Pray before I eat", "Morning sunlight", "Read 1 page of the Bible", "Watch a sermon", "Peptides supplements", "Day trading"];
-const orig10 = [...MORNING, "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Self image", "Cold plunge", "Inversion table"];
-const resetDaily = ["Listen to 1 chapter of an audiobook", "Complete the Money Workbook", "Thirty minutes of quiet time / red light mask", "Cook or meal prep", "Work towards your wealth & success"];
-const resetWeekday = (w) => ({ 1: ["Monday check-in", "Dictionary word of the week"], 2: ["Dictionary word of the week"], 3: ["Dictionary word of the week"], 4: ["Dictionary word of the week", "Pay self"], 5: [], 6: ["Grounding outdoors: nature"], 0: ["Church", "Weekly reflection (journal entry)"] })[w];
+const MORNING = ["Pray", "Supplements", "Read Bible", "Inversion table", "Cold plunge", "Morning sunlight", "Peptides", "Breakfast", "Watch a sermon", "Mirroring", "Day trading prayer", "Day trading"];
+const AFTERNOON = ["Creatine", "Aminos", "Gym", "Running", "Stretching 30 minutes", "Lunch", "Audiobook", "Money workbook", "App Dev"];
+const orig10 = [...MORNING, ...AFTERNOON, "Self image"];
+const resetDaily = ["Cook or meal prep"];
+const resetWeekday = (w) => ({ 1: ["Monday check-in"], 2: [], 3: [], 4: ["Pay self"], 5: [], 6: ["Grounding outdoors: nature"], 0: ["Church", "Weekly reflection (journal entry)"] })[w];
 const expectedFor = (w, date) => [...orig10.filter((l) => {
-  if (l === "Day trading") return w >= 1 && w <= 4;
+  if (l === "Day trading" || l === "Day trading prayer") return w >= 1 && w <= 4;
   if (l === "Cold plunge") return [1, 2, 3, 6].includes(w);
   return true;
-}), ...(date >= RESET_START ? (w === 1 ? ["Monday check-in", ...resetDaily, "Dictionary word of the week"] : [...resetDaily, ...resetWeekday(w)]) : [])];
+}), ...(date >= RESET_START ? (w === 1 ? ["Monday check-in", ...resetDaily] : [...resetDaily, ...resetWeekday(w)]) : [])];
 const EXPECT = expectedFor(wd, today);
 ok("Daily Life checklist in order, Pray first (exactly 'Pray'), weekday-aware", JSON.stringify(labels) === JSON.stringify(EXPECT), labels.join(" | "));
 const homeText = await page.getByTestId("daily-life").innerText();
@@ -100,12 +115,14 @@ ok("first-time user sees Today + the first items without scrolling", await page.
 const tap = await page.getByTestId("life-l-pray").boundingBox();
 ok("tap targets are at least 48px tall", tap.height >= 48 && (await page.getByTestId("start-today-workout").boundingBox()).height >= 48 && (await page.getByTestId("nav-more").boundingBox()).height >= 48, `row=${tap.height}`);
 ok("no stats panels / priority lifts on home", (await page.getByText("Priority lifts").count()) === 0 && (await page.getByText("Avg logged day").count()) === 0);
-ok("Running row shows weekly counter", /0 of 3 runs this week/.test(await page.getByTestId("life-run").innerText()), await page.getByTestId("life-run").innerText());
+ok("Gym has Gym and Running checkboxes, plus a Running item with a note field", (await page.getByTestId("gym-done-check").isVisible()) && (await page.getByTestId("gym-run-check").isVisible()) && (await page.getByTestId("life-l-running").isVisible()) && (await page.getByTestId("running-note").getAttribute("placeholder")) === "What did you run today?");
 await shot("01-home");
 
 // 2. One tap checks items right on home; persists; calendar colour updates
 const before = await page.getByTestId("dl-count").innerText();
-for (const id of ["l-pray", "l-gym", "l-stretch"]) await page.getByTestId(`life-${id}`).click();
+await page.getByTestId("life-l-pray").click();
+await page.getByTestId("gym-done-check").click();
+await page.getByTestId("life-l-stretch").click();
 await page.waitForTimeout(300);
 const after = await page.getByTestId("dl-count").innerText();
 ok("one tap checks an item on the home screen", after.startsWith("3 of") && before.startsWith("0 of"), `${before} → ${after}`);
@@ -142,9 +159,9 @@ await openMorning();
 // 4. Running markers (monthly laser facial is retired)
 ok("calendar marks scheduled run days", (await page.locator('[data-testid^="run-mark-"]').count()) >= 12);
 ok("monthly laser facial is gone from the calendar and Daily Life", (await page.locator('[data-testid^="laser-mark-"]').count()) === 0 && (await page.getByTestId("life-laser").count()) === 0);
-await page.getByTestId("life-run").click();
+await page.getByTestId("gym-run-check").click();
 await page.waitForTimeout(200);
-ok("run counter updates", /1 of 3 runs this week/.test(await page.getByTestId("life-run").innerText()));
+ok("checking Running under Gym marks Gym done and can be combined with Gym", (await page.getByTestId("gym-run-check").getAttribute("data-checked")) === "true" && (await page.getByTestId("life-l-gym").getAttribute("data-checked")) === "true");
 
 // 5. Notes: one tap from home, autosave, shows on home + day view
 await page.getByTestId("open-notes").click();
@@ -167,6 +184,7 @@ await shot("04-workout-notes");
 await page.getByTestId("complete-workout").click();
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await page.getByTestId("daily-life").waitFor();
+await openMorning();
 ok("note shows on today's home card", (await page.getByTestId("home-workout-note").innerText()).includes("Hip thrusts PR"));
 ok("after Day 1 the workout row shows done", /Workout done/.test(await page.getByTestId("start-today-workout").innerText()));
 await page.goto(BASE + `/day/?d=${today}&tab=morning`, { waitUntil: "networkidle" });
@@ -319,7 +337,7 @@ ok("quick weekly log shows on the home card and does not satisfy the monthly nud
   /24\.2%/.test(await page.getByTestId("measures-latest").innerText()) && (await page.getByTestId("measures-nudge").count()) === (nudged ? 1 : 1),
   await page.getByTestId("measures-latest").innerText());
 await page.getByTestId("open-measures").click();
-await createPhotoPin();
+await dismissPin();
 await page.getByTestId("log-monthly").click();
 await page.getByTestId("monthly-date").fill("2026-11-02");
 await page.getByTestId("meas-weightLb").fill("155");
@@ -344,6 +362,7 @@ await page.getByTestId("goal-photo").waitFor({ timeout: 8000 });
 ok("goal photo appears after picking a file", await page.getByTestId("goal-photo").isVisible());
 ok("unlocked goal photo has a real image source", ((await page.getByTestId("goal-photo").getAttribute("src")) || "").startsWith("blob:"));
 await shot("13-measures-photo");
+if (typeof page.removeLocatorHandler === "function") await page.removeLocatorHandler(page.getByTestId("photo-pin-dialog"));
 await page.reload({ waitUntil: "networkidle" });
 await page.getByTestId("photo-pin-dialog").waitFor();
 ok("photos stay hidden after reload until the PIN is entered", (await page.getByTestId("goal-photo").count()) === 0 && (await page.locator('img[alt="Goal photo"]').count()) === 0 && (await page.getByTestId("goal-photo-locked").count()) === 1);
@@ -380,6 +399,11 @@ await page.waitForTimeout(200);
 ok("old PIN is rejected after a change", (await page.getByTestId("photo-pin-error").count()) === 1);
 await enterPhotoPin(NEW_PIN);
 ok("new PIN unlocks progress photos", (await page.getByTestId("photo-pin-dialog").count()) === 0);
+currentPin = NEW_PIN;
+if (typeof page.addLocatorHandler === "function") {
+  await page.addLocatorHandler(page.getByTestId("photo-pin-dialog"), dismissPin);
+}
+
 
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 ok("monthly nudge is gone after a monthly entry this month", (await page.getByTestId("measures-nudge").count()) === 0);
@@ -421,7 +445,7 @@ await ctx.setOffline(true);
 await page.goto(BASE + "/").catch(() => {});
 await page.getByTestId("daily-life").waitFor({ timeout: 8000 }).catch(() => {});
 const offCount = await page.getByTestId("dl-count").innerText().catch(() => "");
-ok("works offline (service worker, data intact)", offCount.startsWith(`${3 + 1 + ([1, 3, 5].includes(wd) ? 1 : 0)} of`), offCount); // 3 checks + Winning Streak + run on Mon/Wed/Fri
+ok("works offline (service worker, data intact)", offCount.startsWith(`${3 + 1} of`), offCount); // 3 Home checks (Pray, Gym, Stretching) + Winning Streak; run is no longer a separate Daily Life row
 await ctx.setOffline(false);
 
 // 8b. Denied notification permission is handled clearly
@@ -456,9 +480,13 @@ await openMorning();
 const labels2 = (await page.locator('[data-testid^="life-l-"] span.font-semibold').allInnerTexts()).map((t) => t.trim());
 ok("checklist now has the reset items for today's weekday, originals untouched", JSON.stringify(labels2) === JSON.stringify(expectedFor(wd, "9999-12-31")), labels2.join(" | "));
 ok("calendar marks Day 1 with a D1 marker", (await page.getByTestId(`reset-mark-${today}`).innerText()) === "D1");
+await page.getByTestId("nav-pray").click();
+await page.getByTestId("pray-page").waitFor();
 await page.getByTestId("life-l-pray-meal").click();
 await page.waitForTimeout(250);
-ok("a new reset item checks with one tap and persists", (await page.getByTestId("life-l-pray-meal").getAttribute("data-checked")) === "true");
+ok("Pray before I eat checks with one tap on its tab", (await page.getByTestId("life-l-pray-meal").getAttribute("data-checked")) === "true");
+await page.getByTestId("nav-home").click();
+await page.getByTestId("daily-life").waitFor();
 // weekday-only behaviour via the calendar: pick a Saturday and a Sunday in the current month
 const dayCells = await page.locator('[data-testid^="day-20"], [data-testid="day-today"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
 const dateOf = (id) => (id === "day-today" ? today : id.slice(4));
@@ -467,8 +495,9 @@ const futureOnly = (w) => dayCells.map(dateOf).find((k) => wdOf(k) === w && k >=
 const sat = futureOnly(6), sun = futureOnly(0);
 if (sat) {
   await page.getByTestId(sat === today ? "day-today" : `day-${sat}`).click();
+  await openMorning();
   const t = await page.getByTestId("daily-life").innerText();
-  ok("Saturday: grounding and Breakup Lounge work show; trading and church do not", t.includes("Grounding outdoors: nature") && t.includes("Breakup Lounge work") && (await page.getByTestId("life-l-trading").count()) === 0 && !t.includes("Church") && !t.includes("dictionary"));
+  ok("Saturday: grounding and App Dev show; trading and church do not", t.includes("Grounding outdoors: nature") && t.includes("App Dev") && (await page.getByTestId("life-l-trading").count()) === 0 && !t.includes("Church") && !t.includes("dictionary"));
 }
 if (sun) {
   await page.getByTestId(sun === today ? "day-today" : `day-${sun}`).click();
@@ -542,6 +571,24 @@ ok("monthly laser facial is gone even on the 1st of the month", await (async () 
   await page.getByTestId(first === today ? "day-today" : `day-${first}`).click();
   return (await page.getByTestId("life-laser").count()) === 0 && !(await page.getByTestId("daily-life").innerText()).includes("Laser facial");
 })());
+
+
+// Night + Pray before I eat + Posture tabs (rev 28)
+await page.getByTestId("nav-night").click();
+await page.getByTestId("night-page").waitFor();
+const nightGot = (await page.getByTestId("night-list").locator('[data-testid^="life-l-"] span.font-semibold').allInnerTexts()).map((t) => t.trim());
+ok("Night tab order is Word of the week, Arts and crafts, Exfoliate feet, Facial, Neck work, Quiet time", JSON.stringify(nightGot) === JSON.stringify(["Word of the week", "Arts and crafts", "Exfoliate feet", "Facial", "Neck work", "Quiet time / red light mask 30 minutes"]), nightGot.join(" | "));
+ok("Word of the week keeps its Mon-Thu note", (await page.getByTestId("life-l-dict").innerText()).includes("1 new word a week"));
+await page.getByTestId("nav-pray").click();
+await page.getByTestId("pray-page").waitFor();
+const prayText = await page.getByTestId("pray-page").innerText();
+const prayLabels = (await page.getByTestId("pray-list").locator('[data-testid^="life-l-"] span.font-semibold').allInnerTexts()).map((t) => t.trim());
+ok("Pray before I eat tab has only that item", JSON.stringify(prayLabels) === JSON.stringify(["Pray before I eat"]) && !/Things to remember|Be aware of your posture|Posture cue/i.test(prayText), prayLabels.join(" | "));
+await page.getByTestId("nav-posture").click();
+await page.getByTestId("posture-page").waitFor();
+const postureText = (await page.getByTestId("posture-page").innerText()).replace(/\s+/g, " ").trim();
+ok("Posture tab is header only, completely empty", postureText === "POSTURE" || postureText === "Posture", postureText);
+ok("Posture tab has no list items or empty-state copy", (await page.getByTestId("posture-page").locator('[data-testid^="life-l-"]').count()) === 0 && !/nothing|empty|no items|placeholder|coming soon/i.test(postureText));
 
 const realErrors = errors.filter((e) => !/youtube|ERR_INTERNET_DISCONNECTED|Failed to load resource/i.test(e));
 ok("no page/console errors", realErrors.length === 0, realErrors.slice(0, 3).join(" | "));

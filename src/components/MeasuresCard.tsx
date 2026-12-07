@@ -16,9 +16,10 @@ import {
   weightGoalStatus,
 } from "@/lib/measures";
 import { useAppData } from "@/lib/store";
-import { LockedPhoto } from "./PhotoPin";
-import { ChevronRight } from "./Icons";
+import { LockedPhoto, PhotoAreaGate } from "./PhotoPin";
+import { ChevronRight, LockIcon } from "./Icons";
 import QuickWeeklyForm from "./QuickWeeklyForm";
+import { BodyPhotos, PhotoCompare } from "./PhotoList";
 
 export default function MeasuresCard({ date }: { date: string }) {
   const data = useAppData()!;
@@ -32,11 +33,12 @@ export default function MeasuresCard({ date }: { date: string }) {
   const month = latestMonthly(entries);
 
   return (
-    <section className="rounded-3xl border border-line bg-card p-4" data-testid="measures-card">
+    <div className="space-y-4" data-testid="measures-card">
+    <section className="rounded-3xl border border-line bg-card p-4" data-testid="monthly-weigh-in">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-widest text-accent-ink">Measurements</p>
-          <h2 className="font-display text-xl font-extrabold">Monthly check-in</h2>
+          <h2 className="font-display text-xl font-extrabold">Monthly weigh-in</h2>
         </div>
         {data.goalPhotoId && (
           <LockedPhoto id={data.goalPhotoId} alt="Goal photo" className="h-14 w-14 shrink-0 rounded-2xl object-cover" testId="goal-photo-thumb" />
@@ -119,6 +121,21 @@ export default function MeasuresCard({ date }: { date: string }) {
       </div>
       {quick && <QuickWeeklyForm defaultDate={date} onClose={() => setQuick(false)} />}
     </section>
+    <section className="rounded-3xl border border-line bg-card p-4" data-testid="monthly-pictures">
+      <p className="text-xs font-bold uppercase tracking-widest text-accent-ink">Measurements</p>
+      <h2 className="mb-3 font-display text-xl font-extrabold">Monthly pictures</h2>
+      <p className="mb-3 flex items-center gap-1.5 text-xs text-muted">
+        <LockIcon size={14} /> Photos stay on this device only (never uploaded).
+      </p>
+      <PhotoAreaGate>
+        <BodyPhotos date={date} scope="month" listTestId="monthly-photo-list" emptyTestId="monthly-no-photos" />
+        <div className="mt-4">
+          <h3 className="mb-2 font-display text-sm font-bold uppercase tracking-wider">Compare</h3>
+          <PhotoCompare />
+        </div>
+      </PhotoAreaGate>
+    </section>
+    </div>
   );
 }
 

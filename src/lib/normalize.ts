@@ -34,6 +34,17 @@ export function normalizeData(input: unknown): AppData {
       };
       if (typeof day.winningNote === "string") rec.winningNote = day.winningNote;
       else delete rec.winningNote;
+      // Rev 28: move a single winningNote into winningNotes[0] without deleting the old field.
+      if (Array.isArray(day.winningNotes)) rec.winningNotes = day.winningNotes.filter((x): x is string => typeof x === "string");
+      if ((!rec.winningNotes || rec.winningNotes.length === 0) && typeof rec.winningNote === "string") rec.winningNotes = [rec.winningNote];
+      if (rec.winningNotes && rec.winningNotes.length === 0) delete rec.winningNotes;
+      // Rev 28: Gym item split into gymDone / runDone; legacy l-gym check maps to gymDone.
+      if (typeof day.gymDone === "boolean") rec.gymDone = day.gymDone;
+      if (typeof day.runDone === "boolean") rec.runDone = day.runDone;
+      if (rec.gymDone == null && day.life && day.life["l-gym"]) rec.gymDone = true;
+      if (rec.runDone == null && day.run) rec.runDone = true;
+      if (typeof day.runningNote === "string") rec.runningNote = day.runningNote;
+      else delete rec.runningNote;
       days[k] = rec;
     }
   }
@@ -287,6 +298,7 @@ const OLD_QUIET_LABELS = [
   "Quiet time (30 min) with the red light mask, on the couch or wherever you like",
   "Quiet time (30 min) with the red light mask, on the couch or wherever you like: everything off, phone on Do Not Disturb or off",
   "Quiet time (30 min) with the red light mask",
+  "Thirty minutes of quiet time / red light mask",
 ];
 const OLD_DICT_LABEL = "Learn 1 new dictionary word";
 const OLD_DICT_NOTE = "4 new words a week (Mon–Thu).";
@@ -295,7 +307,7 @@ const OLD_PAYDAY_LABELS = ["Trading profits payday", "Trading profits payday che
 const OLD_PAYDAY_DAYS = [5];
 
 /** Daily Life items: keep the stored list (labels/active edits), add any default item that is missing, in default order.
- * Drop retired "Posture cue" (l-posture) and the monthly Laser facial item (l-laser).
+ * Drop retired "Posture cue" (l-posture), the unused l-posture-aware item, and the monthly Laser facial item (l-laser).
  * Update the l-neck note if it is still the old default.
  * Rename a stored neck label to "Neck work" when it still equals a prior default. */
 const RETIRED_LASER_IDS = new Set(["l-laser"]);
@@ -307,7 +319,7 @@ function isRetiredMonthlyLaser(i: { id: string; label: string }): boolean {
 
 function migrateLife(d: Partial<AppData>): LifeItem[] {
   const stored = Array.isArray(d.lifeItems)
-    ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string" && i.id !== "l-posture" && i.id !== "l-pray-others" && i.id !== "l-redlight" && !isRetiredMonthlyLaser(i))
+    ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string" && i.id !== "l-posture" && i.id !== "l-posture-aware" && i.id !== "l-pray-others" && i.id !== "l-redlight" && i.id !== "l-wealth" && !isRetiredMonthlyLaser(i))
     : [];
   const byId = new Map(stored.map((i) => [i.id, i]));
   const out: LifeItem[] = LIFE_ITEMS.map((def) => {
@@ -322,15 +334,29 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
     if (def.id === "l-bul" && sameDays(validDays(existing?.days), OLD_TRADING_DAYS)) delete merged.days;
     if (def.reset) merged.reset = true;
     else delete merged.reset;
+    if (def.group) merged.group = def.group;
+    else delete merged.group;
     // Rev 23: Pray carries no note or verse; Bible page and Pray before I eat sit directly under it.
     if (def.id === "l-pray") delete merged.note;
     // Rev 25: the Day N check-in item is only the progress photo and weigh-in.
     // Rev 27: weekly Monday check-in (days [1] comes from the default above); note is photo, weigh-in, body fat.
     if (def.id === "l-checkin" && existing && (existing.note === "Progress photo, weigh-in, body fat, BMI, measurements" || existing.note === "Progress photo, weigh-in")) merged.note = def.note;
+    // Rev 28: Morning/Brunch labels and notes.
+    if (def.id === "l-bible" && existing && (existing.label === "Read 1 page of the Bible" || existing.label === "Read one page of the Bible")) merged.label = def.label;
+    if (def.id === "l-peptide-supps" && existing && existing.label === "Peptides supplements") merged.label = def.label;
+    if (def.id === "l-stretch" && existing && existing.label === "Stretching (30 minutes minimum)") merged.label = def.label;
+    if (def.id === "l-inversion" && existing && existing.label === "Inversion table — 5 minutes") merged.label = def.label;
+    if (def.id === "l-cold" && existing && existing.label === "Cold plunge — 5 minutes") merged.label = def.label;
+    if (def.id === "l-sermon" && existing && existing.label === "Sermon") merged.label = def.label;
+    if (def.id === "l-sunlight") delete merged.note;
+    if (def.id === "l-audiobook" && existing && existing.label === "Listen to 1 chapter of an audiobook") merged.label = def.label;
+    if (def.id === "l-money" && existing && existing.label === "Complete the Money Workbook") merged.label = def.label;
+    if (def.id === "l-bul" && existing && (existing.label === "Breakup Lounge work" || existing.label === "App work" || existing.label === "Founder")) merged.label = def.label;
+    if (def.id === "l-foot" && existing && existing.label === "Foot scrub") merged.label = def.label;
     if (def.id === "l-neck" && existing?.note === OLD_NECK_NOTE) merged.note = def.note;
     if (def.id === "l-neck" && existing && OLD_NECK_LABELS.includes(existing.label)) merged.label = def.label;
     if (def.id === "l-quiet" && existing && OLD_QUIET_LABELS.includes(existing.label)) merged.label = def.label;
-    if (def.id === "l-dict" && existing?.label === OLD_DICT_LABEL) merged.label = def.label;
+    if (def.id === "l-dict" && existing && (existing.label === OLD_DICT_LABEL || existing.label === "Dictionary word of the week")) merged.label = def.label;
     if (def.id === "l-dict" && existing?.note === OLD_DICT_NOTE) merged.note = def.note;
     if (def.id === "l-book" && existing?.label === OLD_BOOK_LABEL) merged.label = def.label;
     if (def.id === "l-payday" && existing && OLD_PAYDAY_LABELS.includes(existing.label)) merged.label = def.label;

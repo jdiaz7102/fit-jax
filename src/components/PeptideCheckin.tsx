@@ -20,7 +20,7 @@ const SLOTS: { id: PepSlot; label: string }[] = [
   { id: "night", label: "Night" },
 ];
 
-/** Peptides supplements row: tap the label to open today's peptide check-in; the checkbox still works on its own. */
+/** Peptides row: tap the label to open today's peptide check-in; the checkbox still works on its own. */
 export default function PeptideCheckin({ date, day }: { date: string; day: DayLog | undefined }) {
   const [open, setOpen] = useState(false);
   const [week, setWeek] = useState(false);
@@ -51,7 +51,7 @@ export default function PeptideCheckin({ date, day }: { date: string; day: DayLo
           itemDone ? "border-accent/60 bg-accent/10" : "border-line bg-card-2"
         }`}
       >
-        <label className="flex cursor-pointer items-center" aria-label="Peptides supplements done">
+        <label className="flex cursor-pointer items-center" aria-label="Peptides done">
           <input type="checkbox" className="peer sr-only" checked={itemDone} onChange={(e) => toggleItem(e.target.checked)} data-testid="peptide-item-check" />
           <CheckBox checked={itemDone} />
         </label>
@@ -62,7 +62,7 @@ export default function PeptideCheckin({ date, day }: { date: string; day: DayLo
           data-testid="peptide-open"
           className="min-w-0 flex-1 text-left"
         >
-          <span className={`block text-[17px] font-semibold leading-tight ${itemDone ? "text-fg/80" : ""}`}>Peptides supplements</span>
+          <span className={`block text-[17px] font-semibold leading-tight ${itemDone ? "text-fg/80" : ""}`}>Peptides</span>
         </button>
         <span aria-hidden className="text-muted">{open ? "▾" : "▸"}</span>
       </div>

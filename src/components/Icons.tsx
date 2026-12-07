@@ -70,3 +70,13 @@ export const FlameIcon = ({ size, ...p }: P) => (
 export const BookIcon = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /></svg>
 );
+export const MoonIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M17 14.5A7.5 7.5 0 0 1 9.5 7 7 7 0 1 0 17 14.5z" /></svg>
+);
+export const ListIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
+);
+export const PostureIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><circle cx="12" cy="4.5" r="2.25" /><path d="M12 7.5v7M8 11h8M9 21 12 14.5 15 21" /></svg>
+);
+

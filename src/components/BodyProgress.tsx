@@ -2,16 +2,14 @@
 import { useMemo, useState } from "react";
 import { update, updateDay, useAppData } from "@/lib/store";
 import { goalProgress, latestWeight, monthlySummaries, weeklySummaries, weightSeries } from "@/lib/body";
-import { shortDate, todayKey, uid, weekStart } from "@/lib/dates";
-import { compressImage, PHOTO_ACCEPT } from "@/lib/photos";
-import { LockedPhoto, PhotoAreaGate } from "./PhotoPin";
-import { getAdapter } from "@/lib/storage";
-import type { AppData, Measurements, PhotoAngle, PhotoMeta } from "@/lib/types";
+import { shortDate, todayKey, weekStart } from "@/lib/dates";
+import { PhotoAreaGate } from "./PhotoPin";
+import type { AppData, Measurements } from "@/lib/types";
 import { bodyFatDone, isWeighInDay, measurementsEditable, weighInDayName, weightDone, WEEKDAYS } from "@/lib/weighin";
 import { Card, CheckBox, NumberField, ProgressBar } from "./ui";
-import { LockIcon, TrashIcon } from "./Icons";
+import { LockIcon } from "./Icons";
+import { BodyPhotos, PhotoCompare } from "./PhotoList";
 
-const ANGLES: PhotoAngle[] = ["front", "side", "back"];
 
 const MEAS: { key: keyof Omit<Measurements, "custom">; label: string }[] = [
   { key: "waist", label: "Waist" },
@@ -305,134 +303,18 @@ function WeightChart() {
   );
 }
 
-function PhotoThumb({ meta, onDelete }: { meta?: PhotoMeta; onDelete?: () => void }) {
-  if (!meta) return null;
-  return (
-    <div className="relative h-full w-full">
-      <LockedPhoto id={meta.id} alt={`${meta.angle} progress photo ${meta.date}`} className="h-full w-full object-cover" />
-      {onDelete && (
-        <button
-          aria-label="Delete photo"
-          onClick={(e) => {
-            e.preventDefault();
-            onDelete();
-          }}
-          className="absolute right-1 top-1 rounded-full bg-black/60 p-1.5 text-white"
-        >
-          <TrashIcon size={14} />
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** Weekly progress photos + side-by-side compare (shown on the Progress page). */
 export function ProgressPhotos({ date }: { date: string }) {
-  const data = useAppData()!;
   const week = weekStart(date);
-  const [busy, setBusy] = useState(false);
-  const weeks = useMemo(() => [...new Set(data.photos.map((p) => p.date))].sort().reverse(), [data.photos]);
-  const [angle, setAngle] = useState<PhotoAngle>("front");
-  const [a, setA] = useState<string>("");
-  const [b, setB] = useState<string>("");
-  const left = a || weeks[weeks.length - 1] || "";
-  const right = b || weeks[0] || "";
-  const find = (wk: string, ang: PhotoAngle) => data.photos.find((p) => p.date === wk && p.angle === ang);
-
-  const upload = async (ang: PhotoAngle, file: File) => {
-    setBusy(true);
-    try {
-      const blob = await compressImage(file);
-      const id = uid();
-      await getAdapter().putPhoto(id, blob);
-      const old = find(week, ang);
-      if (old) await getAdapter().deletePhoto(old.id);
-      update((d) => {
-        d.photos = d.photos.filter((p) => !(p.date === week && p.angle === ang));
-        d.photos.push({ id, date: week, angle: ang, mime: blob.type || "image/jpeg", createdAt: new Date().toISOString() });
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-  const remove = async (p: PhotoMeta) => {
-    if (!confirm("Delete this photo from this device?")) return;
-    await getAdapter().deletePhoto(p.id);
-    update((d) => void (d.photos = d.photos.filter((x) => x.id !== p.id)));
-  };
-
   return (
     <PhotoAreaGate>
       <Card title="Weekly progress photos" action={<span className="text-xs text-muted">Week of {shortDate(week)}</span>}>
         <p className="mb-3 flex items-center gap-1.5 text-xs text-muted">
           <LockIcon size={14} /> Photos stay on this device only (never uploaded).
         </p>
-        <div className="grid grid-cols-3 gap-2">
-          {ANGLES.map((ang) => {
-            const p = find(week, ang);
-            return (
-              <label key={ang} className="relative block aspect-[3/4] cursor-pointer overflow-hidden rounded-2xl border border-dashed border-line bg-card-2" data-testid={`photo-${ang}`}>
-                {p ? (
-                  <PhotoThumb meta={p} onDelete={() => remove(p)} />
-                ) : (
-                  <span className="grid h-full place-items-center text-center text-xs text-muted">
-                    <span>
-                      <span className="block text-2xl">＋</span>
-                      {ang}
-                    </span>
-                  </span>
-                )}
-                <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold uppercase text-white">{ang}</span>
-                <input
-                  type="file"
-                  accept={PHOTO_ACCEPT}
-                  className="sr-only"
-                  disabled={busy}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void upload(ang, f);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-            );
-          })}
-        </div>
+        <BodyPhotos date={date} />
       </Card>
-
       <Card title="Compare">
-        {weeks.length < 1 ? (
-          <p className="text-sm text-muted">Add photos over a few weeks to compare them side by side.</p>
-        ) : (
-          <>
-            <div className="mb-3 flex gap-1 rounded-full bg-card-2 p-1">
-              {ANGLES.map((x) => (
-                <button key={x} onClick={() => setAngle(x)} className={`flex-1 rounded-full py-1.5 text-sm font-semibold capitalize ${angle === x ? "bg-accent text-on-accent" : "text-muted"}`}>
-                  {x}
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                [left, setA],
-                [right, setB],
-              ].map(([wk, setter], i) => (
-                <div key={i}>
-                  <select className="field mb-2 !py-1.5 text-sm" value={wk as string} onChange={(e) => (setter as (v: string) => void)(e.target.value)} aria-label={i ? "After week" : "Before week"}>
-                    {weeks.map((w) => (
-                      <option key={w} value={w}>
-                        {shortDate(w)}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="aspect-[3/4] overflow-hidden rounded-2xl bg-card-2">
-                    {find(wk as string, angle) ? <PhotoThumb meta={find(wk as string, angle)} /> : <p className="grid h-full place-items-center text-xs text-muted">No {angle} photo</p>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
+        <PhotoCompare />
       </Card>
     </PhotoAreaGate>
   );

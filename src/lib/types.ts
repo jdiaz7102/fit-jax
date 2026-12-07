@@ -213,16 +213,24 @@ export interface DayLog {
   bodyFatDone?: boolean;
   /** Home Daily Goals values for this date (id → boolean for check, number for count/number). */
   trackers?: Record<string, number | boolean>;
-  /** Evening Winning Streak: one line on why this day was a win. */
+  /** Evening Winning Streak: one line on why this day was a win. Kept as a fallback after winningNotes. */
   winningNote?: string;
+  /** Evening Winning Streak: one or more paragraph entries for the day. */
+  winningNotes?: string[];
   /** Daily Life checklist, item id → done */
   life?: Record<string, boolean>;
   /** Weekly schedule checklist for this date, item id → done. A new date starts empty. */
   schedule?: Record<string, boolean>;
   /** Additional (unnumbered) extras for this date: done + optional time/what note. */
   additional?: Record<string, AdditionalLog>;
-  /** Running: ran this day */
+  /** Running: ran this day (kept in sync with runDone for calendar marks). */
   run?: boolean;
+  /** Afternoon Gym item: Gym checkbox (independent of Running). */
+  gymDone?: boolean;
+  /** Afternoon Gym item: Running checkbox (independent of Gym). */
+  runDone?: boolean;
+  /** Afternoon Running item (l-running): what she ran today. */
+  runningNote?: string;
   /** Workout notes: how the session felt, energy, anything (also on rest days) */
   workoutNote?: string;
   updatedAt?: string;
@@ -317,4 +325,6 @@ export interface LifeItem {
   reset?: boolean;
   /** Shown only on 90 Day Reset check-in days (Day 1, 30, 60, 90). */
   checkin?: boolean;
+  /** Home collapsible group id (see LIFE_GROUPS). Missing = ungrouped, in list order. */
+  group?: string;
 }

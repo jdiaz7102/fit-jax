@@ -4,6 +4,7 @@ import { uid } from "@/lib/dates";
 import { displayToLb, validateBmi, validateBodyFat } from "@/lib/measures";
 import { update, useAppData } from "@/lib/store";
 import type { MeasureEntry } from "@/lib/types";
+import { ScalePhoto } from "./PhotoList";
 
 export default function QuickWeeklyForm({ defaultDate, onClose }: { defaultDate: string; onClose: () => void }) {
   const data = useAppData()!;
@@ -69,6 +70,9 @@ export default function QuickWeeklyForm({ defaultDate, onClose }: { defaultDate:
           Weight ({unit}), optional
           <input className="field mt-1" inputMode="decimal" value={w} onChange={(e) => setW(e.target.value)} data-testid="weekly-weight" />
         </label>
+        <div className="mb-3">
+          <ScalePhoto date={date} />
+        </div>
         {err && (
           <p className="mb-2 text-sm text-hot" data-testid="weekly-error">
             {err}

@@ -1,14 +1,12 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { updateDay, useAppData } from "@/lib/store";
 import { prettyDate, todayKey } from "@/lib/dates";
 import {
   activeLifeItems,
-  isRunDay,
   lifeStreak,
   lifeSummary,
-  runsThisWeek,
 } from "@/lib/life";
 import { suggestWorkout } from "@/lib/rotation";
 import { CheckBox } from "./ui";
@@ -18,20 +16,11 @@ import PeptideCheckin from "./PeptideCheckin";
 import { PEPTIDE_SUPPS_ID } from "@/lib/peptideSchedule";
 import type { LifeItem } from "@/lib/types";
 
-const MORNING_GROUP_IDS = [
-  "l-pray",
-  "l-pray-meal",
-  "l-sunlight",
-  "l-bible",
-  "l-sermon",
-  "l-peptide-supps",
-  "l-trading",
-];
 import Link from "next/link";
 import { peptideDaySummary } from "@/lib/peptides";
 import { supplementDaySummary } from "@/lib/supplements";
 import { resetStatus } from "@/lib/reset";
-import { REFLECTION_PROMPTS } from "@/lib/defaults";
+import { LIFE_GROUPS, REFLECTION_PROMPTS } from "@/lib/defaults";
 
 function Row({
   checked,
@@ -94,7 +83,7 @@ export default function DailyLife({ date }: { date: string }) {
   const sum = lifeSummary(data, day, date);
   const streak = lifeStreak(data, today);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [groupOpen, setGroupOpen] = useState(false);
+  const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({});
   const setLife = (id: string, v: boolean) =>
     updateDay(date, (d) => void (d.life = { ...(d.life ?? {}), [id]: v }));
 
@@ -136,35 +125,54 @@ export default function DailyLife({ date }: { date: string }) {
               ]
             : ["Open workouts", ""];
 
-  const runDay = isRunDay(data, date);
-  const runs = runsThisWeek(data, date);
   const rs = resetStatus(data, date);
   const note = day?.workoutNote;
 
+  const homeGroups = LIFE_GROUPS.filter((g) => g.home !== false);
+  const groupIds = new Set(homeGroups.map((g) => g.id));
+  const tabGroupIds = new Set(LIFE_GROUPS.filter((g) => g.home === false).map((g) => g.id));
   const visibleItems = activeLifeItems(data, date).filter(
     (item) =>
       item.id !== "l-book" &&
       item.id !== "l-neck" &&
       item.id !== "l-foot" &&
-      item.id !== "l-winning",
+      item.id !== "l-winning" &&
+      !(item.group && tabGroupIds.has(item.group)),
   );
-  /** Pray through Day trading collapse into one dropdown so the top of Home isn't a long list. */
-  const group = visibleItems.filter((i) => MORNING_GROUP_IDS.includes(i.id));
-  const rest = visibleItems.filter((i) => !MORNING_GROUP_IDS.includes(i.id));
-  const groupDone = group.filter((i) => !!day?.life?.[i.id]).length;
   const renderRow = (item: LifeItem) =>
     item.id === PEPTIDE_SUPPS_ID ? (
       <PeptideCheckin key={item.id} date={date} day={day} />
     ) : (
       <div key={item.id} className="space-y-2">
-        <Row
-          testId={`life-${item.id}`}
-          label={item.checkin ? "Monday check-in" : item.label}
-          sub={item.note}
-          checked={!!day?.life?.[item.id]}
-          onChange={(v) => setLife(item.id, v)}
-          privateItem={item.private}
-        />
+        {item.id === "l-gym" ? (
+          <div
+            data-testid="life-l-gym"
+            data-checked={!!(day?.gymDone || day?.runDone || day?.life?.["l-gym"])}
+            className={`rounded-2xl border px-3 py-2.5 ${day?.gymDone || day?.runDone || day?.life?.["l-gym"] ? "border-accent/60 bg-accent/10" : "border-line bg-card-2"}`}
+          >
+            <span className="block text-[17px] font-semibold leading-tight">Gym</span>
+          </div>
+        ) : (
+          <Row
+            testId={`life-${item.id}`}
+            label={item.checkin ? "Monday check-in" : item.label}
+            sub={item.note}
+            checked={!!day?.life?.[item.id]}
+            onChange={(v) => setLife(item.id, v)}
+            privateItem={item.private}
+          />
+        )}
+        {item.id === "l-running" && (
+          <input
+            type="text"
+            data-testid="running-note"
+            aria-label="What did you run today?"
+            className="field w-full"
+            placeholder="What did you run today?"
+            value={day?.runningNote ?? ""}
+            onChange={(e) => updateDay(date, (d) => void (d.runningNote = e.target.value))}
+          />
+        )}
         {item.id === "l-selfimage" && (
           <textarea
             data-testid="selfimage-text"
@@ -201,6 +209,44 @@ export default function DailyLife({ date }: { date: string }) {
         )}
         {item.id === "l-gym" && (
           <>
+            <div className="grid grid-cols-2 gap-2" data-testid="gym-choices">
+              {[
+                { key: "gym" as const, label: "Gym", on: !!day?.gymDone, testId: "gym-done-check" },
+                { key: "run" as const, label: "Running", on: !!day?.runDone, testId: "gym-run-check" },
+              ].map((c) => (
+                <label
+                  key={c.key}
+                  data-testid={c.testId}
+                  data-checked={c.on}
+                  className={`flex min-h-12 cursor-pointer select-none items-center justify-center gap-2 rounded-2xl border px-3 py-2 text-sm font-semibold ${
+                    c.on ? "border-accent/60 bg-accent/10" : "border-line bg-card-2"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    className="peer sr-only"
+                    checked={c.on}
+                    onChange={(e) => {
+                      const on = e.target.checked;
+                      updateDay(date, (d) => {
+                        if (c.key === "gym") d.gymDone = on;
+                        else {
+                          d.runDone = on;
+                          if (on) d.run = true;
+                          else delete d.run;
+                        }
+                        const life = { ...(d.life ?? {}) };
+                        if (d.gymDone || d.runDone) life["l-gym"] = true;
+                        else delete life["l-gym"];
+                        d.life = life;
+                      });
+                    }}
+                  />
+                  <CheckBox checked={c.on} />
+                  {c.label}
+                </label>
+              ))}
+            </div>
             <button
               onClick={openWorkout}
               data-testid="start-today-workout"
@@ -217,15 +263,6 @@ export default function DailyLife({ date }: { date: string }) {
               </span>
               <ChevronRight size={18} />
             </button>
-            <Row
-              testId="life-run"
-              label="Running"
-              sub={`${runs} of ${data.settings.runWeeklyMin} runs this week${runDay ? " · run day" : ""}`}
-              checked={!!day?.run}
-              onChange={(v) =>
-                updateDay(date, (d) => void (v ? (d.run = true) : delete d.run))
-              }
-            />
             <div className="">
               {notesOpen ? (
                 <WorkoutNotes date={date} autoFocus id="home-workout-notes" />
@@ -320,47 +357,48 @@ export default function DailyLife({ date }: { date: string }) {
       )}
 
       <div className="space-y-2" data-testid="dl-list">
-        {group.length > 0 && (
-          <div
-            className="rounded-2xl border border-line bg-card-2"
-            data-testid="morning-group"
-          >
-            <button
-              type="button"
-              onClick={() => setGroupOpen((o) => !o)}
-              aria-expanded={groupOpen}
-              aria-controls="morning-group-panel"
-              data-testid="morning-group-toggle"
-              className="flex min-h-14 w-full items-center gap-3 px-3 py-2.5 text-left"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block text-[17px] font-semibold leading-tight">
-                  Morning: Pray through Day trading
-                </span>
-                <span
-                  className="mt-0.5 block text-xs text-muted"
-                  data-testid="morning-group-count"
-                >
-                  {groupDone} of {group.length} done
-                </span>
-              </span>
-              <ChevronRight
-                size={20}
-                className={`shrink-0 text-muted transition-transform ${groupOpen ? "rotate-90" : ""}`}
-              />
-            </button>
-            {groupOpen && (
-              <div
-                id="morning-group-panel"
-                className="space-y-2 px-2 pb-2"
-                data-testid="morning-group-panel"
-              >
-                {group.map(renderRow)}
-              </div>
-            )}
-          </div>
-        )}
-        {rest.map(renderRow)}
+        {(() => {
+          const seen = new Set<string>();
+          const nodes: ReactNode[] = [];
+          for (const item of visibleItems) {
+            if (item.group && groupIds.has(item.group)) {
+              if (seen.has(item.group)) continue;
+              seen.add(item.group);
+              const meta = LIFE_GROUPS.find((g) => g.id === item.group)!;
+              const members = visibleItems.filter((i) => i.group === item.group);
+              const done = members.filter((i) => !!day?.life?.[i.id]).length;
+              const open = !!groupOpen[item.group];
+              nodes.push(
+                <div key={item.group} className="rounded-2xl border border-line bg-card-2" data-testid={`life-group-${item.group}`}>
+                  <button
+                    type="button"
+                    onClick={() => setGroupOpen((s) => ({ ...s, [item.group!]: !s[item.group!] }))}
+                    aria-expanded={open}
+                    aria-controls={`life-group-panel-${item.group}`}
+                    data-testid={`life-group-toggle-${item.group}`}
+                    className="flex min-h-14 w-full items-center gap-3 px-3 py-2.5 text-left"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[17px] font-semibold leading-tight">{meta.label}</span>
+                      <span className="mt-0.5 block text-xs text-muted" data-testid={`life-group-count-${item.group}`}>
+                        {done} of {members.length} done
+                      </span>
+                    </span>
+                    <ChevronRight size={20} className={`shrink-0 text-muted transition-transform ${open ? "rotate-90" : ""}`} />
+                  </button>
+                  {open && (
+                    <div id={`life-group-panel-${item.group}`} className="space-y-2 px-2 pb-2" data-testid={`life-group-panel-${item.group}`}>
+                      {members.map(renderRow)}
+                    </div>
+                  )}
+                </div>,
+              );
+            } else {
+              nodes.push(renderRow(item));
+            }
+          }
+          return nodes;
+        })()}
       </div>
 
       {(() => {

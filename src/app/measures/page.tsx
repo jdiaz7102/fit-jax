@@ -33,6 +33,8 @@ import type { MeasureEntry } from "@/lib/types";
 import type { BuiltinKey } from "@/lib/measures";
 import MeasureTrend from "@/components/MeasureTrend";
 import QuickWeeklyForm from "@/components/QuickWeeklyForm";
+import { BodyPhotos, PhotoCompare } from "@/components/PhotoList";
+import { LockIcon } from "@/components/Icons";
 import { PageHeader } from "@/components/ui";
 
 type Draft = {
@@ -209,7 +211,7 @@ export default function MeasuresPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Measurements" sub="Monthly check-in, plus a quick weekly log for body fat and BMI." />
+      <PageHeader title="Measurements" sub="Monthly weigh-in and Monthly pictures, plus a quick weekly log for body fat and BMI." />
 
       {nudge && (
         <p className="rounded-2xl bg-accent/10 px-3 py-2 text-sm" data-testid="measures-nudge">
@@ -294,6 +296,8 @@ export default function MeasuresPage() {
         </div>
         <p className="mt-1 text-xs text-muted">Weight is stored in pounds and body size in inches; these buttons only change how numbers are shown. Body fat and BMI are never converted.</p>
       </section>
+
+      <h2 className="font-display text-xl font-extrabold" data-testid="monthly-weigh-in-title">Monthly weigh-in</h2>
 
       <div className="grid grid-cols-1 gap-2">
         <button type="button" className="btn btn-primary min-h-12 w-full" data-testid="log-monthly" onClick={openNew}>
@@ -401,6 +405,20 @@ export default function MeasuresPage() {
           </section>
         );
       })}
+
+      <section className="rounded-3xl border border-line bg-card p-4" data-testid="monthly-pictures">
+        <h2 className="font-display text-xl font-extrabold">Monthly pictures</h2>
+        <p className="mb-3 flex items-center gap-1.5 text-xs text-muted">
+          <LockIcon size={14} /> Photos stay on this device only (never uploaded).
+        </p>
+        <PhotoAreaGate>
+          <BodyPhotos date={today} scope="month" listTestId="monthly-photo-list" emptyTestId="monthly-no-photos" />
+          <div className="mt-4">
+            <h3 className="mb-2 font-display text-sm font-bold uppercase tracking-wider">Compare</h3>
+            <PhotoCompare />
+          </div>
+        </PhotoAreaGate>
+      </section>
 
       <section className="rounded-3xl border border-line bg-card p-4">
         <h2 className="mb-2 font-display text-sm font-bold uppercase tracking-wider">History</h2>
