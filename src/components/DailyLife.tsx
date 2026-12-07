@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { updateDay, useAppData } from "@/lib/store";
 import { prettyDate, todayKey } from "@/lib/dates";
-import { activeLifeItems, isRunDay, lifeStreak, lifeSummary, runsThisWeek } from "@/lib/life";
+import { activeLifeItems, isRunDay, lifeStreak, lifeSummary, runsThisWeek, winningFilled, winningStreak } from "@/lib/life";
 import { suggestWorkout } from "@/lib/rotation";
 import { CheckBox } from "./ui";
 import { ChevronRight, DumbbellIcon, LockIcon } from "./Icons";
@@ -59,6 +59,8 @@ export default function DailyLife({ date }: { date: string }) {
   const day = data.days[date];
   const sum = lifeSummary(data, day, date);
   const streak = lifeStreak(data, today);
+  const winStreak = winningStreak(data, today);
+  const winDone = winningFilled(day);
   const [notesOpen, setNotesOpen] = useState(false);
   const setLife = (id: string, v: boolean) => updateDay(date, (d) => void (d.life = { ...(d.life ?? {}), [id]: v }));
 
@@ -124,7 +126,44 @@ export default function DailyLife({ date }: { date: string }) {
                 90 Day Reset
               </h3>
             )}
-            <Row testId={`life-${item.id}`} label={item.label} sub={item.note} checked={!!day?.life?.[item.id]} onChange={(v) => setLife(item.id, v)} privateItem={item.private} />
+            {item.id === "l-winning" ? (
+              <div
+                data-testid={`life-${item.id}`}
+                data-checked={winDone}
+                className={`rounded-2xl border px-3 py-2.5 transition-colors ${
+                  winDone ? "border-accent/60 bg-accent/10" : "border-line bg-card-2"
+                }`}
+              >
+                <div className="mb-2 flex items-baseline justify-between gap-2">
+                  <span className={`text-[17px] font-semibold leading-tight ${winDone ? "text-fg/80" : ""}`}>{item.label}</span>
+                  {winStreak > 0 && (
+                    <span className="shrink-0 text-xs text-muted" data-testid="winning-streak-count">
+                      {winStreak}-day streak
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  data-testid="winning-streak-input"
+                  aria-label="Why today was a win"
+                  className="field w-full"
+                  placeholder="Why today was a win"
+                  value={day?.winningNote ?? ""}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    updateDay(date, (d) => {
+                      d.winningNote = value;
+                      const life = { ...(d.life ?? {}) };
+                      if (value.trim()) life[item.id] = true;
+                      else delete life[item.id];
+                      d.life = life;
+                    });
+                  }}
+                />
+              </div>
+            ) : (
+              <Row testId={`life-${item.id}`} label={item.label} sub={item.note} checked={!!day?.life?.[item.id]} onChange={(v) => setLife(item.id, v)} privateItem={item.private} />
+            )}
             {item.id === "l-reflect" && (
               <div className="rounded-2xl border border-line bg-card-2 p-3" data-testid="reflection">
                 <ul className="mb-2 list-disc space-y-0.5 pl-5 text-sm">

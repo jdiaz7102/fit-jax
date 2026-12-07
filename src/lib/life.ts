@@ -72,11 +72,37 @@ export interface LifeSummary {
  * Counts the active checklist items, plus Running only on scheduled run days.
  * Laser facial (monthly) never counts.
  */
+export const WINNING_ID = "l-winning";
+
+/** A Winning Streak day counts when the line is non-empty (whitespace-only does not count). */
+export function winningFilled(day: DayLog | undefined): boolean {
+  return !!day?.winningNote?.trim();
+}
+
+export function lifeItemDone(day: DayLog | undefined, item: LifeItem): boolean {
+  if (item.id === WINNING_ID) return winningFilled(day);
+  return !!day?.life?.[item.id];
+}
+
+/**
+ * Consecutive Winning Streak entries ending today (or yesterday if today's line is still empty).
+ */
+export function winningStreak(data: AppData, today: string): number {
+  let d = today;
+  if (!winningFilled(data.days[d])) d = addDays(d, -1);
+  let n = 0;
+  while (n < 3650 && winningFilled(data.days[d])) {
+    n++;
+    d = addDays(d, -1);
+  }
+  return n;
+}
+
 export function lifeSummary(data: AppData, day: DayLog | undefined, date: string): LifeSummary {
   const items = activeLifeItems(data, date);
   const runCounts = isRunDay(data, date);
   const total = items.length + (runCounts ? 1 : 0);
-  const done = items.filter((i) => day?.life?.[i.id]).length + (runCounts && day?.run ? 1 : 0);
+  const done = items.filter((i) => lifeItemDone(day, i)).length + (runCounts && day?.run ? 1 : 0);
   const pct = total ? Math.round((done / total) * 100) : 0;
   let status: DayStatus = "empty";
   if (total && done === total) status = "complete";

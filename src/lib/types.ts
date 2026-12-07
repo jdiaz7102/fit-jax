@@ -208,6 +208,8 @@ export interface DayLog {
   bodyFatDone?: boolean;
   /** Home Daily Goals values for this date (id → boolean for check, number for count/number). */
   trackers?: Record<string, number | boolean>;
+  /** Evening Winning Streak: one line on why this day was a win. */
+  winningNote?: string;
   /** Daily Life checklist, item id → done */
   life?: Record<string, boolean>;
   /** Weekly schedule checklist for this date, item id → done. A new date starts empty. */

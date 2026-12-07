@@ -19,7 +19,7 @@ export function normalizeData(input: unknown): AppData {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !isObj(v)) continue;
       const base = emptyDay();
       const day = v as Partial<DayLog>;
-      days[k] = {
+      const rec: DayLog = {
         ...base,
         ...day,
         meals: { ...base.meals, ...(isObj(day.meals) ? day.meals : {}) },
@@ -32,6 +32,9 @@ export function normalizeData(input: unknown): AppData {
         schedule: isObj(day.schedule) ? (day.schedule as Record<string, boolean>) : {},
         additional: isObj(day.additional) ? (day.additional as DayLog["additional"]) : {},
       };
+      if (typeof day.winningNote === "string") rec.winningNote = day.winningNote;
+      else delete rec.winningNote;
+      days[k] = rec;
     }
   }
   const arr = <T,>(x: unknown, fb: T[]): T[] => (Array.isArray(x) ? (x as T[]) : fb);

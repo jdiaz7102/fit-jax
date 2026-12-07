@@ -66,18 +66,18 @@ describe("migrations", () => {
   });
 });
 
-import { lifeSummary, lifeStreak, runsThisWeek, calendarWeekStart } from "@/lib/life";
+import { lifeSummary, lifeStreak, runsThisWeek, calendarWeekStart, winningStreak } from "@/lib/life";
 import { LIFE_ITEMS } from "@/lib/defaults";
 
 describe("Daily Life", () => {
   const data = createDefaultData();
-  it("has the agreed order, Pray first (original 10 unchanged; 90 Day Reset items after)", () => {
-    expect(data.lifeItems.slice(0, 10).map((i) => i.label)).toEqual([
+  it("has the agreed order, Pray first (original 10 unchanged; Winning Streak next; 90 Day Reset items after)", () => {
+    expect(data.lifeItems.slice(0, 11).map((i) => i.label)).toEqual([
       "Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Neck work",
-      "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge",
+      "Foot scrub", "Red light therapy mask", "Self image", "Cold plunge", "Winning Streak",
     ]);
-    expect(data.lifeItems.slice(10).map((i) => i.label)).toEqual([
-      "Pray for others", "Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook",
+    expect(data.lifeItems.slice(11).map((i) => i.label)).toEqual([
+      "Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook",
       "Read one chapter of a physical book", "Complete the Money Workbook", "Thirty minutes of quiet time / red light mask", "Cook or meal prep",
       "Work towards your wealth & success", "Dictionary word of the week", "Pay self",
       "Grounding outdoors: nature", "Church", "Weekly reflection (journal entry)",
@@ -90,9 +90,9 @@ describe("Daily Life", () => {
   });
   it("running counts only on scheduled run days (Mon/Wed/Fri)", () => {
     const thu = "2026-12-03", fri = "2026-12-04";
-    expect(lifeSummary(data, undefined, thu).total).toBe(9); // 7 daily + trading + BUL; no cold on Thursday
-    expect(lifeSummary(data, undefined, fri).total).toBe(9); // no Day trading, no cold on Friday; run still counts
-    const all = { ...emptyDay(), life: Object.fromEntries(LIFE_ITEMS.map((i) => [i.id, true])) };
+    expect(lifeSummary(data, undefined, thu).total).toBe(10); // 8 daily (incl. Winning Streak) + trading + BUL; no cold on Thursday
+    expect(lifeSummary(data, undefined, fri).total).toBe(10); // no Day trading, no cold on Friday; run still counts
+    const all = { ...emptyDay(), life: Object.fromEntries(LIFE_ITEMS.map((i) => [i.id, true])), winningNote: "a win" };
     expect(lifeSummary(data, all, thu).status).toBe("complete");
     expect(lifeSummary(data, all, fri).status).toBe("partial");
     expect(lifeSummary(data, { ...all, run: true }, fri).status).toBe("complete");
@@ -122,7 +122,7 @@ describe("Daily Life", () => {
     expect(n.settings.laserReminderEnabled).toBe(false);
     expect(n.settings.laserDay).toBe(3);
     expect(n.laserDone["2026-12"]).toBe("2026-12-03");
-    expect(lifeSummary(n, undefined, "2026-12-03").total).toBe(9);
+    expect(lifeSummary(n, undefined, "2026-12-03").total).toBe(10);
   });
   it("Neck stretch default note is 'Neck correction'", () => {
     expect(data.lifeItems.find((i) => i.id === "l-neck")?.note).toBe("Neck correction");
@@ -243,13 +243,51 @@ describe("Daily Life", () => {
     expect(n.lifeItems.some((i) => i.id === "l-posture")).toBe(false);
     expect(n.lifeItems.map((i) => i.id)).not.toContain("l-posture");
     expect(n.days["2026-12-03"].life?.["l-posture"]).toBe(true); // kept in the day log, unused
-    expect(lifeSummary(n, n.days["2026-12-03"], "2026-12-03")).toMatchObject({ done: 1, total: 9 });
+    expect(lifeSummary(n, n.days["2026-12-03"], "2026-12-03")).toMatchObject({ done: 1, total: 10 });
   });
   it("streak counts consecutive complete days", () => {
     const d = createDefaultData();
-    const all = () => ({ ...emptyDay(), life: Object.fromEntries(LIFE_ITEMS.map((i) => [i.id, true])), run: true });
+    const all = () => ({ ...emptyDay(), life: Object.fromEntries(LIFE_ITEMS.map((i) => [i.id, true])), winningNote: "a win", run: true });
     d.days = { "2026-12-01": all(), "2026-12-02": all() };
     expect(lifeStreak(d, "2026-12-03")).toBe(2);
+  });
+});
+
+describe("DATA_REV 18 Winning Streak", () => {
+  it("adds l-winning to older stores and keeps existing day logs", () => {
+    const n = normalizeData(oldRev1());
+    expect(n.rev).toBe(DATA_REV);
+    expect(n.lifeItems.find((i) => i.id === "l-winning")).toMatchObject({ label: "Winning Streak", active: true });
+    expect(n.lifeItems.findIndex((i) => i.id === "l-winning")).toBe(10);
+    expect(n.days["2026-11-02"].morning["m-coffee"]).toBe(true);
+  });
+  it("preserves a stored winning note and counts it as done only when non-empty", () => {
+    const base = createDefaultData();
+    const n = normalizeData({
+      ...base,
+      rev: 17,
+      days: {
+        "2026-12-06": { ...emptyDay(), winningNote: "Finished my workout" },
+        "2026-12-07": { ...emptyDay(), winningNote: "   " },
+      },
+    });
+    expect(n.days["2026-12-06"].winningNote).toBe("Finished my workout");
+    expect(lifeSummary(n, n.days["2026-12-06"], "2026-12-06").done).toBe(1);
+    expect(lifeSummary(n, n.days["2026-12-07"], "2026-12-07").done).toBe(0);
+  });
+  it("streak counts consecutive filled days, using yesterday if today is empty", () => {
+    const d = createDefaultData();
+    d.days = {
+      "2026-12-04": { ...emptyDay(), winningNote: "win" },
+      "2026-12-05": { ...emptyDay(), winningNote: "win" },
+      "2026-12-06": { ...emptyDay(), winningNote: "win" },
+    };
+    expect(winningStreak(d, "2026-12-07")).toBe(3);
+    expect(winningStreak(d, "2026-12-06")).toBe(3);
+    d.days["2026-12-07"] = { ...emptyDay(), winningNote: "today" };
+    expect(winningStreak(d, "2026-12-07")).toBe(4);
+    delete d.days["2026-12-05"];
+    expect(winningStreak(d, "2026-12-07")).toBe(2); // gap on the 5th breaks the earlier days off
   });
 });
 
@@ -301,7 +339,7 @@ describe("DATA_REV 17 workout plan", () => {
   it("updates untouched stock items, trims cut ones, and keeps edited and custom exercises", () => {
     const n = normalizeData(rev16());
     expect(n.rev).toBe(DATA_REV);
-    expect(DATA_REV).toBe(17);
+    expect(DATA_REV).toBe(18);
     const w1 = n.workouts.find((w) => w.id === "w1")!;
     expect(w1.exercises.map((e) => e.id)).toEqual(["w1-warm", "w1-hipthrust", "w1-legpress", "w1-custom", "w1-hkr"]);
     const get = (id: string) => w1.exercises.find((e) => e.id === id)!;

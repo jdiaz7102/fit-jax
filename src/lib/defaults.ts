@@ -160,7 +160,7 @@ export function waterCheckLabel(hhmm: string, oz = 10): string {
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
  *  5 = Breakfast rename, Self image + privacy, Weights, home Daily Goals, supplement stack, peptide/supplement calendar marks, monthly+weekly Measurements. */
-export const DATA_REV = 17;
+export const DATA_REV = 18;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -173,6 +173,7 @@ export const DATA_REV = 17;
 /** 15 = Timed Water checklist (10 × 10 oz). Stock hydration reminder times move to the new slots when they still match the prior defaults. Existing servings, extras, and the Dec 7 reset start are left in place. */
 /** 16 = Drop the 10,000+ steps daily goal (g-steps) and the home Daily Goals Water tracker. Stored steps history, stepsGoal, servings, and water extras are left in place. */
 /** 17 = Workout plan: 3×8 on rep-based lifts, 6–8 exercises per day, progression + deload notes. Stored stock exercises that still match the old defaults are updated or trimmed; edited and custom exercises, logs, and weights are left in place. */
+/** 18 = Winning Streak (l-winning): a daily evening one-line entry at the end of the Daily Life (non-reset) items. Existing items and day logs are left in place. */
 
 /** Daily Life checklist, in Jax's order. Running (weekly goal) shows after Gym. */
 export const WEEKDAYS_MON_THU = [1, 2, 3, 4];
@@ -202,6 +203,7 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-redlight", label: "Red light therapy mask", note: "Anytime, day or night.", active: true },
   { id: "l-selfimage", label: "Self image", note: "Take a moment to check in with how you see yourself today.", active: true, private: true },
   { id: "l-cold", label: "Cold plunge", active: true, days: COLD_PLUNGE_DAYS },
+  { id: "l-winning", label: "Winning Streak", active: true },
   // 90 Day Reset section (applies from the reset start date)
   { id: "l-pray-meal", label: "Pray before I eat", active: true, reset: true },
   { id: "l-bible", label: "Read 1 page of the Bible", active: true, reset: true },

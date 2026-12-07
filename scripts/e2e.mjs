@@ -74,8 +74,8 @@ const labels = (await page.locator('[data-testid^="life-l-"] span.font-semibold'
 // Weekday-aware: Day trading is Mon-Thu only; Breakup Lounge work is every day; 90 Day Reset items start 2026-12-07.
 const wd = now.getDay();
 const RESET_START = "2026-12-07";
-const orig10 = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Red light therapy mask", "Self image", "Cold plunge"];
-const resetDaily = ["Pray for others", "Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook", "Complete the Money Workbook", "Thirty minutes of quiet time / red light mask", "Cook or meal prep", "Work towards your wealth & success"];
+const orig10 = ["Pray", "Day trading", "Gym", "Breakup Lounge work", "Stretching (30 minutes minimum)", "Red light therapy mask", "Self image", "Cold plunge", "Winning Streak"];
+const resetDaily = ["Pray before I eat", "Read 1 page of the Bible", "Listen to 1 chapter of an audiobook", "Complete the Money Workbook", "Thirty minutes of quiet time / red light mask", "Cook or meal prep", "Work towards your wealth & success"];
 const resetWeekday = (w) => ({ 1: ["Dictionary word of the week"], 2: ["Dictionary word of the week"], 3: ["Dictionary word of the week"], 4: ["Dictionary word of the week", "Pay self"], 5: [], 6: ["Grounding outdoors: nature"], 0: ["Church", "Weekly reflection (journal entry)"] })[w];
 const expectedFor = (w, date) => [...orig10.filter((l) => {
   if (l === "Day trading") return w >= 1 && w <= 4;
@@ -122,6 +122,9 @@ const otherDate = await page.getByTestId("dl-date").innerText();
 ok("tapping another day switches the checklist in place", page.url() === urlBefore && (await page.getByTestId("dl-count").innerText()).startsWith("0 of") && (await page.getByTestId("back-to-today").isVisible()), `${other} → ${otherDate}`);
 await page.getByTestId("back-to-today").click();
 ok("back to today", (await page.getByTestId("dl-count").innerText()).startsWith("3 of"));
+await page.getByTestId("winning-streak-input").fill("Crushed my workout");
+await page.waitForTimeout(200);
+ok("Winning Streak saves a line, counts as done, and shows a 1-day streak", (await page.getByTestId("life-l-winning").getAttribute("data-checked")) === "true" && (await page.getByTestId("winning-streak-input").inputValue()) === "Crushed my workout" && (await page.getByTestId("winning-streak-count").innerText()) === "1-day streak");
 
 // 4. Running markers (monthly laser facial is retired)
 ok("calendar marks scheduled run days", (await page.locator('[data-testid^="run-mark-"]').count()) >= 12);
@@ -209,15 +212,27 @@ ok("JSON export includes Daily Life, run, workout note, Day 6", bd.life?.["l-pra
 
 // Water section: collapsed by default, expands to 10 timed slots; header total is out of 100 oz
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
+// Earlier hydration checks may have left 10 oz on today; start this section from 0.
+await page.evaluate((d) => {
+  const raw = localStorage.getItem("fitjax:data:v1");
+  if (!raw) return;
+  const data = JSON.parse(raw);
+  if (data.days?.[d]) {
+    data.days[d].servings = [];
+    data.days[d].waterExtras = [];
+    localStorage.setItem("fitjax:data:v1", JSON.stringify(data));
+  }
+}, today);
+await page.reload({ waitUntil: "networkidle" });
 const waterToggle = page.getByTestId("water-toggle");
 ok("Water section sits on the home page", await page.getByTestId("water-section").isVisible());
 ok("Water starts collapsed", (await waterToggle.getAttribute("aria-expanded")) === "false" && (await page.getByTestId("water-checklist").count()) === 0);
-ok("Water header shows 0/100 oz", /0\s*\/\s*100 oz/.test(await page.getByTestId("water-section-total").innerText()), await page.getByTestId("water-section-total").innerText());
+ok("Water header shows 0/100 oz", /^0\s*\/\s*100 oz$/.test((await page.getByTestId("water-section-total").innerText()).trim()), await page.getByTestId("water-section-total").innerText());
 await waterToggle.click();
 ok("Water expands to 10 timed items", (await waterToggle.getAttribute("aria-expanded")) === "true" && (await page.getByTestId("water-checklist").isVisible()) && (await page.locator("[data-testid^=water-slot-]").count()) === 10);
 ok("first slot is 7 AM", /7 AM/.test(await page.getByTestId("water-slot-1").innerText()));
 await page.getByTestId("water-slot-1").click();
-ok("checking 7 AM adds 10 oz to the header total", /10\s*\/\s*100 oz/.test(await page.getByTestId("water-section-total").innerText()), await page.getByTestId("water-section-total").innerText());
+ok("checking 7 AM adds 10 oz to the header total", /^10\s*\/\s*100 oz$/.test((await page.getByTestId("water-section-total").innerText()).trim()), await page.getByTestId("water-section-total").innerText());
 await waterToggle.click();
 ok("Water collapses again and hides the checklist", (await waterToggle.getAttribute("aria-expanded")) === "false" && (await page.getByTestId("water-checklist").count()) === 0);
 
@@ -230,7 +245,9 @@ await page.getByTestId("custom-goal").fill("Read");
 await page.getByTestId("add-custom-goal").click();
 ok("custom goal starts unchecked", /0 of 1/.test(await page.getByTestId("goals-count").innerText()), await page.getByTestId("goals-count").innerText());
 await shot("06-goals-partial");
-await page.locator("[data-testid^=goal-check-]").click();
+const goalRow = page.locator("li[data-testid^=goal-]").first();
+await goalRow.scrollIntoViewIfNeeded();
+await goalRow.click();
 ok("custom goal completes when checked", /1 of 1/.test(await page.getByTestId("goals-count").innerText()), await page.getByTestId("goals-count").innerText());
 await shot("07-goals-complete");
 const otherDay = (await page.locator("[data-testid^=day-2026-12-]").filter({ hasNot: page.locator("[aria-current=date]") }).first().getAttribute("data-testid"));
@@ -388,7 +405,7 @@ await ctx.setOffline(true);
 await page.goto(BASE + "/").catch(() => {});
 await page.getByTestId("daily-life").waitFor({ timeout: 8000 }).catch(() => {});
 const offCount = await page.getByTestId("dl-count").innerText().catch(() => "");
-ok("works offline (service worker, data intact)", offCount.startsWith(`${3 + ([1, 3, 5].includes(wd) ? 1 : 0)} of`), offCount);
+ok("works offline (service worker, data intact)", offCount.startsWith(`${3 + 1 + ([1, 3, 5].includes(wd) ? 1 : 0)} of`), offCount); // 3 checks + Winning Streak + run on Mon/Wed/Fri
 await ctx.setOffline(false);
 
 // 8b. Denied notification permission is handled clearly
@@ -422,9 +439,9 @@ ok("90 Day Reset section lists the new items in order", (await page.getByTestId(
 const labels2 = (await page.locator('[data-testid^="life-l-"] span.font-semibold').allInnerTexts()).map((t) => t.trim());
 ok("checklist now has the reset items for today's weekday, originals untouched", JSON.stringify(labels2) === JSON.stringify(expectedFor(wd, "9999-12-31")), labels2.join(" | "));
 ok("calendar marks Day 1 with a D1 marker", (await page.getByTestId(`reset-mark-${today}`).innerText()) === "D1");
-await page.getByTestId("life-l-pray-others").click();
+await page.getByTestId("life-l-pray-meal").click();
 await page.waitForTimeout(250);
-ok("a new reset item checks with one tap and persists", (await page.getByTestId("life-l-pray-others").getAttribute("data-checked")) === "true");
+ok("a new reset item checks with one tap and persists", (await page.getByTestId("life-l-pray-meal").getAttribute("data-checked")) === "true");
 // weekday-only behaviour via the calendar: pick a Saturday and a Sunday in the current month
 const dayCells = await page.locator('[data-testid^="day-20"], [data-testid="day-today"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
 const dateOf = (id) => (id === "day-today" ? today : id.slice(4));

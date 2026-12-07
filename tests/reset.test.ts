@@ -24,7 +24,7 @@ function rev5(): Partial<AppData> {
 
 describe("DATA_REV 6 migration", () => {
   it("bumps the revision and adds the 90 Day Reset items after the originals", () => {
-    expect(DATA_REV).toBe(17);
+    expect(DATA_REV).toBe(18);
     const n = normalizeData(rev5());
     expect(n.rev).toBe(DATA_REV);
     expect(n.lifeItems.length).toBe(LIFE_ITEMS.length);
@@ -120,9 +120,9 @@ describe("day applicability", () => {
   });
   it("completion counts new items only on days they apply", () => {
     // Before the reset: 8 always-on items (7 daily + BUL every day; cold plunge is Mon/Tue/Wed/Sat) + trading Mon-Thu
-    expect(lifeSummary(d, undefined, "2026-12-06").total).toBe(8); // Sunday: 7 + BUL, no trading/cold
-    expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(9); // Thursday: 7 + trading + BUL, no cold, no run
-    // Reset days: 7 daily + BUL + 9 daily reset = 17; + cold Mon/Tue/Wed/Sat; + trading Mon-Thu; + dict Mon-Thu; + run Mon/Wed/Fri; + payday Thu + grounding Sat + church/reflection Sun
+    expect(lifeSummary(d, undefined, "2026-12-06").total).toBe(9); // Sunday: 8 daily (incl. Winning Streak) + BUL, no trading/cold
+    expect(lifeSummary(d, undefined, "2026-12-03").total).toBe(10); // Thursday: 8 daily + trading + BUL, no cold, no run
+    // Reset days: 8 daily (incl. Winning Streak) + BUL + 8 daily reset = 17; + cold Mon/Tue/Wed/Sat; + trading Mon-Thu; + dict Mon-Thu; + run Mon/Wed/Fri; + payday Thu + grounding Sat + church/reflection Sun
     expect(lifeSummary(d, undefined, TUE).total).toBe(17 + 1 + 1 + 1); // Tue: cold, trading, dict (BUL in the 17)
     expect(lifeSummary(d, undefined, MON).total).toBe(17 + 1 + 1 + 1 + 1); // + run
     expect(lifeSummary(d, undefined, THU).total).toBe(17 + 1 + 1 + 1); // trading + dict + payday (no cold, no run)
@@ -134,13 +134,14 @@ describe("day applicability", () => {
     const n = normalizeData(rev5());
     const sat = lifeSummary(n, n.days["2026-12-05"], "2026-12-05");
     expect(sat.done).toBe(1); // Breakup Lounge work now applies on Saturday; the check-off is kept
-    expect(sat.total).toBe(8); // cold plunge was turned off in this saved store; BUL applies daily
+    expect(sat.total).toBe(9); // cold plunge was turned off in this saved store; Winning Streak + BUL apply daily
     expect(n.days["2026-12-05"].life?.["l-trading"]).toBe(true);
   });
   it("every item done on a day completes it", () => {
     const life = Object.fromEntries(LIFE_ITEMS.map((i) => [i.id, true]));
-    expect(lifeSummary(d, { ...emptyDay(), life, run: true }, FRI).status).toBe("complete");
-    expect(lifeSummary(d, { ...emptyDay(), life }, SUN).status).toBe("complete");
+    const win = { life, winningNote: "a win" };
+    expect(lifeSummary(d, { ...emptyDay(), ...win, run: true }, FRI).status).toBe("complete");
+    expect(lifeSummary(d, { ...emptyDay(), ...win }, SUN).status).toBe("complete");
   });
 });
 
