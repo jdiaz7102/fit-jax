@@ -203,7 +203,6 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-selfimage", label: "Self image", note: "Take a moment to check in with how you see yourself today.", active: true, private: true },
   { id: "l-cold", label: "Cold plunge", active: true, days: COLD_PLUNGE_DAYS },
   // 90 Day Reset section (applies from the reset start date)
-  { id: "l-pray-others", label: "Pray for others", active: true, reset: true },
   { id: "l-pray-meal", label: "Pray before I eat", active: true, reset: true },
   { id: "l-bible", label: "Read 1 page of the Bible", active: true, reset: true },
   { id: "l-audiobook", label: "Listen to 1 chapter of an audiobook", active: true, reset: true },
