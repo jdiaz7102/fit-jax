@@ -308,4 +308,6 @@ export interface LifeItem {
   days?: number[];
   /** Part of the 90 Day Reset section; applies from the reset start date on. */
   reset?: boolean;
+  /** Shown only on 90 Day Reset check-in days (Day 1, 30, 60, 90). */
+  checkin?: boolean;
 }

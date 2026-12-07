@@ -22,6 +22,10 @@ export function activeLifeItems(data: AppData, date?: string) {
 export function lifeItemApplies(data: AppData, item: LifeItem, date: string): boolean {
   if (item.days && item.days.length && !item.days.includes(fromKey(date).getDay())) return false;
   if (item.reset && date < data.settings.resetStart) return false;
+  if (item.checkin) {
+    const n = Math.round((fromKey(date).getTime() - fromKey(data.settings.resetStart).getTime()) / 86400000) + 1;
+    if (![1, 30, 60, 90].includes(n)) return false;
+  }
   return true;
 }
 

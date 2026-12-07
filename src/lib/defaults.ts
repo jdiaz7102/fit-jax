@@ -154,12 +154,12 @@ export function waterCheckTimeLabel(hhmm: string): string {
 
 /** Checklist label for a hydration slot, e.g. "7 AM — 10 oz water". */
 export function waterCheckLabel(hhmm: string, oz = 10): string {
-  return `${waterCheckTimeLabel(hhmm)} — ${oz} oz water${hhmm === LEMON_WATER_TIME ? " + a little lemon" : ""}`;
+  return `${waterCheckTimeLabel(hhmm)} — ${oz} oz water${hhmm === LEMON_WATER_TIME ? " + 🍋 lemon" : ""}`;
 }
 
 /** The first hydration slot (7 AM) adds a light lemon cue; all others are plain water. */
 export const LEMON_WATER_TIME = "07:00";
-export const LEMON_WATER_LABEL = "Water break — 10 oz + a little lemon";
+export const LEMON_WATER_LABEL = "Water break — 10 oz + 🍋 lemon";
 
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
@@ -167,7 +167,8 @@ export const LEMON_WATER_LABEL = "Water break — 10 oz + a little lemon";
 /** 19 = Morning sunlight (l-sunlight): a daily morning item right after Pray at the top of Daily Life. */
 /** 20 = Standalone "Red light therapy mask" (l-redlight) removed (kept inside "Thirty minutes of quiet time / red light mask"); Winning Streak moves to the very end, after the 90 Day Reset items. */
 /** 21 = Inversion table (l-inversion): a daily item directly under Cold plunge. */
-export const DATA_REV = 21;
+/** 22 = Day 1/30/60/90 check-in (l-checkin) first in the 90 Day Reset section on check-in days; Winning Streak renders at the very bottom of Daily Life; 7 AM water label uses the lemon emoji. */
+export const DATA_REV = 22;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -212,6 +213,7 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-cold", label: "Cold plunge", active: true, days: COLD_PLUNGE_DAYS },
   { id: "l-inversion", label: "Inversion table", active: true },
   // 90 Day Reset section (applies from the reset start date)
+  { id: "l-checkin", label: "Check-in", note: "Progress photo, weigh-in, body fat, BMI, measurements", active: true, reset: true, checkin: true },
   { id: "l-pray-meal", label: "Pray before I eat", active: true, reset: true },
   { id: "l-bible", label: "Read 1 page of the Bible", active: true, reset: true },
   { id: "l-audiobook", label: "Listen to 1 chapter of an audiobook", active: true, reset: true },
@@ -225,7 +227,7 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-grounding", label: "Grounding outdoors: nature", active: true, reset: true, days: [6] },
   { id: "l-church", label: "Church", active: true, reset: true, days: [0] },
   { id: "l-reflect", label: "Weekly reflection (journal entry)", active: true, reset: true, days: [0] },
-  // Last item of the day, after the 90 Day Reset section.
+  // Last item of the day: rendered at the very bottom of Daily Life, below supplements.
   { id: "l-winning", label: "Winning Streak", active: true },
 ];
 export const MORNING_HABITS = [
