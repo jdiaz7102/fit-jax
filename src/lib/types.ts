@@ -3,7 +3,8 @@ export type Theme = "dark" | "light";
 export type Meal = "breakfast" | "lunch" | "dinner" | "snack";
 export type Slot = "morning" | "afternoon" | "evening";
 export type ExerciseSection = "warmup" | "main" | "cardio" | "core" | "finish";
-export type PhotoAngle = "front" | "side" | "back";
+/** "scale" is the Monday check-in scale readout photo (not shown in the body-photo compare). */
+export type PhotoAngle = "front" | "side" | "back" | "scale" | "other";
 export type PeptideGroup = "morning" | "night";
 export type MeasurementMode = "weekly" | "daily";
 export type ReminderKind = "hydration" | "meal" | "supplement" | "custom";
@@ -202,6 +203,8 @@ export interface DayLog {
   notes: string;
   /** Optional short self-image reflection (Morning Routine) */
   selfImageNote?: string;
+  /** Daily Life "Self image" write-in (private; stripped from exports/backups without private items). */
+  selfImageText?: string;
   /** Daily peptide checklist (Peptide Log), compound name → taken/logged */
   peptideChecks?: Record<string, boolean>;
   /** Peptides supplements check-in (Daily Life), "morning:Name" / "night:Name" → taken */
@@ -241,6 +244,8 @@ export interface PhotoMeta {
   id: string;
   date: string;
   angle: PhotoAngle;
+  /** Optional typed label for "other" body photos (e.g. "Flex"). Missing on older photos. */
+  label?: string;
   mime: string;
   createdAt: string;
 }

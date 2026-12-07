@@ -20,6 +20,8 @@ export function stripPrivate(data: AppData): AppData {
   const ids = new Set(privateLifeIds(data));
   out.lifeItems = out.lifeItems.filter((i) => !ids.has(i.id));
   for (const day of Object.values(out.days)) {
+    // The Daily Life Self image write-in belongs to the private l-selfimage item.
+    delete day.selfImageText;
     if (!day.life) continue;
     for (const id of ids) delete day.life[id];
   }
@@ -46,6 +48,7 @@ export function preservePrivate(imported: AppData, current: AppData | null): App
     }
   }
   for (const [date, day] of Object.entries(current.days)) {
+    if (day.selfImageText) imported.days[date] = { ...(imported.days[date] ?? emptyDay()), selfImageText: day.selfImageText };
     if (!day.life) continue;
     let touched = false;
     const life = { ...(imported.days[date]?.life ?? {}) };

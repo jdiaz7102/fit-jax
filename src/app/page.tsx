@@ -10,9 +10,7 @@ import DailyLife from "@/components/DailyLife";
 import ResetCard from "@/components/ResetCard";
 import { resetMilestone } from "@/lib/reset";
 import DailyGoals from "@/components/DailyGoals";
-import WaterSection from "@/components/WaterSection";
 import MeasuresCard from "@/components/MeasuresCard";
-import WordOfWeek from "@/components/WordOfWeek";
 import { anyPeptideLogged } from "@/lib/peptides";
 import { anySupplementTaken } from "@/lib/supplements";
 
@@ -135,12 +133,6 @@ export default function HomePage() {
           </button>
         )}
         <DailyLife date={selected} />
-        <div className="mt-4">
-          <WaterSection date={selected} />
-        </div>
-        <div className="mt-4">
-          <WordOfWeek date={selected} />
-        </div>
         <div className="mt-4">
           <ResetCard date={selected} />
         </div>

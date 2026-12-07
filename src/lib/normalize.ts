@@ -325,7 +325,8 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
     // Rev 23: Pray carries no note or verse; Bible page and Pray before I eat sit directly under it.
     if (def.id === "l-pray") delete merged.note;
     // Rev 25: the Day N check-in item is only the progress photo and weigh-in.
-    if (def.id === "l-checkin" && existing?.note === "Progress photo, weigh-in, body fat, BMI, measurements") merged.note = def.note;
+    // Rev 27: weekly Monday check-in (days [1] comes from the default above); note is photo, weigh-in, body fat.
+    if (def.id === "l-checkin" && existing && (existing.note === "Progress photo, weigh-in, body fat, BMI, measurements" || existing.note === "Progress photo, weigh-in")) merged.note = def.note;
     if (def.id === "l-neck" && existing?.note === OLD_NECK_NOTE) merged.note = def.note;
     if (def.id === "l-neck" && existing && OLD_NECK_LABELS.includes(existing.label)) merged.label = def.label;
     if (def.id === "l-quiet" && existing && OLD_QUIET_LABELS.includes(existing.label)) merged.label = def.label;

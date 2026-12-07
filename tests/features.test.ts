@@ -87,6 +87,21 @@ describe("privacy export", () => {
   });
 });
 
+describe("privacy export: Self image write-in", () => {
+  it("strips selfImageText from backups without private items, keeps it with them, and restores it on import", () => {
+    const d = createDefaultData();
+    d.days["2026-12-07"] = { ...emptyDay(), selfImageText: "I see someone steady.", selfImageNote: "morning routine note" };
+    const stripped = buildBackup(d);
+    expect(stripped.data.days["2026-12-07"].selfImageText).toBeUndefined();
+    expect(JSON.stringify(stripped)).not.toContain("I see someone steady.");
+    expect(stripped.data.days["2026-12-07"].selfImageNote).toBe("morning routine note");
+    const full = buildBackup(d, undefined, { includePrivate: true });
+    expect(full.data.days["2026-12-07"].selfImageText).toBe("I see someone steady.");
+    const imported = parseBackup(JSON.stringify(stripped), d).data;
+    expect(imported.days["2026-12-07"].selfImageText).toBe("I see someone steady.");
+  });
+});
+
 describe("peptide bulk log", () => {
   it("logs remaining morning peptides without touching the night group, and undo is per date", () => {
     const d = createDefaultData();

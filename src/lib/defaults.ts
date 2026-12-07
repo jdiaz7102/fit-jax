@@ -170,9 +170,10 @@ export const LEMON_WATER_LABEL = "Water break — 10 oz + 🍋 lemon";
 /** 22 = Day 1/30/60/90 check-in (l-checkin) first in the 90 Day Reset section on check-in days; Winning Streak renders at the very bottom of Daily Life; 7 AM water label uses the lemon emoji. */
 /** 23 = Read 1 page of the Bible and Pray before I eat move directly under Pray (out of the 90 Day Reset); Pray loses any note. */
 /** 24 = Top order Pray, Pray before I eat, Morning sunlight, Bible page, Watch a sermon (new), Peptides supplements (new), then Day trading. */
+/** 27 = Navigation + home restructure: tabs Home, Workouts, Winning streak, Water, Word of the week, More; Pray..Day trading in one collapsible Morning group; check-in (l-checkin) is a weekly Monday check-in (days [1], label "Monday check-in", note "Progress photo, weigh-in, body fat") with Progress photos + Scale sections; photo kinds "scale" and "other" (+ optional label) added; DayLog.selfImageText (private Self image write-in) added, no data migration needed. Past milestone data is kept. */
 /** 26 = Peptides supplements (l-peptide-supps) opens a per-day peptide check-in from Jax's pasted schedule (stored in DayLog.peptideSched); Morning/Night groups, Full week toggle. No data migration needed. */
 /** 25 = Water reminders match Google Calendar one to one: stock slots r-water-1..10 at 07:00, 08:15, 09:30, 10:45, 12:00, 13:15, 14:30, 15:45, 17:00, 18:30 (10 oz each), switched on, missing slots restored. The Day N check-in item (l-checkin) note is just "Progress photo, weigh-in". */
-export const DATA_REV = 26;
+export const DATA_REV = 27;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -222,7 +223,7 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-cold", label: "Cold plunge", active: true, days: COLD_PLUNGE_DAYS },
   { id: "l-inversion", label: "Inversion table", active: true },
   // 90 Day Reset section (applies from the reset start date)
-  { id: "l-checkin", label: "Check-in", note: "Progress photo, weigh-in", active: true, reset: true, checkin: true },
+  { id: "l-checkin", label: "Check-in", note: "Progress photo, weigh-in, body fat", active: true, reset: true, checkin: true, days: [1] },
   { id: "l-audiobook", label: "Listen to 1 chapter of an audiobook", active: true, reset: true },
   { id: "l-book", label: "Read one chapter of a physical book", active: true, reset: true },
   { id: "l-money", label: "Complete the Money Workbook", active: true, reset: true },

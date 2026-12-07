@@ -9,8 +9,6 @@ import {
   lifeStreak,
   lifeSummary,
   runsThisWeek,
-  winningFilled,
-  winningStreak,
 } from "@/lib/life";
 import { suggestWorkout } from "@/lib/rotation";
 import { CheckBox } from "./ui";
@@ -18,10 +16,21 @@ import { ChevronRight, DumbbellIcon, LockIcon } from "./Icons";
 import WorkoutNotes from "./WorkoutNotes";
 import PeptideCheckin from "./PeptideCheckin";
 import { PEPTIDE_SUPPS_ID } from "@/lib/peptideSchedule";
+import type { LifeItem } from "@/lib/types";
+
+const MORNING_GROUP_IDS = [
+  "l-pray",
+  "l-pray-meal",
+  "l-sunlight",
+  "l-bible",
+  "l-sermon",
+  "l-peptide-supps",
+  "l-trading",
+];
 import Link from "next/link";
 import { peptideDaySummary } from "@/lib/peptides";
 import { supplementDaySummary } from "@/lib/supplements";
-import { resetMilestone, resetStatus } from "@/lib/reset";
+import { resetStatus } from "@/lib/reset";
 import { REFLECTION_PROMPTS } from "@/lib/defaults";
 
 function Row({
@@ -84,9 +93,8 @@ export default function DailyLife({ date }: { date: string }) {
   const day = data.days[date];
   const sum = lifeSummary(data, day, date);
   const streak = lifeStreak(data, today);
-  const winStreak = winningStreak(data, today);
-  const winDone = winningFilled(day);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [groupOpen, setGroupOpen] = useState(false);
   const setLife = (id: string, v: boolean) =>
     updateDay(date, (d) => void (d.life = { ...(d.life ?? {}), [id]: v }));
 
@@ -132,6 +140,123 @@ export default function DailyLife({ date }: { date: string }) {
   const runs = runsThisWeek(data, date);
   const rs = resetStatus(data, date);
   const note = day?.workoutNote;
+
+  const visibleItems = activeLifeItems(data, date).filter(
+    (item) =>
+      item.id !== "l-book" &&
+      item.id !== "l-neck" &&
+      item.id !== "l-foot" &&
+      item.id !== "l-winning",
+  );
+  /** Pray through Day trading collapse into one dropdown so the top of Home isn't a long list. */
+  const group = visibleItems.filter((i) => MORNING_GROUP_IDS.includes(i.id));
+  const rest = visibleItems.filter((i) => !MORNING_GROUP_IDS.includes(i.id));
+  const groupDone = group.filter((i) => !!day?.life?.[i.id]).length;
+  const renderRow = (item: LifeItem) =>
+    item.id === PEPTIDE_SUPPS_ID ? (
+      <PeptideCheckin key={item.id} date={date} day={day} />
+    ) : (
+      <div key={item.id} className="space-y-2">
+        <Row
+          testId={`life-${item.id}`}
+          label={item.checkin ? "Monday check-in" : item.label}
+          sub={item.note}
+          checked={!!day?.life?.[item.id]}
+          onChange={(v) => setLife(item.id, v)}
+          privateItem={item.private}
+        />
+        {item.id === "l-selfimage" && (
+          <textarea
+            data-testid="selfimage-text"
+            aria-label="Self image write-in"
+            className="field min-h-24 w-full leading-relaxed"
+            placeholder="How do you see yourself today?"
+            value={day?.selfImageText ?? ""}
+            onChange={(e) =>
+              updateDay(date, (d) => void (d.selfImageText = e.target.value))
+            }
+          />
+        )}
+        {item.id === "l-reflect" && (
+          <div
+            className="rounded-2xl border border-line bg-card-2 p-3"
+            data-testid="reflection"
+          >
+            <ul className="mb-2 list-disc space-y-0.5 pl-5 text-sm">
+              {REFLECTION_PROMPTS.map((q) => (
+                <li key={q}>{q}</li>
+              ))}
+            </ul>
+            <textarea
+              data-testid="reflection-text"
+              aria-label="Weekly reflection (journal entry)"
+              className="field min-h-32 leading-relaxed"
+              placeholder="Write your reflection. Saved in this day's notes."
+              value={day?.notes ?? ""}
+              onChange={(e) =>
+                updateDay(date, (d) => void (d.notes = e.target.value))
+              }
+            />
+          </div>
+        )}
+        {item.id === "l-gym" && (
+          <>
+            <button
+              onClick={openWorkout}
+              data-testid="start-today-workout"
+              className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-hot to-hot-deep px-4 py-2.5 text-left font-semibold text-white shadow-lg shadow-hot/20 active:scale-[0.99]"
+            >
+              <DumbbellIcon size={20} />
+              <span className="min-w-0 flex-1">
+                <span className="block leading-tight">{workoutTitle}</span>
+                {workoutSub && (
+                  <span className="block truncate text-sm font-medium text-white/85">
+                    {workoutSub}
+                  </span>
+                )}
+              </span>
+              <ChevronRight size={18} />
+            </button>
+            <Row
+              testId="life-run"
+              label="Running"
+              sub={`${runs} of ${data.settings.runWeeklyMin} runs this week${runDay ? " · run day" : ""}`}
+              checked={!!day?.run}
+              onChange={(v) =>
+                updateDay(date, (d) => void (v ? (d.run = true) : delete d.run))
+              }
+            />
+            <div className="">
+              {notesOpen ? (
+                <WorkoutNotes date={date} autoFocus id="home-workout-notes" />
+              ) : (
+                <button
+                  onClick={() => setNotesOpen(true)}
+                  data-testid="open-notes"
+                  className="flex min-h-12 w-full items-center gap-2 rounded-2xl border border-line px-4 py-2.5 text-left text-sm"
+                >
+                  <span className="font-semibold text-accent-ink">Notes</span>
+                  <span
+                    className="min-w-0 flex-1 truncate text-muted"
+                    data-testid="home-workout-note"
+                  >
+                    {note ? `Workout note: ${note}` : "Add a workout note"}
+                  </span>
+                </button>
+              )}
+              {notesOpen && (
+                <button
+                  className="mt-2 w-full py-2 text-sm text-muted"
+                  onClick={() => setNotesOpen(false)}
+                >
+                  Done
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    );
 
   return (
     <section
@@ -195,125 +320,47 @@ export default function DailyLife({ date }: { date: string }) {
       )}
 
       <div className="space-y-2" data-testid="dl-list">
-        {activeLifeItems(data, date)
-          .filter(
-            (item) =>
-              item.id !== "l-book" &&
-              item.id !== "l-neck" &&
-              item.id !== "l-foot" &&
-              item.id !== "l-winning",
-          )
-          .map((item) =>
-            item.id === PEPTIDE_SUPPS_ID ? (
-              <PeptideCheckin key={item.id} date={date} day={day} />
-            ) : (
-            <div key={item.id} className="space-y-2">
-              <Row
-                testId={`life-${item.id}`}
-                label={
-                  item.checkin
-                    ? `Day ${resetMilestone(data, date) ?? 1} check-in`
-                    : item.label
-                }
-                sub={item.note}
-                checked={!!day?.life?.[item.id]}
-                onChange={(v) => setLife(item.id, v)}
-                privateItem={item.private}
-              />
-              {item.id === "l-reflect" && (
-                <div
-                  className="rounded-2xl border border-line bg-card-2 p-3"
-                  data-testid="reflection"
+        {group.length > 0 && (
+          <div
+            className="rounded-2xl border border-line bg-card-2"
+            data-testid="morning-group"
+          >
+            <button
+              type="button"
+              onClick={() => setGroupOpen((o) => !o)}
+              aria-expanded={groupOpen}
+              aria-controls="morning-group-panel"
+              data-testid="morning-group-toggle"
+              className="flex min-h-14 w-full items-center gap-3 px-3 py-2.5 text-left"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[17px] font-semibold leading-tight">
+                  Morning: Pray through Day trading
+                </span>
+                <span
+                  className="mt-0.5 block text-xs text-muted"
+                  data-testid="morning-group-count"
                 >
-                  <ul className="mb-2 list-disc space-y-0.5 pl-5 text-sm">
-                    {REFLECTION_PROMPTS.map((q) => (
-                      <li key={q}>{q}</li>
-                    ))}
-                  </ul>
-                  <textarea
-                    data-testid="reflection-text"
-                    aria-label="Weekly reflection (journal entry)"
-                    className="field min-h-32 leading-relaxed"
-                    placeholder="Write your reflection. Saved in this day's notes."
-                    value={day?.notes ?? ""}
-                    onChange={(e) =>
-                      updateDay(date, (d) => void (d.notes = e.target.value))
-                    }
-                  />
-                </div>
-              )}
-              {item.id === "l-gym" && (
-                <>
-                  <button
-                    onClick={openWorkout}
-                    data-testid="start-today-workout"
-                    className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-hot to-hot-deep px-4 py-2.5 text-left font-semibold text-white shadow-lg shadow-hot/20 active:scale-[0.99]"
-                  >
-                    <DumbbellIcon size={20} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block leading-tight">
-                        {workoutTitle}
-                      </span>
-                      {workoutSub && (
-                        <span className="block truncate text-sm font-medium text-white/85">
-                          {workoutSub}
-                        </span>
-                      )}
-                    </span>
-                    <ChevronRight size={18} />
-                  </button>
-                  <Row
-                    testId="life-run"
-                    label="Running"
-                    sub={`${runs} of ${data.settings.runWeeklyMin} runs this week${runDay ? " · run day" : ""}`}
-                    checked={!!day?.run}
-                    onChange={(v) =>
-                      updateDay(
-                        date,
-                        (d) => void (v ? (d.run = true) : delete d.run),
-                      )
-                    }
-                  />
-                  <div className="">
-                    {notesOpen ? (
-                      <WorkoutNotes
-                        date={date}
-                        autoFocus
-                        id="home-workout-notes"
-                      />
-                    ) : (
-                      <button
-                        onClick={() => setNotesOpen(true)}
-                        data-testid="open-notes"
-                        className="flex min-h-12 w-full items-center gap-2 rounded-2xl border border-line px-4 py-2.5 text-left text-sm"
-                      >
-                        <span className="font-semibold text-accent-ink">
-                          Notes
-                        </span>
-                        <span
-                          className="min-w-0 flex-1 truncate text-muted"
-                          data-testid="home-workout-note"
-                        >
-                          {note
-                            ? `Workout note: ${note}`
-                            : "Add a workout note"}
-                        </span>
-                      </button>
-                    )}
-                    {notesOpen && (
-                      <button
-                        className="mt-2 w-full py-2 text-sm text-muted"
-                        onClick={() => setNotesOpen(false)}
-                      >
-                        Done
-                      </button>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-            ),
-          )}
+                  {groupDone} of {group.length} done
+                </span>
+              </span>
+              <ChevronRight
+                size={20}
+                className={`shrink-0 text-muted transition-transform ${groupOpen ? "rotate-90" : ""}`}
+              />
+            </button>
+            {groupOpen && (
+              <div
+                id="morning-group-panel"
+                className="space-y-2 px-2 pb-2"
+                data-testid="morning-group-panel"
+              >
+                {group.map(renderRow)}
+              </div>
+            )}
+          </div>
+        )}
+        {rest.map(renderRow)}
       </div>
 
       {(() => {
@@ -358,60 +405,6 @@ export default function DailyLife({ date }: { date: string }) {
                 </span>
               </Link>
             )}
-          </div>
-        );
-      })()}
-
-      {(() => {
-        const item = activeLifeItems(data, date).find(
-          (i) => i.id === "l-winning",
-        );
-        if (!item) return null;
-        return (
-          <div className="mt-3">
-            <div
-              data-testid={`life-${item.id}`}
-              data-checked={winDone}
-              className={`rounded-2xl border px-3 py-2.5 transition-colors ${
-                winDone
-                  ? "border-accent/60 bg-accent/10"
-                  : "border-line bg-card-2"
-              }`}
-            >
-              <div className="mb-2 flex items-baseline justify-between gap-2">
-                <span
-                  className={`text-[17px] font-semibold leading-tight ${winDone ? "text-fg/80" : ""}`}
-                >
-                  {item.label}
-                </span>
-                {winStreak > 0 && (
-                  <span
-                    className="shrink-0 text-xs text-muted"
-                    data-testid="winning-streak-count"
-                  >
-                    {winStreak}-day streak
-                  </span>
-                )}
-              </div>
-              <input
-                type="text"
-                data-testid="winning-streak-input"
-                aria-label="Why today was a win"
-                className="field w-full"
-                placeholder="Why today was a win"
-                value={day?.winningNote ?? ""}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  updateDay(date, (d) => {
-                    d.winningNote = value;
-                    const life = { ...(d.life ?? {}) };
-                    if (value.trim()) life[item.id] = true;
-                    else delete life[item.id];
-                    d.life = life;
-                  });
-                }}
-              />
-            </div>
           </div>
         );
       })()}

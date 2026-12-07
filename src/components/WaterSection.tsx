@@ -60,13 +60,13 @@ export function WaterChecklist({ date }: { date: string }) {
  * Home-screen Water section: collapsed by default.
  * The header is a full-width toggle showing the running total out of 100 oz (10 × 10 oz slots, plus extras).
  */
-export default function WaterSection({ date }: { date: string }) {
+export default function WaterSection({ date, defaultOpen = false }: { date: string; defaultOpen?: boolean }) {
   const data = useAppData()!;
   const day = data.days[date];
   const oz = data.settings.servingOz || 10;
   const total = waterOz(day, oz);
   const cap = HYDRATION_TIMES.length * oz;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
 
   return (
     <section className="rounded-3xl border border-line bg-card p-2" data-testid="water-section" aria-labelledby="water-title">

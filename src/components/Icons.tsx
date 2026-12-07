@@ -64,3 +64,9 @@ export const HomeIcon = ({ size, ...p }: P) => (
 export const MenuIcon = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M4 7h16M4 12h16M4 17h16" /></svg>
 );
+export const FlameIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M12 3c.5 3.2 4.5 5 4.5 10a4.5 4.5 0 0 1-9 0c0-2 1-3 2-4 .3 1.4 1 2 1.8 2.2C11.2 8.6 11 5.6 12 3z" /></svg>
+);
+export const BookIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /></svg>
+);

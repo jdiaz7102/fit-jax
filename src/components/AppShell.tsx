@@ -6,18 +6,21 @@ import { useAppData, getState, update } from "@/lib/store";
 import { todayKey } from "@/lib/dates";
 import { dueReminders, PEPTIDE_REMINDER_TEXT, peptideReminderDue, peptideReminderOn, reminderNotifyText } from "@/lib/reminders";
 import { ToastHost } from "./Toast";
-import { DumbbellIcon, HomeIcon, MenuIcon } from "./Icons";
+import { BookIcon, DropIcon, DumbbellIcon, FlameIcon, HomeIcon, MenuIcon } from "./Icons";
 import { LogoMark } from "./Logo";
 import { PhotoPinProvider } from "./PhotoPin";
 import { asset } from "@/lib/paths";
 
 /** Minimal nav: Home (calendar + today's checklist), Workouts, More (everything else). */
-const NAV = [
-  { href: "/", label: "Home", Icon: HomeIcon },
-  { href: "/workouts/", label: "Workouts", Icon: DumbbellIcon },
-  { href: "/more/", label: "More", Icon: MenuIcon },
+const NAV: { href: string; label: string; full: string; id: string; Icon: (p: { size?: number }) => ReactNode }[] = [
+  { href: "/", label: "Home", full: "Home", id: "home", Icon: HomeIcon },
+  { href: "/workouts/", label: "Workouts", full: "Workouts", id: "workouts", Icon: DumbbellIcon },
+  { href: "/streak/", label: "Streak", full: "Winning streak", id: "streak", Icon: FlameIcon },
+  { href: "/water/", label: "Water", full: "Water", id: "water", Icon: DropIcon },
+  { href: "/word/", label: "Word", full: "Word of the week", id: "word", Icon: BookIcon },
+  { href: "/more/", label: "More", full: "More", id: "more", Icon: MenuIcon },
 ];
-const MORE_PATHS = ["/more", "/day", "/progress", "/settings", "/schedule"];
+const MORE_PATHS = ["/more", "/day", "/progress", "/settings", "/schedule", "/measures", "/checkin"];
 
 async function notify(title: string, body: string, tag: string, url = asset("/day/")): Promise<boolean> {
   try {
@@ -113,16 +116,23 @@ function NavBar({ path, tab }: { path: string; tab: string | null }) {
   const inWorkout = p.startsWith("/day") && tab === "workouts";
   return (
     <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/85 backdrop-blur-xl">
-      <ul className="mx-auto grid max-w-xl grid-cols-3 px-2 pt-1">
-        {NAV.map(({ href, label, Icon }) => {
+      <ul className="mx-auto grid max-w-xl grid-cols-6 px-1 pt-1">
+        {NAV.map(({ href, label, full, id, Icon }) => {
           const active =
-            href === "/" ? p === "/" : href === "/workouts/" ? p.startsWith("/workouts") || inWorkout : !inWorkout && MORE_PATHS.some((m) => p.startsWith(m));
+            href === "/"
+              ? p === "/"
+              : href === "/workouts/"
+                ? p.startsWith("/workouts") || inWorkout
+                : href === "/more/"
+                  ? !inWorkout && MORE_PATHS.some((m) => p.startsWith(m))
+                  : p.startsWith(href.replace(/\/$/, ""));
           return (
             <li key={href}>
               <Link
                 href={href}
-                data-testid={`nav-${label.toLowerCase()}`}
-                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold ${active ? "text-accent-ink" : "text-muted"}`}
+                data-testid={`nav-${id}`}
+                aria-label={full}
+                className={`flex min-h-12 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[10.5px] font-semibold leading-tight ${active ? "text-accent-ink" : "text-muted"}`}
                 aria-current={active ? "page" : undefined}
               >
                 <Icon size={22} />

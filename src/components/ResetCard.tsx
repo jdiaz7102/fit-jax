@@ -2,8 +2,10 @@
 import Link from "next/link";
 import { update, useAppData } from "@/lib/store";
 import { prettyDate, shortDate, todayKey } from "@/lib/dates";
-import { CHECKIN_ITEMS, RESET_MILESTONES, resetDate, resetMilestone, resetStatus } from "@/lib/reset";
+import { RESET_MILESTONES, resetDate, resetMilestone, resetStatus } from "@/lib/reset";
 import { ChevronRight } from "./Icons";
+import { lifeItemApplies } from "@/lib/life";
+import { checkinMissing } from "@/lib/checkin";
 
 /** 90 Day Reset: Day X of 90, check-in days (Day 1/30/60/90), link to the weekly schedule. */
 export default function ResetCard({ date }: { date: string }) {
@@ -11,6 +13,9 @@ export default function ResetCard({ date }: { date: string }) {
   const today = todayKey();
   const rs = resetStatus(data, date);
   const milestone = resetMilestone(data, date);
+  const checkinItem = data.lifeItems.find((i) => i.id === "l-checkin");
+  const isCheckinDay = !!checkinItem && checkinItem.active && lifeItemApplies(data, checkinItem, date);
+  const missing = checkinMissing(data, date);
   const nextMilestone = RESET_MILESTONES.map((n) => ({ n, d: resetDate(data, n) })).find((m) => m.d > date);
   const pct = rs.state === "active" ? Math.round((rs.day / rs.total) * 100) : rs.state === "done" ? 100 : 0;
   return (
@@ -30,19 +35,18 @@ export default function ResetCard({ date }: { date: string }) {
           </button>
         </div>
       )}
-      {milestone && (
+      {isCheckinDay && (
         <div className="mb-2 rounded-2xl border border-accent/50 bg-accent/10 p-3" data-testid="reset-checkin">
-          <p className="font-semibold">Day {milestone} check-in</p>
-          <p className="text-sm text-muted">{CHECKIN_ITEMS.join(", ")}</p>
+          <p className="font-semibold">Monday check-in{milestone ? ` · Day ${milestone}` : ""}</p>
+          <p className="text-sm text-muted" data-testid="checkin-summary">
+            {missing.length === 0 ? "Complete: body photos and scale photo are in." : `Still missing: ${missing.join(", ")}`}
+          </p>
           <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
-            <Link className="min-h-12 flex-1 rounded-xl border border-line px-3 py-3 text-center" href={`/day/?d=${date}&tab=body`} data-testid="checkin-body">
-              Body progress
+            <Link className="min-h-12 flex-1 rounded-xl border border-line px-3 py-3 text-center" href={`/checkin/?d=${date}&s=photos`} data-testid="checkin-photos-link">
+              Progress photos
             </Link>
-            <Link className="min-h-12 flex-1 rounded-xl border border-line px-3 py-3 text-center" href="/measures/" data-testid="checkin-measures">
-              Measurements
-            </Link>
-            <Link className="min-h-12 flex-1 rounded-xl border border-line px-3 py-3 text-center" href="/progress/" data-testid="checkin-photos">
-              Photos
+            <Link className="min-h-12 flex-1 rounded-xl border border-line px-3 py-3 text-center" href={`/checkin/?d=${date}&s=scale`} data-testid="checkin-scale-link">
+              Scale
             </Link>
           </div>
         </div>
