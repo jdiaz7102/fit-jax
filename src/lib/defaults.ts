@@ -164,7 +164,8 @@ export const LEMON_WATER_LABEL = "Water break — 10 oz + a little lemon";
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
  *  5 = Breakfast rename, Self image + privacy, Weights, home Daily Goals, supplement stack, peptide/supplement calendar marks, monthly+weekly Measurements. */
-export const DATA_REV = 18;
+/** 19 = Morning sunlight (l-sunlight): a daily morning item right after Pray at the top of Daily Life. */
+export const DATA_REV = 19;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -198,6 +199,7 @@ export const REFLECTION_PROMPTS = [
 
 export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-pray", label: "Pray", active: true },
+  { id: "l-sunlight", label: "Morning sunlight", note: "Step outside or sit by a window for natural light soon after waking.", active: true },
   { id: "l-trading", label: "Day trading", active: true, days: WEEKDAYS_MON_THU },
   { id: "l-gym", label: "Gym", active: true },
   { id: "l-bul", label: "Breakup Lounge work", active: true },
