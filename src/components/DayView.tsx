@@ -15,7 +15,6 @@ import WorkoutTab from "./tabs/WorkoutTab";
 import SupplementsTab from "./tabs/SupplementsTab";
 import PeptideTab from "./tabs/PeptideTab";
 import GoalsTab from "./tabs/GoalsTab";
-import BodyTab from "./tabs/BodyTab";
 import NotesTab from "./tabs/NotesTab";
 
 export const TABS = [
@@ -26,7 +25,6 @@ export const TABS = [
   { id: "supplements", label: "Supplements", section: "supplements", C: SupplementsTab },
   { id: "peptides", label: "Peptide Log", section: null, C: PeptideTab },
   { id: "goals", label: "Daily Goals", section: "goals", C: GoalsTab },
-  { id: "body", label: "Body Progress", section: "weighin", C: BodyTab },
   { id: "notes", label: "Notes", section: null, C: NotesTab },
 ] as const;
 

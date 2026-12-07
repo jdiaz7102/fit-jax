@@ -186,7 +186,7 @@ await page.getByTestId("more-today").waitFor();
 await dismissPin();
 const moreToday = (await page.getByTestId("more-today").locator("a").allInnerTexts()).map((t) => t.split("\n")[0].trim());
 const moreSetup = (await page.getByTestId("more-setup").locator("a").allInnerTexts()).map((t) => t.split("\n")[0].trim());
-ok("More Today in detail has no Daily goals", JSON.stringify(moreToday) === JSON.stringify(["Morning routine", "Hydration", "Nutrition", "Supplements", "Peptide log", "Body progress", "Personal notes", "Today's workout and notes"]), moreToday.join(" | "));
+ok("More Today in detail has no Daily goals", JSON.stringify(moreToday) === JSON.stringify(["Morning routine", "Hydration", "Nutrition", "Supplements", "Peptide log", "Personal notes", "Today's workout and notes"]), moreToday.join(" | "));
 ok("More has no Measurements heading or Weekly schedule or Daily goals",
   (await page.getByTestId("more-measures").count()) === 0 &&
   (await page.getByTestId("more-goals").count()) === 0 &&
@@ -244,6 +244,14 @@ for (const path of ["/", "/more/", "/measures/", "/settings/", "/progress/", "/d
   await dismissPin();
   const t = await page.locator("body").innerText();
   ok(`no Other measurements UI on ${path}`, !/Other measurements/.test(t) && (await page.getByTestId("more-other-measures").count()) === 0 && (await page.getByTestId("other-measurements-title").count()) === 0 && (await page.getByTestId("open-measures").count()) === 0, /Other measurements/.test(t) ? t.replace(/\s+/g, " ").slice(0, 200) : "");
+}
+
+// Body progress must not render on any current route
+for (const path of ["/", "/more/", "/measures/", "/settings/", "/progress/", "/day/", "/day/?tab=body", "/workouts/", "/streak/", "/water/", "/word/"]) {
+  await page.goto(BASE + path, { waitUntil: "networkidle" });
+  await dismissPin();
+  const t = await page.locator("body").innerText();
+  ok(`no Body progress UI on ${path}`, !/Body progress/i.test(t) && (await page.getByTestId("more-body").count()) === 0 && (await page.locator('[data-tab="body"]').count()) === 0, /Body progress/i.test(t) ? t.replace(/\s+/g, " ").slice(0, 200) : "");
 }
 
 // Water tab still present

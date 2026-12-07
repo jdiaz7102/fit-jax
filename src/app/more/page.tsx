@@ -18,7 +18,6 @@ export default function MorePage() {
         { id: "nutrition", label: "Nutrition", href: `/day/?d=${d}&tab=nutrition` },
         { id: "supplements", label: "Supplements", href: `/day/?d=${d}&tab=supplements` },
         { id: "peptides", label: "Peptide log", sub: "Morning and night", href: `/day/?d=${d}&tab=peptides` },
-        { id: "body", label: "Body progress", sub: "Weigh-in, measurements, weight history", href: `/day/?d=${d}&tab=body` },
         { id: "notes", label: "Personal notes", href: `/day/?d=${d}&tab=notes` },
         { id: "workout-today", label: "Today's workout and notes", href: `/day/?d=${d}&tab=workouts` },
       ],
