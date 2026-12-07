@@ -166,7 +166,8 @@ export const LEMON_WATER_LABEL = "Water break — 10 oz + a little lemon";
  *  5 = Breakfast rename, Self image + privacy, Weights, home Daily Goals, supplement stack, peptide/supplement calendar marks, monthly+weekly Measurements. */
 /** 19 = Morning sunlight (l-sunlight): a daily morning item right after Pray at the top of Daily Life. */
 /** 20 = Standalone "Red light therapy mask" (l-redlight) removed (kept inside "Thirty minutes of quiet time / red light mask"); Winning Streak moves to the very end, after the 90 Day Reset items. */
-export const DATA_REV = 20;
+/** 21 = Inversion table (l-inversion): a daily item directly under Cold plunge. */
+export const DATA_REV = 21;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -209,6 +210,7 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-foot", label: "Foot scrub", active: true },
   { id: "l-selfimage", label: "Self image", note: "Take a moment to check in with how you see yourself today.", active: true, private: true },
   { id: "l-cold", label: "Cold plunge", active: true, days: COLD_PLUNGE_DAYS },
+  { id: "l-inversion", label: "Inversion table", active: true },
   // 90 Day Reset section (applies from the reset start date)
   { id: "l-pray-meal", label: "Pray before I eat", active: true, reset: true },
   { id: "l-bible", label: "Read 1 page of the Bible", active: true, reset: true },
