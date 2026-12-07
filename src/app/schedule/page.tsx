@@ -80,7 +80,7 @@ export default function SchedulePage() {
       <Card title="Every day">
         <p className="text-[15px]">
           Pray, 1 page of the Bible, Thirty minutes of quiet time / red light mask, stretching, peptides and supplements, water ({data.settings.waterGoalOz} oz),
-          protein ({data.settings.proteinGoalMinG} to {data.settings.proteinGoalMaxG} g), meals, foot scrub, red light therapy mask, cold plunge, neck correction,
+          protein ({data.settings.proteinGoalMinG} to {data.settings.proteinGoalMaxG} g), meals, foot scrub, cold plunge, neck correction,
           Money Workbook, 1 audiobook chapter, 1 physical book chapter, cook or meal prep.
         </p>
         <Link href="/" className="mt-3 flex min-h-12 items-center justify-center rounded-2xl border border-line text-[15px] font-semibold">
