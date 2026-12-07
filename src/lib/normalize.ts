@@ -307,7 +307,7 @@ function isRetiredMonthlyLaser(i: { id: string; label: string }): boolean {
 
 function migrateLife(d: Partial<AppData>): LifeItem[] {
   const stored = Array.isArray(d.lifeItems)
-    ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string" && i.id !== "l-posture" && i.id !== "l-pray-others" && !isRetiredMonthlyLaser(i))
+    ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string" && i.id !== "l-posture" && i.id !== "l-pray-others" && i.id !== "l-redlight" && !isRetiredMonthlyLaser(i))
     : [];
   const byId = new Map(stored.map((i) => [i.id, i]));
   const out: LifeItem[] = LIFE_ITEMS.map((def) => {

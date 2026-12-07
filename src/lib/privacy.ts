@@ -39,7 +39,7 @@ export function preservePrivate(imported: AppData, current: AppData | null): App
     if (existing) {
       imported.lifeItems = imported.lifeItems.map((i) => (i.id === item.id ? ({ ...i, ...item } as LifeItem) : i));
     } else {
-      const after = imported.lifeItems.findIndex((i) => i.id === "l-redlight");
+      const after = imported.lifeItems.findIndex((i) => i.id === "l-foot");
       const next = [...imported.lifeItems];
       next.splice(after === -1 ? next.length - 1 : after + 1, 0, { ...item });
       imported.lifeItems = next;

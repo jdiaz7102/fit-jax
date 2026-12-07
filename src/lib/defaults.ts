@@ -165,7 +165,8 @@ export const LEMON_WATER_LABEL = "Water break — 10 oz + a little lemon";
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.
  *  5 = Breakfast rename, Self image + privacy, Weights, home Daily Goals, supplement stack, peptide/supplement calendar marks, monthly+weekly Measurements. */
 /** 19 = Morning sunlight (l-sunlight): a daily morning item right after Pray at the top of Daily Life. */
-export const DATA_REV = 19;
+/** 20 = Standalone "Red light therapy mask" (l-redlight) removed (kept inside "Thirty minutes of quiet time / red light mask"); Winning Streak moves to the very end, after the 90 Day Reset items. */
+export const DATA_REV = 20;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -206,10 +207,8 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-stretch", label: "Stretching (30 minutes minimum)", active: true },
   { id: "l-neck", label: "Neck work", note: "Neck correction", active: true },
   { id: "l-foot", label: "Foot scrub", active: true },
-  { id: "l-redlight", label: "Red light therapy mask", note: "Anytime, day or night.", active: true },
   { id: "l-selfimage", label: "Self image", note: "Take a moment to check in with how you see yourself today.", active: true, private: true },
   { id: "l-cold", label: "Cold plunge", active: true, days: COLD_PLUNGE_DAYS },
-  { id: "l-winning", label: "Winning Streak", active: true },
   // 90 Day Reset section (applies from the reset start date)
   { id: "l-pray-meal", label: "Pray before I eat", active: true, reset: true },
   { id: "l-bible", label: "Read 1 page of the Bible", active: true, reset: true },
@@ -224,6 +223,8 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-grounding", label: "Grounding outdoors: nature", active: true, reset: true, days: [6] },
   { id: "l-church", label: "Church", active: true, reset: true, days: [0] },
   { id: "l-reflect", label: "Weekly reflection (journal entry)", active: true, reset: true, days: [0] },
+  // Last item of the day, after the 90 Day Reset section.
+  { id: "l-winning", label: "Winning Streak", active: true },
 ];
 export const MORNING_HABITS = [
   { id: "m-selfimage", label: "Self-image", active: true },
