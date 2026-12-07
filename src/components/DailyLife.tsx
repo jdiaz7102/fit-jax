@@ -16,6 +16,8 @@ import { suggestWorkout } from "@/lib/rotation";
 import { CheckBox } from "./ui";
 import { ChevronRight, DumbbellIcon, LockIcon } from "./Icons";
 import WorkoutNotes from "./WorkoutNotes";
+import PeptideCheckin from "./PeptideCheckin";
+import { PEPTIDE_SUPPS_ID } from "@/lib/peptideSchedule";
 import Link from "next/link";
 import { peptideDaySummary } from "@/lib/peptides";
 import { supplementDaySummary } from "@/lib/supplements";
@@ -201,7 +203,10 @@ export default function DailyLife({ date }: { date: string }) {
               item.id !== "l-foot" &&
               item.id !== "l-winning",
           )
-          .map((item) => (
+          .map((item) =>
+            item.id === PEPTIDE_SUPPS_ID ? (
+              <PeptideCheckin key={item.id} date={date} day={day} />
+            ) : (
             <div key={item.id} className="space-y-2">
               <Row
                 testId={`life-${item.id}`}
@@ -307,7 +312,8 @@ export default function DailyLife({ date }: { date: string }) {
                 </>
               )}
             </div>
-          ))}
+            ),
+          )}
       </div>
 
       {(() => {

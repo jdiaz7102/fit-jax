@@ -204,6 +204,8 @@ export interface DayLog {
   selfImageNote?: string;
   /** Daily peptide checklist (Peptide Log), compound name → taken/logged */
   peptideChecks?: Record<string, boolean>;
+  /** Peptides supplements check-in (Daily Life), "morning:Name" / "night:Name" → taken */
+  peptideSched?: Record<string, boolean>;
   weighInDone?: boolean;
   bodyFatDone?: boolean;
   /** Home Daily Goals values for this date (id → boolean for check, number for count/number). */
