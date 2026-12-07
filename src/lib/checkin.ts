@@ -13,7 +13,7 @@ export function photoLabel(p: PhotoMeta): string {
 /** Body photos (everything except the scale readout) for the week containing `date`, oldest first. */
 export function checkinBodyPhotos(data: AppData, date: string): PhotoMeta[] {
   const week = weekStart(date);
-  return data.photos.filter((p) => p.date === week && p.angle !== "scale").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return data.photos.filter((p) => p.date === week && p.angle !== "scale" && p.angle !== "monthly").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
 export function checkinScalePhoto(data: AppData, date: string): PhotoMeta | undefined {
@@ -31,7 +31,7 @@ function weekOverlapsMonth(week: string, month: string): boolean {
 export function monthBodyPhotos(data: AppData, date: string): PhotoMeta[] {
   const month = monthKey(date);
   return data.photos
-    .filter((p) => p.angle !== "scale" && weekOverlapsMonth(p.date, month))
+    .filter((p) => p.angle !== "scale" && p.angle !== "monthly" && weekOverlapsMonth(p.date, month))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.date.localeCompare(b.date));
 }
 

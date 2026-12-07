@@ -76,7 +76,7 @@ export default function CheckinFlow({ date, initial = "photos" }: { date: string
 
   // When everything is uploaded, tick the Monday check-in item on the Daily Life list.
   useEffect(() => {
-    if (complete && !done) updateDay(date, (d) => void (d.life = { ...(d.life ?? {}), "l-checkin": true }));
+    // Monday check-in item is retired; do not auto-tick a life item.
   }, [complete, done, date]);
 
   return (

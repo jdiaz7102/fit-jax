@@ -9,8 +9,8 @@ import { checkinBodyPhotos, checkinScalePhoto, monthBodyPhotos, photoLabel } fro
 import { TrashIcon } from "./Icons";
 import type { PhotoAngle, PhotoMeta } from "@/lib/types";
 
-export async function savePhoto(date: string, file: File, angle: PhotoAngle, opts: { label?: string; replace?: boolean } = {}) {
-  const week = weekStart(date);
+export async function savePhoto(date: string, file: File, angle: PhotoAngle, opts: { label?: string; replace?: boolean; exactDate?: boolean } = {}) {
+  const week = opts.exactDate ? date : weekStart(date);
   const blob = await compressImage(file);
   const id = uid();
   await getAdapter().putPhoto(id, blob);

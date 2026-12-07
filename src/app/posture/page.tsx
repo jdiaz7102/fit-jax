@@ -1,10 +1,6 @@
-import { PageHeader } from "@/components/ui";
+"use client";
+import RedirectHome from "@/components/RedirectHome";
 
-/** Empty Posture tab: header only. No items, copy, placeholder, or empty state. */
-export default function PosturePage() {
-  return (
-    <div data-testid="posture-page">
-      <PageHeader title="Posture" />
-    </div>
-  );
+export default function Page() {
+  return <RedirectHome to="/" />;
 }

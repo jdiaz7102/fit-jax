@@ -382,21 +382,10 @@ function DailyLifeSettings() {
     <Card title="Daily Life">
       <p className="mb-1 text-xs text-muted">Items on your home checklist. Turned-off items are hidden but their history is kept.</p>
       <div className="divide-y divide-line">
-        {data.lifeItems.map((it) => (
+        {data.lifeItems.filter((it) => it.group === "morning" || it.group === "afternoon" || it.group === "night").map((it) => (
           <Toggle key={it.id} label={it.label} checked={it.active} testId={`life-active-${it.id}`} onChange={(v) => update((d) => void (d.lifeItems.find((x) => x.id === it.id)!.active = v))} />
         ))}
       </div>
-      <h3 className="mt-4 text-sm font-semibold">90 Day Reset</h3>
-      <label className="mt-1 flex items-center justify-between gap-3 text-sm">
-        Day 1 (start date)
-        <input
-          type="date"
-          className="field !w-44 !py-1.5"
-          value={s.resetStart}
-          data-testid="reset-start"
-          onChange={(e) => isDateKey(e.target.value) && update((d) => void (d.settings.resetStart = e.target.value))}
-        />
-      </label>
       <h3 className="mt-4 text-sm font-semibold">Running</h3>
       <p className="text-xs text-muted">Run days (they count toward that day&apos;s checklist).</p>
       <div className="mt-2 grid grid-cols-7 gap-1" role="group" aria-label="Run days">

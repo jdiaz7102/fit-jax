@@ -43,8 +43,7 @@ export function normalizeData(input: unknown): AppData {
       if (typeof day.runDone === "boolean") rec.runDone = day.runDone;
       if (rec.gymDone == null && day.life && day.life["l-gym"]) rec.gymDone = true;
       if (rec.runDone == null && day.run) rec.runDone = true;
-      if (typeof day.runningNote === "string") rec.runningNote = day.runningNote;
-      else delete rec.runningNote;
+      delete (rec as DayLog & { runningNote?: string }).runningNote;
       days[k] = rec;
     }
   }
@@ -307,7 +306,7 @@ const OLD_PAYDAY_LABELS = ["Trading profits payday", "Trading profits payday che
 const OLD_PAYDAY_DAYS = [5];
 
 /** Daily Life items: keep the stored list (labels/active edits), add any default item that is missing, in default order.
- * Drop retired "Posture cue" (l-posture), the unused l-posture-aware item, and the monthly Laser facial item (l-laser).
+ * Drop retired Posture cue (l-posture), l-posture-aware, standalone Running (l-running), Monday check-in (l-checkin), Cook or meal prep (l-cook), and the monthly Laser facial item (l-laser).
  * Update the l-neck note if it is still the old default.
  * Rename a stored neck label to "Neck work" when it still equals a prior default. */
 const RETIRED_LASER_IDS = new Set(["l-laser"]);
@@ -319,7 +318,7 @@ function isRetiredMonthlyLaser(i: { id: string; label: string }): boolean {
 
 function migrateLife(d: Partial<AppData>): LifeItem[] {
   const stored = Array.isArray(d.lifeItems)
-    ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string" && i.id !== "l-posture" && i.id !== "l-posture-aware" && i.id !== "l-pray-others" && i.id !== "l-redlight" && i.id !== "l-wealth" && !isRetiredMonthlyLaser(i))
+    ? (d.lifeItems as LifeItem[]).filter((i) => i && typeof i.id === "string" && typeof i.label === "string" && i.id !== "l-posture" && i.id !== "l-posture-aware" && i.id !== "l-running" && i.id !== "l-checkin" && i.id !== "l-cook" && i.id !== "l-pray-others" && i.id !== "l-redlight" && i.id !== "l-wealth" && !isRetiredMonthlyLaser(i))
     : [];
   const byId = new Map(stored.map((i) => [i.id, i]));
   const out: LifeItem[] = LIFE_ITEMS.map((def) => {
@@ -363,6 +362,7 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
     if (def.id === "l-payday" && sameDays(validDays(existing?.days), OLD_PAYDAY_DAYS)) merged.days = [...def.days!];
     // Self image is always private, even if an older store record omitted the flag.
     if (def.id === "l-selfimage") merged.private = true;
+    if (def.id === "l-selfimage" || def.id === "l-pray-meal") merged.active = false;
     return merged;
   });
   return [...out, ...stored.filter((i) => !LIFE_ITEMS.some((x) => x.id === i.id))];

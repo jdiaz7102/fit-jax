@@ -4,7 +4,7 @@ export type Meal = "breakfast" | "lunch" | "dinner" | "snack";
 export type Slot = "morning" | "afternoon" | "evening";
 export type ExerciseSection = "warmup" | "main" | "cardio" | "core" | "finish";
 /** "scale" is the Monday check-in scale readout photo (not shown in the body-photo compare). */
-export type PhotoAngle = "front" | "side" | "back" | "scale" | "other";
+export type PhotoAngle = "front" | "side" | "back" | "scale" | "other" | "monthly";
 export type PeptideGroup = "morning" | "night";
 export type MeasurementMode = "weekly" | "daily";
 export type ReminderKind = "hydration" | "meal" | "supplement" | "custom";
@@ -229,8 +229,6 @@ export interface DayLog {
   gymDone?: boolean;
   /** Afternoon Gym item: Running checkbox (independent of Gym). */
   runDone?: boolean;
-  /** Afternoon Running item (l-running): what she ran today. */
-  runningNote?: string;
   /** Workout notes: how the session felt, energy, anything (also on rest days) */
   workoutNote?: string;
   updatedAt?: string;

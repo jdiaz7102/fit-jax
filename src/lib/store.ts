@@ -22,7 +22,7 @@ export function loadStore(): Promise<void> {
     loading = (async () => {
       const raw = await getAdapter().loadData();
       state = raw ? normalizeData(raw) : createDefaultData();
-      if (!raw) await getAdapter().saveData(state);
+      if (!raw || state.rev !== raw.rev) await getAdapter().saveData(state);
       void requestPersistence();
       emit();
     })();

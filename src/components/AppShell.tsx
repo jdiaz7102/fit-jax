@@ -6,7 +6,7 @@ import { useAppData, getState, update } from "@/lib/store";
 import { todayKey } from "@/lib/dates";
 import { dueReminders, PEPTIDE_REMINDER_TEXT, peptideReminderDue, peptideReminderOn, reminderNotifyText } from "@/lib/reminders";
 import { ToastHost } from "./Toast";
-import { BookIcon, DropIcon, DumbbellIcon, FlameIcon, HomeIcon, ListIcon, MenuIcon, MoonIcon, PostureIcon } from "./Icons";
+import { BookIcon, DropIcon, DumbbellIcon, FlameIcon, HomeIcon, MenuIcon } from "./Icons";
 import { LogoMark } from "./Logo";
 import { PhotoPinProvider } from "./PhotoPin";
 import { asset } from "@/lib/paths";
@@ -18,12 +18,9 @@ const NAV: { href: string; label: string; full: string; id: string; Icon: (p: { 
   { href: "/streak/", label: "Streak", full: "Winning streak", id: "streak", Icon: FlameIcon },
   { href: "/water/", label: "Water", full: "Water", id: "water", Icon: DropIcon },
   { href: "/word/", label: "Word", full: "Word of the week", id: "word", Icon: BookIcon },
-  { href: "/night/", label: "Night", full: "Night", id: "night", Icon: MoonIcon },
-  { href: "/pray/", label: "Pray before I eat", full: "Pray before I eat", id: "pray", Icon: ListIcon },
-  { href: "/posture/", label: "Posture", full: "Posture", id: "posture", Icon: PostureIcon },
   { href: "/more/", label: "More", full: "More", id: "more", Icon: MenuIcon },
 ];
-const MORE_PATHS = ["/more", "/day", "/progress", "/settings", "/schedule", "/measures", "/checkin"];
+const MORE_PATHS = ["/more", "/day", "/progress", "/settings", "/measures", "/checkin"];
 
 async function notify(title: string, body: string, tag: string, url = asset("/day/")): Promise<boolean> {
   try {
@@ -119,7 +116,7 @@ function NavBar({ path, tab }: { path: string; tab: string | null }) {
   const inWorkout = p.startsWith("/day") && tab === "workouts";
   return (
     <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/85 backdrop-blur-xl">
-      <ul className="mx-auto grid max-w-xl grid-cols-9 px-0 pt-0.5">
+      <ul className="mx-auto grid max-w-xl grid-cols-6 px-1 pt-1">
         {NAV.map(({ href, label, full, id, Icon }) => {
           const active =
             href === "/"
@@ -135,11 +132,11 @@ function NavBar({ path, tab }: { path: string; tab: string | null }) {
                 href={href}
                 data-testid={`nav-${id}`}
                 aria-label={full}
-                className={`flex min-h-12 w-full flex-col items-center justify-center gap-0 rounded-md px-0 py-0.5 text-[8px] font-semibold leading-none tracking-tight ${active ? "text-accent-ink" : "text-muted"}`}
+                className={`flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-semibold leading-tight ${active ? "text-accent-ink" : "text-muted"}`}
                 aria-current={active ? "page" : undefined}
               >
-                <Icon size={14} />
-                <span className="max-w-full px-px text-center leading-[1.05] whitespace-normal">{label}</span>
+                <Icon size={20} />
+                <span className="max-w-full text-center">{label}</span>
               </Link>
             </li>
           );

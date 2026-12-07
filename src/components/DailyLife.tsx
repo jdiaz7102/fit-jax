@@ -2,12 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { updateDay, useAppData } from "@/lib/store";
-import { prettyDate, todayKey } from "@/lib/dates";
-import {
-  activeLifeItems,
-  lifeStreak,
-  lifeSummary,
-} from "@/lib/life";
+import { todayKey } from "@/lib/dates";
+import { activeLifeItems } from "@/lib/life";
 import { suggestWorkout } from "@/lib/rotation";
 import { CheckBox } from "./ui";
 import { ChevronRight, DumbbellIcon, LockIcon } from "./Icons";
@@ -16,10 +12,6 @@ import PeptideCheckin from "./PeptideCheckin";
 import { PEPTIDE_SUPPS_ID } from "@/lib/peptideSchedule";
 import type { LifeItem } from "@/lib/types";
 
-import Link from "next/link";
-import { peptideDaySummary } from "@/lib/peptides";
-import { supplementDaySummary } from "@/lib/supplements";
-import { resetStatus } from "@/lib/reset";
 import { LIFE_GROUPS, REFLECTION_PROMPTS } from "@/lib/defaults";
 
 function Row({
@@ -80,8 +72,6 @@ export default function DailyLife({ date }: { date: string }) {
   const today = todayKey();
   const isToday = date === today;
   const day = data.days[date];
-  const sum = lifeSummary(data, day, date);
-  const streak = lifeStreak(data, today);
   const [notesOpen, setNotesOpen] = useState(false);
   const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({});
   const setLife = (id: string, v: boolean) =>
@@ -125,19 +115,12 @@ export default function DailyLife({ date }: { date: string }) {
               ]
             : ["Open workouts", ""];
 
-  const rs = resetStatus(data, date);
   const note = day?.workoutNote;
 
   const homeGroups = LIFE_GROUPS.filter((g) => g.home !== false);
   const groupIds = new Set(homeGroups.map((g) => g.id));
-  const tabGroupIds = new Set(LIFE_GROUPS.filter((g) => g.home === false).map((g) => g.id));
   const visibleItems = activeLifeItems(data, date).filter(
-    (item) =>
-      item.id !== "l-book" &&
-      item.id !== "l-neck" &&
-      item.id !== "l-foot" &&
-      item.id !== "l-winning" &&
-      !(item.group && tabGroupIds.has(item.group)),
+    (item) => !!(item.group && groupIds.has(item.group)),
   );
   const renderRow = (item: LifeItem) =>
     item.id === PEPTIDE_SUPPS_ID ? (
@@ -155,35 +138,29 @@ export default function DailyLife({ date }: { date: string }) {
         ) : (
           <Row
             testId={`life-${item.id}`}
-            label={item.checkin ? "Monday check-in" : item.label}
-            sub={item.note}
+            label={item.label}
+            sub={item.id === "l-selfimage" ? undefined : item.note}
             checked={!!day?.life?.[item.id]}
             onChange={(v) => setLife(item.id, v)}
             privateItem={item.private}
           />
         )}
-        {item.id === "l-running" && (
-          <input
-            type="text"
-            data-testid="running-note"
-            aria-label="What did you run today?"
-            className="field w-full"
-            placeholder="What did you run today?"
-            value={day?.runningNote ?? ""}
-            onChange={(e) => updateDay(date, (d) => void (d.runningNote = e.target.value))}
-          />
-        )}
         {item.id === "l-selfimage" && (
-          <textarea
-            data-testid="selfimage-text"
-            aria-label="Self image write-in"
-            className="field min-h-24 w-full leading-relaxed"
-            placeholder="How do you see yourself today?"
-            value={day?.selfImageText ?? ""}
-            onChange={(e) =>
-              updateDay(date, (d) => void (d.selfImageText = e.target.value))
-            }
-          />
+          <div className="space-y-1.5">
+            <label htmlFor="selfimage-text" className="block text-sm font-semibold" data-testid="selfimage-prompt">
+              How do you see yourself today?
+            </label>
+            <textarea
+              id="selfimage-text"
+              data-testid="selfimage-text"
+              aria-label="How do you see yourself today?"
+              className="field min-h-24 w-full leading-relaxed"
+              value={day?.selfImageText ?? ""}
+              onChange={(e) =>
+                updateDay(date, (d) => void (d.selfImageText = e.target.value))
+              }
+            />
+          </div>
         )}
         {item.id === "l-reflect" && (
           <div
@@ -299,64 +276,9 @@ export default function DailyLife({ date }: { date: string }) {
     <section
       className="rounded-3xl border border-line bg-card p-4"
       data-testid="daily-life"
-      aria-labelledby="dl-title"
+      aria-label="Daily Life"
     >
-      <div className="mb-3 flex items-end justify-between gap-2">
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-x-2 text-xs font-bold uppercase tracking-widest text-accent-ink">
-            <span>{isToday ? "Today" : "Daily Life"}</span>
-            <Link
-              href="/schedule/"
-              data-testid="reset-day"
-              className="rounded-full border border-accent/50 px-2 py-0.5 text-[11px] normal-case tracking-normal"
-            >
-              {rs.state === "active"
-                ? `Day ${rs.day} of ${rs.total}`
-                : rs.state === "before"
-                  ? `90 Day Reset starts in ${rs.daysUntil} ${rs.daysUntil === 1 ? "day" : "days"}`
-                  : "90 Day Reset complete"}
-            </Link>
-          </p>
-          <h2
-            id="dl-title"
-            className="truncate font-display text-2xl font-extrabold"
-            data-testid="dl-date"
-          >
-            {prettyDate(date)}
-          </h2>
-        </div>
-        <div className="shrink-0 text-right">
-          <p
-            className="text-xs font-bold uppercase tracking-widest text-accent-ink"
-            data-testid="reset-title"
-          >
-            90 Day Reset
-          </p>
-          <p className="text-sm font-semibold" data-testid="dl-count">
-            {sum.done} of {sum.total} done
-          </p>
-        </div>
-      </div>
-      <div
-        className="mb-3 h-2 overflow-hidden rounded-full bg-card-2"
-        role="progressbar"
-        aria-valuenow={sum.pct}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label="Daily Life progress"
-      >
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-hot to-hot-deep transition-all"
-          style={{ width: `${sum.pct}%` }}
-        />
-      </div>
-      {streak > 0 && (
-        <p className="-mt-1 mb-3 text-xs text-muted" data-testid="dl-streak">
-          🔥 {streak}-day streak
-        </p>
-      )}
-
-      <div className="space-y-2" data-testid="dl-list">
+      <div className="space-y-2">
         {(() => {
           const seen = new Set<string>();
           const nodes: ReactNode[] = [];
@@ -366,7 +288,7 @@ export default function DailyLife({ date }: { date: string }) {
               seen.add(item.group);
               const meta = LIFE_GROUPS.find((g) => g.id === item.group)!;
               const members = visibleItems.filter((i) => i.group === item.group);
-              const done = members.filter((i) => !!day?.life?.[i.id]).length;
+              const done = members.filter((i) => (i.id === "l-gym" ? !!(day?.gymDone || day?.runDone || day?.life?.["l-gym"]) : !!day?.life?.[i.id])).length;
               const open = !!groupOpen[item.group];
               nodes.push(
                 <div key={item.group} className="rounded-2xl border border-line bg-card-2" data-testid={`life-group-${item.group}`}>
@@ -401,51 +323,6 @@ export default function DailyLife({ date }: { date: string }) {
         })()}
       </div>
 
-      {(() => {
-        const pep = peptideDaySummary(data, day, date);
-        const supp = supplementDaySummary(data, day);
-        if (!pep.any && !pep.total && !supp.any && !supp.total) return null;
-        return (
-          <div className="mt-3 space-y-2">
-            {pep.total > 0 && (
-              <Link
-                href={`/day/?d=${date}&tab=peptides`}
-                className="block rounded-2xl border border-line px-3 py-2.5 text-sm"
-                data-testid="pep-day-summary"
-              >
-                <span className="font-semibold">Peptides</span>
-                <span className="text-muted">
-                  {" "}
-                  · {pep.done} of {pep.total} logged
-                </span>
-                <span className="mt-0.5 block text-xs text-muted">
-                  Morning {pep.morning.done}/{pep.morning.total} · Night{" "}
-                  {pep.night.done}/{pep.night.total}
-                  {pep.taken.length ? ` · ${pep.taken.join(", ")}` : ""}
-                </span>
-              </Link>
-            )}
-            {supp.total > 0 && (
-              <Link
-                href={`/day/?d=${date}&tab=supplements`}
-                className="block rounded-2xl border border-line px-3 py-2.5 text-sm"
-                data-testid="supp-day-summary"
-              >
-                <span className="font-semibold">Supplements</span>
-                <span className="text-muted">
-                  {" "}
-                  · {supp.done} of {supp.total} taken
-                </span>
-                <span className="mt-0.5 block text-xs text-muted">
-                  Morning {supp.morning.done}/{supp.morning.total} · Night{" "}
-                  {supp.night.done}/{supp.night.total}
-                  {supp.taken.length ? ` · ${supp.taken.join(", ")}` : ""}
-                </span>
-              </Link>
-            )}
-          </div>
-        );
-      })()}
     </section>
   );
 }
