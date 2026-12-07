@@ -154,12 +154,12 @@ export function waterCheckTimeLabel(hhmm: string): string {
 
 /** Checklist label for a hydration slot, e.g. "7 AM — 10 oz water". */
 export function waterCheckLabel(hhmm: string, oz = 10): string {
-  return `${waterCheckTimeLabel(hhmm)} — ${oz} oz ${hhmm === LEMON_WATER_TIME ? "lemon water" : "water"}`;
+  return `${waterCheckTimeLabel(hhmm)} — ${oz} oz water${hhmm === LEMON_WATER_TIME ? " + a little lemon" : ""}`;
 }
 
-/** The first hydration slot (7 AM) is lemon water; all others are plain water. */
+/** The first hydration slot (7 AM) adds a light lemon cue; all others are plain water. */
 export const LEMON_WATER_TIME = "07:00";
-export const LEMON_WATER_LABEL = "Lemon water — 10 oz";
+export const LEMON_WATER_LABEL = "Water break — 10 oz + a little lemon";
 
 /** Data revision: 2 = Morning Routine is Breakfast / Self-image / Peptides; weekly weigh-in in Body Progress. */
 /** 3 = Day 6 (Strongman). 4 = Daily Life / running / laser / notes.

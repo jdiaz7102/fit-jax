@@ -53,7 +53,7 @@ export function nextReminder(data: AppData, date: string, nowMin: number): Remin
 /** Default hydration reminder copy (notification body). Label stays "Water break — 10 oz". */
 export const WATER_BREAK_LABEL = "Water break — 10 oz";
 export const WATER_BREAK_TEXT = "Time to drink your 10 ounces of water";
-export const LEMON_WATER_TEXT = "Time to drink your 10 ounces of lemon water";
+export const LEMON_WATER_TEXT = "Time to drink your 10 ounces of water. Add a small squeeze of lemon or a few slices.";
 
 /** Notification body for a due reminder. Custom labels are used as-is. */
 export function reminderNotifyText(r: Reminder): string {

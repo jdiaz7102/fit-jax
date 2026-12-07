@@ -451,8 +451,8 @@ function migrateHydrationReminders(list: Reminder[]): Reminder[] {
     if (!r || r.kind !== "hydration") return r;
     let next = r;
     if (r.label === OLD_WATER_LABEL) next = { ...next, label: NEW_WATER_LABEL };
-    // The 7 AM stock slot is lemon water.
-    if (r.id === "r-water-1" && next.label === NEW_WATER_LABEL) next = { ...next, label: LEMON_WATER_LABEL };
+    // The 7 AM stock slot carries a light lemon cue (also upgrades the brief "Lemon water — 10 oz" label).
+    if (r.id === "r-water-1" && (next.label === NEW_WATER_LABEL || next.label === "Lemon water — 10 oz")) next = { ...next, label: LEMON_WATER_LABEL };
     const m = /^r-water-(\d+)$/.exec(r.id);
     if (m) {
       const i = Number(m[1]) - 1;

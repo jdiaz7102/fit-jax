@@ -46,7 +46,7 @@ export function WaterChecklist({ date }: { date: string }) {
               <CheckBox checked={checked} small />
               <span className="min-w-0 flex-1 leading-tight">
                 <span className={`block font-display text-base font-extrabold ${checked ? "text-fg/80" : ""}`}>{clock}</span>
-                <span className="block text-xs text-muted">{oz} oz{time === LEMON_WATER_TIME ? " lemon water 🍋" : ""}</span>
+                <span className="block text-xs text-muted">{oz} oz{time === LEMON_WATER_TIME ? " + a little lemon 🍋" : ""}</span>
               </span>
             </label>
           </li>
