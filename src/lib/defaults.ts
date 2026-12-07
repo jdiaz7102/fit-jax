@@ -169,7 +169,8 @@ export const LEMON_WATER_LABEL = "Water break — 10 oz + 🍋 lemon";
 /** 21 = Inversion table (l-inversion): a daily item directly under Cold plunge. */
 /** 22 = Day 1/30/60/90 check-in (l-checkin) first in the 90 Day Reset section on check-in days; Winning Streak renders at the very bottom of Daily Life; 7 AM water label uses the lemon emoji. */
 /** 23 = Read 1 page of the Bible and Pray before I eat move directly under Pray (out of the 90 Day Reset); Pray loses any note. */
-export const DATA_REV = 23;
+/** 24 = Top order Pray, Pray before I eat, Morning sunlight, Bible page, Watch a sermon (new), Peptides supplements (new), then Day trading. */
+export const DATA_REV = 24;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -202,11 +203,13 @@ export const REFLECTION_PROMPTS = [
 ];
 
 export const LIFE_ITEMS: LifeItem[] = [
+  // Top of the list (Dec 7 2026): Pray, Pray before I eat, Morning sunlight, Bible page, sermon, Peptides supplements, then Day trading.
   { id: "l-pray", label: "Pray", active: true },
-  // Directly under Pray (moved out of the 90 Day Reset section, Dec 7 2026).
-  { id: "l-bible", label: "Read 1 page of the Bible", active: true },
   { id: "l-pray-meal", label: "Pray before I eat", active: true },
   { id: "l-sunlight", label: "Morning sunlight", note: "Step outside or sit by a window for natural light soon after waking.", active: true },
+  { id: "l-bible", label: "Read 1 page of the Bible", active: true },
+  { id: "l-sermon", label: "Watch a sermon", active: true },
+  { id: "l-peptide-supps", label: "Peptides supplements", active: true },
   { id: "l-trading", label: "Day trading", active: true, days: WEEKDAYS_MON_THU },
   { id: "l-gym", label: "Gym", active: true },
   { id: "l-bul", label: "Breakup Lounge work", active: true },

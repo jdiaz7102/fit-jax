@@ -161,12 +161,17 @@ export default function DailyLife({ date }: { date: string }) {
             {prettyDate(date)}
           </h2>
         </div>
-        <p
-          className="shrink-0 text-right text-sm font-semibold"
-          data-testid="dl-count"
-        >
-          {sum.done} of {sum.total} done
-        </p>
+        <div className="shrink-0 text-right">
+          <p
+            className="text-xs font-bold uppercase tracking-widest text-accent-ink"
+            data-testid="reset-title"
+          >
+            90 Day Reset
+          </p>
+          <p className="text-sm font-semibold" data-testid="dl-count">
+            {sum.done} of {sum.total} done
+          </p>
+        </div>
       </div>
       <div
         className="mb-3 h-2 overflow-hidden rounded-full bg-card-2"
@@ -196,16 +201,8 @@ export default function DailyLife({ date }: { date: string }) {
               item.id !== "l-foot" &&
               item.id !== "l-winning",
           )
-          .map((item, idx, list) => (
+          .map((item) => (
             <div key={item.id} className="space-y-2">
-              {item.reset && !list[idx - 1]?.reset && (
-                <h3
-                  className="px-1 pt-2 text-xs font-bold uppercase tracking-widest text-muted"
-                  data-testid="reset-section"
-                >
-                  90 Day Reset
-                </h3>
-              )}
               <Row
                 testId={`life-${item.id}`}
                 label={
