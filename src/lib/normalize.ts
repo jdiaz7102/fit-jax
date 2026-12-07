@@ -70,7 +70,7 @@ export function normalizeData(input: unknown): AppData {
     goalDefs: migrateGoalDefs(d, def.goalDefs),
     supplements: migrateSupplements(d),
     workouts: migrateWorkouts(d, def.workouts),
-    reminders: migrateHydrationReminders(arr(d.reminders, def.reminders)),
+    reminders: migrateHydrationReminders(arr(d.reminders, def.reminders), d.rev ?? 1),
     peptideCompounds: arr(d.peptideCompounds, def.peptideCompounds),
     peptideEntries: arr(d.peptideEntries, []),
     peptideGroups: (() => {
@@ -324,6 +324,8 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
     else delete merged.reset;
     // Rev 23: Pray carries no note or verse; Bible page and Pray before I eat sit directly under it.
     if (def.id === "l-pray") delete merged.note;
+    // Rev 25: the Day N check-in item is only the progress photo and weigh-in.
+    if (def.id === "l-checkin" && existing?.note === "Progress photo, weigh-in, body fat, BMI, measurements") merged.note = def.note;
     if (def.id === "l-neck" && existing?.note === OLD_NECK_NOTE) merged.note = def.note;
     if (def.id === "l-neck" && existing && OLD_NECK_LABELS.includes(existing.label)) merged.label = def.label;
     if (def.id === "l-quiet" && existing && OLD_QUIET_LABELS.includes(existing.label)) merged.label = def.label;
@@ -449,8 +451,8 @@ const NEW_WATER_LABEL = "Water break — 10 oz";
 const OLD_HYDRATION_TIMES = ["07:30", "09:00", "10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:00", "20:00"];
 
 /** Update stock hydration reminder labels and, for DATA_REV 15, stock times that still match the prior defaults. */
-function migrateHydrationReminders(list: Reminder[]): Reminder[] {
-  return list.map((r) => {
+function migrateHydrationReminders(list: Reminder[], rev = DATA_REV): Reminder[] {
+  const mapped = list.map((r) => {
     if (!r || r.kind !== "hydration") return r;
     let next = r;
     if (r.label === OLD_WATER_LABEL) next = { ...next, label: NEW_WATER_LABEL };
@@ -465,6 +467,29 @@ function migrateHydrationReminders(list: Reminder[]): Reminder[] {
     }
     return next;
   });
+  if (rev >= 25) return mapped;
+  // Rev 25: Google Calendar is the source of truth for water times. The ten stock slots (r-water-1..10)
+  // sit at HYDRATION_TIMES, are switched on, and a missing slot is restored; stock ids past 10 are dropped.
+  // Other (custom) reminders are left alone.
+  const out: Reminder[] = [];
+  const seen = new Set<number>();
+  for (const r of mapped) {
+    const m = r && r.kind === "hydration" ? /^r-water-(\d+)$/.exec(r.id) : null;
+    if (!m) {
+      out.push(r);
+      continue;
+    }
+    const n = Number(m[1]);
+    if (n < 1 || n > HYDRATION_TIMES.length || seen.has(n)) continue;
+    seen.add(n);
+    out.push({ ...r, time: HYDRATION_TIMES[n - 1], enabled: true });
+  }
+  const stock = HYDRATION_TIMES.flatMap((t, i): Reminder[] =>
+    seen.has(i + 1) ? [] : [{ id: `r-water-${i + 1}`, kind: "hydration", label: i === 0 ? LEMON_WATER_LABEL : NEW_WATER_LABEL, time: t, enabled: true }],
+  );
+  const lead = out.filter((r) => r && r.kind === "hydration" && /^r-water-\d+$/.test(r.id));
+  const rest = out.filter((r) => !(r && r.kind === "hydration" && /^r-water-\d+$/.test(r.id)));
+  return [...[...lead, ...stock].sort((a, b) => a.time.localeCompare(b.time)), ...rest];
 }
 
 
