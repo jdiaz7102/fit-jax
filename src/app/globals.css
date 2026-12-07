@@ -20,6 +20,11 @@
   --hot-deep: #ff3b30;
   --on-hot: #1a0800; /* dark text on orange: WCAG AA vs #ff5a1f */
   --rest: #5b6369;
+  --g-morning: #ffb04a;
+  --g-afternoon: #2dd4bf;
+  --g-night: #818cf8;
+  --g-reminders: #c084fc;
+  --g-photos: #5eead4;
   color-scheme: dark;
 }
 [data-theme="light"] {
@@ -39,6 +44,11 @@
   --hot-deep: #e5352b;
   --on-hot: #1a0800;
   --rest: #8a9399;
+  --g-morning: #d97706;
+  --g-afternoon: #0f766e;
+  --g-night: #4338ca;
+  --g-reminders: #7e22ce;
+  --g-photos: #0f766e;
   color-scheme: light;
 }
 
@@ -141,3 +151,70 @@ input[type="number"]::-webkit-inner-spin-button {
   color: #f87171;
   border: 1px solid color-mix(in srgb, #ef4444 35%, transparent);
 }
+
+
+/* Home Daily Life group cards (dark + light via tokens) */
+.life-group {
+  overflow: hidden;
+  border-radius: 1.35rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: 0 10px 24px color-mix(in srgb, #000 22%, transparent);
+}
+[data-theme="light"] .life-group {
+  box-shadow: 0 8px 20px color-mix(in srgb, #0c0f10 8%, transparent);
+}
+.life-group-morning {
+  border-color: color-mix(in srgb, var(--g-morning) 42%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--g-morning) 22%, var(--card)) 0%, var(--card) 72%);
+}
+.life-group-afternoon {
+  border-color: color-mix(in srgb, var(--g-afternoon) 42%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--g-afternoon) 20%, var(--card)) 0%, var(--card) 72%);
+}
+.life-group-night {
+  border-color: color-mix(in srgb, var(--g-night) 46%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--g-night) 22%, var(--card)) 0%, var(--card) 72%);
+}
+.life-group-reminders {
+  border-color: color-mix(in srgb, var(--g-reminders) 48%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--g-reminders) 22%, var(--card)) 0%, var(--card) 72%);
+}
+.life-group-icon {
+  display: grid;
+  height: 2.75rem;
+  width: 2.75rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.9rem;
+}
+.life-group-morning .life-group-icon { background: color-mix(in srgb, var(--g-morning) 24%, var(--card-2)); color: var(--g-morning); }
+.life-group-afternoon .life-group-icon { background: color-mix(in srgb, var(--g-afternoon) 24%, var(--card-2)); color: var(--g-afternoon); }
+.life-group-night .life-group-icon { background: color-mix(in srgb, var(--g-night) 24%, var(--card-2)); color: var(--g-night); }
+.life-group-reminders .life-group-icon { background: color-mix(in srgb, var(--g-reminders) 24%, var(--card-2)); color: var(--g-reminders); }
+.life-group-track { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.life-group-morning .life-group-bar { background: var(--g-morning); }
+.life-group-afternoon .life-group-bar { background: var(--g-afternoon); }
+.life-group-night .life-group-bar { background: var(--g-night); }
+.life-group-reminders .life-group-bar { background: var(--g-reminders); }
+
+.life-group-photos {
+  border-color: color-mix(in srgb, var(--g-photos) 46%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--g-photos) 20%, var(--card)) 0%, var(--card) 72%);
+}
+.life-group-photos .life-group-icon { background: color-mix(in srgb, var(--g-photos) 24%, var(--card-2)); color: var(--g-photos); }
+.life-group-photos .life-group-bar { background: var(--g-photos); }
+
+.life-check-on {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.life-group-morning .life-check-on { background: var(--g-morning); color: #1a1000; box-shadow: 0 0 0 3px color-mix(in srgb, var(--g-morning) 28%, transparent); }
+.life-group-afternoon .life-check-on { background: var(--g-afternoon); color: #042f2e; box-shadow: 0 0 0 3px color-mix(in srgb, var(--g-afternoon) 28%, transparent); }
+.life-group-night .life-check-on { background: var(--g-night); color: #0b1028; box-shadow: 0 0 0 3px color-mix(in srgb, var(--g-night) 28%, transparent); }
+.life-group-reminders .life-check-on { background: var(--g-reminders); color: #1c0533; box-shadow: 0 0 0 3px color-mix(in srgb, var(--g-reminders) 28%, transparent); }
+[data-theme="light"] .life-group-morning .life-check-on,
+[data-theme="light"] .life-group-afternoon .life-check-on,
+[data-theme="light"] .life-group-night .life-check-on,
+[data-theme="light"] .life-group-reminders .life-check-on { color: #fff; }

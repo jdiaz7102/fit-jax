@@ -36,12 +36,9 @@ export default function SettingsPage() {
       <Card title="Goals">
         <div className="grid grid-cols-2 gap-3">
           <Num label="Water goal (oz)" value={s.waterGoalOz} onChange={(v) => set("waterGoalOz", v)} testId="set-water-goal" />
-          <Num label="Serving size (oz)" value={s.servingOz} onChange={(v) => set("servingOz", v)} />
           <Num label="Start weight (lb)" value={s.startWeightLb} onChange={(v) => set("startWeightLb", v)} />
           <Num label="Goal weight (lb)" value={s.goalWeightLb} onChange={(v) => set("goalWeightLb", v)} />
-          <Num label="Protein min (g)" value={s.proteinGoalMinG} onChange={(v) => set("proteinGoalMinG", v)} />
-          <Num label="Protein max (g)" value={s.proteinGoalMaxG} onChange={(v) => set("proteinGoalMaxG", v)} />
-          <Num label="Sleep goal (h)" value={s.sleepMinH} onChange={(v) => set("sleepMinH", v)} />
+          <Num label="Sleep goal (h)" value={s.sleepMinH} onChange={(v) => set("sleepMinH", v)} testId="set-sleep-goal" />
         </div>
         <p className="mt-2 text-xs text-muted">A new water goal applies to today and future days; past days keep the goal they had.</p>
       </Card>
@@ -382,7 +379,7 @@ function DailyLifeSettings() {
     <Card title="Daily Life">
       <p className="mb-1 text-xs text-muted">Items on your home checklist. Turned-off items are hidden but their history is kept.</p>
       <div className="divide-y divide-line">
-        {data.lifeItems.filter((it) => it.group === "morning" || it.group === "afternoon" || it.group === "night").map((it) => (
+        {data.lifeItems.filter((it) => it.group === "morning" || it.group === "afternoon" || it.group === "night" || it.group === "reminders").map((it) => (
           <Toggle key={it.id} label={it.label} checked={it.active} testId={`life-active-${it.id}`} onChange={(v) => update((d) => void (d.lifeItems.find((x) => x.id === it.id)!.active = v))} />
         ))}
       </div>

@@ -73,6 +73,37 @@ export const BookIcon = ({ size, ...p }: P) => (
 export const MoonIcon = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M17 14.5A7.5 7.5 0 0 1 9.5 7 7 7 0 1 0 17 14.5z" /></svg>
 );
+export const SunriseIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}>
+    <path d="M4 18h16" />
+    <path d="M6.5 18a5.5 5.5 0 0 1 11 0" />
+    <path d="M12 5v3M5.6 10.6l1.8 1.8M18.4 10.6l-1.8 1.8" />
+  </svg>
+);
+export const SunIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+  </svg>
+);
+export const HeartIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}>
+    <path d="M19.5 8.5c0 4.8-7.5 10.2-7.5 10.2S4.5 13.3 4.5 8.5A3.7 3.7 0 0 1 12 7a3.7 3.7 0 0 1 7.5 1.5z" />
+  </svg>
+);
+export const SparkleIcon = ({ size, ...p }: P) => (
+  <svg data-icon="sparkle" {...base(size)} {...p}>
+    <path d="M12 3.5 13.8 9 19.5 10.5 13.8 12 12 17.5 10.2 12 4.5 10.5 10.2 9z" />
+    <path d="M18 4.5v3M16.5 6h3M7.2 16.2v2.4M6 17.4h2.4" />
+  </svg>
+);
+export const ImageIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2.5" />
+    <circle cx="8.5" cy="10" r="1.5" />
+    <path d="M21 16.5 15.5 11 7 19" />
+  </svg>
+);
 export const ListIcon = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
 );

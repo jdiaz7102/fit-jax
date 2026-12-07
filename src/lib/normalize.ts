@@ -362,7 +362,16 @@ function migrateLife(d: Partial<AppData>): LifeItem[] {
     if (def.id === "l-payday" && sameDays(validDays(existing?.days), OLD_PAYDAY_DAYS)) merged.days = [...def.days!];
     // Self image is always private, even if an older store record omitted the flag.
     if (def.id === "l-selfimage") merged.private = true;
-    if (def.id === "l-selfimage" || def.id === "l-pray-meal") merged.active = false;
+    if (def.id === "l-selfimage") merged.active = false;
+    // Rev 30: Reminders group — reactivate Pray before I eat (keep history) and add Posture under a new id.
+    if (def.id === "l-pray-meal" || def.id === "l-posture-reminder") {
+      merged.active = true;
+      merged.group = "reminders";
+    }
+    if (def.id === "l-posture-reminder") {
+      merged.label = "Posture";
+      delete merged.note;
+    }
     return merged;
   });
   return [...out, ...stored.filter((i) => !LIFE_ITEMS.some((x) => x.id === i.id))];

@@ -25,6 +25,7 @@ interface PhotoPinApi {
   closeGate: () => void;
   openCreate: () => void;
   openChange: () => void;
+  lock: () => void;
   markCleared: () => void;
 }
 
@@ -106,6 +107,12 @@ export function PhotoPinProvider({ children }: { children: ReactNode }) {
     setGate("change");
   }, [refreshLockout]);
 
+  const lock = useCallback(() => {
+    session.lock();
+    setUnlocked(false);
+    setGate("closed");
+  }, []);
+
   const markCleared = useCallback(() => {
     session.lock();
     setUnlocked(false);
@@ -113,8 +120,8 @@ export function PhotoPinProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const api = useMemo<PhotoPinApi>(
-    () => ({ unlocked, hasPin, openGate, closeGate, openCreate: () => { resetForm(); setGate("create"); }, openChange, markCleared }),
-    [unlocked, hasPin, openGate, closeGate, openChange, markCleared],
+    () => ({ unlocked, hasPin, openGate, closeGate, openCreate: () => { resetForm(); setGate("create"); }, openChange, lock, markCleared }),
+    [unlocked, hasPin, openGate, closeGate, openChange, lock, markCleared],
   );
 
   const onCreate = async () => {

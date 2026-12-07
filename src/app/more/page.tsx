@@ -3,7 +3,6 @@ import Link from "next/link";
 import { todayKey } from "@/lib/dates";
 import { ChevronRight } from "@/components/Icons";
 import { PageHeader } from "@/components/ui";
-import WeeklyWeighIn from "@/components/WeeklyWeighIn";
 import MonthlyPictures from "@/components/MonthlyPictures";
 
 /** Everything that isn't on Home, as one simple list. Day tabs open for today. */
@@ -13,10 +12,7 @@ export default function MorePage() {
     {
       title: "Today in detail",
       items: [
-        { id: "morning", label: "Morning routine", sub: "Breakfast, self-image, peptides", href: `/day/?d=${d}&tab=morning` },
         { id: "hydration", label: "Hydration", href: `/day/?d=${d}&tab=hydration` },
-        { id: "nutrition", label: "Nutrition", href: `/day/?d=${d}&tab=nutrition` },
-        { id: "supplements", label: "Supplements", href: `/day/?d=${d}&tab=supplements` },
         { id: "peptides", label: "Peptide log", sub: "Morning and night", href: `/day/?d=${d}&tab=peptides` },
         { id: "notes", label: "Personal notes", href: `/day/?d=${d}&tab=notes` },
         { id: "workout-today", label: "Today's workout and notes", href: `/day/?d=${d}&tab=workouts` },
@@ -25,8 +21,8 @@ export default function MorePage() {
     {
       title: "Progress & setup",
       items: [
+        { id: "weekly-weighin", label: "Weekly weigh-in, Monday morning", href: "/measures/" },
         { id: "progress", label: "Progress photos and charts", href: "/progress/" },
-        { id: "workouts", label: "Workout program", sub: "Days, exercises, videos", href: "/workouts/" },
         { id: "settings", label: "Settings", sub: "Daily Life items, reminders", href: "/settings/" },
         { id: "backup", label: "Backup and export", href: "/settings/#backup" },
       ],
@@ -51,7 +47,6 @@ export default function MorePage() {
           ))}
         </ul>
       </section>
-      <WeeklyWeighIn />
       <MonthlyPictures />
       <section>
         <h2 className="mb-1.5 px-1 text-xs font-bold uppercase tracking-widest text-muted">{groups[1].title}</h2>

@@ -88,13 +88,19 @@ export function CheckRow({
   );
 }
 
-export function CheckBox({ checked, small }: { checked: boolean; small?: boolean }) {
+export function CheckBox({ checked, small, soft }: { checked: boolean; small?: boolean; soft?: boolean }) {
   const s = small ? "h-6 w-6" : "h-7 w-7";
   return (
     <span
       aria-hidden
-      className={`grid ${s} shrink-0 place-items-center rounded-lg border-2 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-accent ${
-        checked ? "border-accent bg-accent text-on-accent" : "border-line bg-transparent text-transparent"
+      className={`life-check grid ${s} shrink-0 place-items-center border-2 transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-accent ${
+        soft ? "rounded-full" : "rounded-lg"
+      } ${
+        checked
+          ? soft
+            ? "life-check-on border-transparent"
+            : "border-accent bg-accent text-on-accent"
+          : "border-line bg-transparent text-transparent"
       }`}
     >
       <CheckIcon size={small ? 14 : 16} />

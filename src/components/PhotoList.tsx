@@ -31,11 +31,30 @@ export async function removePhoto(meta: PhotoMeta) {
 }
 
 /** Camera + Library pickers (camera uses accept=image/* capture). */
-export function Pickers({ busy, onFile, testKey, label }: { busy: boolean; onFile: (f: File) => void; testKey: string; label: string }) {
+export function Pickers({
+  busy,
+  onFile,
+  onFiles,
+  testKey,
+  label,
+  multiple = false,
+}: {
+  busy: boolean;
+  onFile?: (f: File) => void;
+  onFiles?: (files: File[]) => void;
+  testKey: string;
+  label: string;
+  multiple?: boolean;
+}) {
+  const take = (files: File[]) => {
+    if (!files.length) return;
+    if (onFiles) onFiles(files);
+    else if (onFile) onFile(files[0]);
+  };
   const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) onFile(f);
+    const files = [...(e.target.files ?? [])];
     e.target.value = "";
+    take(files);
   };
   const cls = `grid min-h-12 cursor-pointer place-items-center rounded-xl border border-line px-2 text-center text-sm font-semibold ${busy ? "opacity-50" : ""}`;
   return (
@@ -46,7 +65,7 @@ export function Pickers({ busy, onFile, testKey, label }: { busy: boolean; onFil
       </label>
       <label className={cls}>
         Library
-        <input type="file" accept={PHOTO_ACCEPT} className="sr-only" disabled={busy} onChange={pick} data-testid={`checkin-file-${testKey}`} aria-label={`${label} from library`} />
+        <input type="file" accept="image/*" multiple={multiple || undefined} className="sr-only" disabled={busy} onChange={pick} data-testid={`checkin-file-${testKey}`} aria-label={`${label} from library`} />
       </label>
     </div>
   );

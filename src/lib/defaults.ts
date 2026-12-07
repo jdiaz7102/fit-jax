@@ -175,7 +175,8 @@ export const LEMON_WATER_LABEL = "Water break — 10 oz + 🍋 lemon";
 /** 25 = Water reminders match Google Calendar one to one: stock slots r-water-1..10 at 07:00, 08:15, 09:30, 10:45, 12:00, 13:15, 14:30, 15:45, 17:00, 18:30 (10 oz each), switched on, missing slots restored. The Day N check-in item (l-checkin) note is just "Progress photo, weigh-in". */
 /** 28 = 9-tab nav (Home, Workouts, Streak, Water, Word, Night, Pray before I eat, Posture, More). Home groups Morning + Afternoon (no subtitles). Night tab: Word of the week, Arts and crafts, Exfoliate feet (was Foot scrub), Facial (new), Neck work (moved from Home, note kept), Quiet time. Morning adds Mirroring (l-mirroring, every day) immediately before Day trading prayer. Pray-before-I-eat tab (/pray/, l-pray-meal only). Empty Posture tab (/posture/, header only, no items). Combined Reminders tab and l-posture-aware are removed; retired l-posture stays dropped. No Things to remember on Home. l-bul is App Dev, last in Afternoon (migrates Breakup Lounge work / App work / Founder). l-wealth dropped. Gym is two independent checkboxes (gymDone/runDone); l-running has a per-day note. Winning Streak is multi-entry (winningNotes, keeps winningNote). Monthly weigh-in and Monthly pictures split; weekly log shares the scale photo. */
 /** 29 = Home is only Morning, Afternoon and Night groups. 6-tab nav (Home, Workouts, Streak, Water, Word, More). Night moves onto Home; /night/, /pray/, /posture/, /schedule/ redirect. Standalone Running (l-running) retired and runningNote dropped. l-checkin and l-cook retired (photos/logs kept). Self image and Pray before I eat are inactive (write-ins and history kept). Audiobook and Money workbook stay in Afternoon without a reset flag. 90 Day Reset is removed from the UI (start-date setting, ResetCard, pills, schedule, monthly weigh-in/pictures labels) without deleting stored photos, measurements, or logs. */
-export const DATA_REV = 29;
+/** 30 = Home visual refresh: four group cards (Morning amber, Afternoon teal, Night indigo, Reminders lavender) with icon badges, "X of Y done" counts, progress bars, and a day header with the date plus a whole-day ring from those counts; expanded checkboxes use each group's color. Reminders sits under Night with reactivated l-pray-meal (history kept) and new l-posture-reminder (label "Posture", no note). Retired l-posture and l-posture-aware stay filtered. More display-only removals: Morning routine, Nutrition, Workout program, Supplements, Daily habits, Daily goals (Settings editors and data kept). Weekly weigh-in, Progress photos and charts, Settings, and Backup and export are plain rows; Monthly pictures is the only dropdown (PIN-gated, Change PIN, relock, multi-select upload). Settings Goals shows Water, Start weight, Goal weight, Sleep (protein and serving size hidden, data kept). Water slot times and ids are unchanged. No notification code. */
+export const DATA_REV = 30;
 /** 6 = 90 Day Reset: weekday-aware Daily Life items, reset start date. Migration only adds. 12 = quiet time label. */
 /** 7 = Rename Daily Life label "Neck hump" to "Neck stretch" (id l-neck unchanged). */
 /** 8 = Day trading is Mon-Thu only (was Mon-Fri). Breakup Lounge work stays Mon-Fri. */
@@ -211,6 +212,7 @@ export const LIFE_GROUPS: { id: string; label: string; home?: boolean }[] = [
   { id: "morning", label: "Morning" },
   { id: "afternoon", label: "Afternoon" },
   { id: "night", label: "Night" },
+  { id: "reminders", label: "Reminders" },
 ];
 
 export const LIFE_ITEMS: LifeItem[] = [
@@ -243,8 +245,10 @@ export const LIFE_ITEMS: LifeItem[] = [
   { id: "l-facial", label: "Facial", active: true, group: "night" },
   { id: "l-neck", label: "Neck work", note: "Neck correction", active: true, group: "night" },
   { id: "l-quiet", label: "Quiet time / red light mask 30 minutes", active: true, reset: true, group: "night" },
+  // Reminders (Home dropdown, directly under Night). Plain checklist only; no notification code.
+  { id: "l-pray-meal", label: "Pray before I eat", active: true, group: "reminders" },
+  { id: "l-posture-reminder", label: "Posture", active: true, group: "reminders" },
   // Hidden from Home and other UI; stored history (including Self image write-ins) is kept.
-  { id: "l-pray-meal", label: "Pray before I eat", active: false },
   { id: "l-selfimage", label: "Self image", note: "Take a moment to check in with how you see yourself today.", active: false, private: true },
   { id: "l-book", label: "Read one chapter of a physical book", active: false, reset: true },
   { id: "l-payday", label: "Pay self", active: false, reset: true, days: [4] },

@@ -115,7 +115,7 @@ function NavBar({ path, tab }: { path: string; tab: string | null }) {
   const p = path.replace(/^\/fit-jax/, "") || "/";
   const inWorkout = p.startsWith("/day") && tab === "workouts";
   return (
-    <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/85 backdrop-blur-xl">
+    <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-bg/90 shadow-[0_-10px_28px_color-mix(in_srgb,#000_28%,transparent)] backdrop-blur-xl">
       <ul className="mx-auto grid max-w-xl grid-cols-6 px-1 pt-1">
         {NAV.map(({ href, label, full, id, Icon }) => {
           const active =
@@ -132,10 +132,12 @@ function NavBar({ path, tab }: { path: string; tab: string | null }) {
                 href={href}
                 data-testid={`nav-${id}`}
                 aria-label={full}
-                className={`flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-semibold leading-tight ${active ? "text-accent-ink" : "text-muted"}`}
+                className={`flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] font-semibold leading-tight transition-colors ${active ? "bg-accent/15 text-accent-ink" : "text-muted"}`}
                 aria-current={active ? "page" : undefined}
               >
-                <Icon size={20} />
+                <span className={`grid h-8 w-8 place-items-center rounded-full ${active ? "bg-accent/20" : ""}`}>
+                  <Icon size={20} />
+                </span>
                 <span className="max-w-full text-center">{label}</span>
               </Link>
             </li>
